@@ -1,18 +1,32 @@
-"""Bob's Bunny: Carrot City — Desktop Backend & Persistent Save Engine."""
+"""Bob's Bunny: Carrot City — Hardened Cross-OS Save & Swag Backend (Mixed with MacBook PR #6 Save Hardening)."""
 from __future__ import annotations
 
 import json
+import math
+import os
+import tempfile
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 import platform_exclusive
+
+VALID_SLOTS = {"headgear", "hoodie", "kicks", "trail"}
+VALID_HEROES = {"bobs_bunny", "brick_badger", "roxy_sparks", "golden_bobs"}
+VALID_DRONE_MODES = {"attack", "scout", "guard"}
+VALID_RANKS = {"S", "A", "B", "C"}
+RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
+MAX_STAGE_ID = 6
 
 DEFAULT_SAVE = {
     "carrots": 0,
     "golden_shards": 0,
     "high_score": 0,
     "unlocked_stage": 1,
+    "selected_hero": "bobs_bunny",
+    "drone_mode": "attack",
     "stage_stars": {},
-    "owned_swag": ["aviator_goggles", "carrot_hoodie", "emerald_kicks"],
+    "stage_ranks": {},
+    "best_times_sec": {},
+    "owned_swag": ["aviator_goggles", "carrot_hoodie", "emerald_kicks", "amber_spark"],
     "equipped": {
         "headgear": "aviator_goggles",
         "hoodie": "carrot_hoodie",
@@ -20,6 +34,7 @@ DEFAULT_SAVE = {
         "trail": "amber_spark",
     },
     "fox_hunt_wins": 0,
+    "ghost_beats": 0,
     "badges": ["Carrot City Rookie"],
 }
 
@@ -27,37 +42,116 @@ SWAG_CATALOG = [
     {"id": "aviator_goggles", "slot": "headgear", "name": "Carrot City Aviator Goggles", "cost": 0, "color": "#FF9A2E"},
     {"id": "swag_shades", "slot": "headgear", "name": "24K Swag Shades", "cost": 80, "color": "#FACC15"},
     {"id": "crown_ears", "slot": "headgear", "name": "Golden World Crown", "cost": 250, "color": "#F59E0B"},
-    {"id": "carrot_hoodie", "slot": "hoodie", "name": "Twilight Street Vest", "cost": 0, "color": "#2EE58D"},
+    {"id": "carrot_hoodie", "slot": "hoodie", "name": "Canonical Orange-White Jacket", "cost": 0, "color": "#FF6B2C"},
     {"id": "cyber_jacket", "slot": "hoodie", "name": "Toky-Oat Neon Jacket", "cost": 110, "color": "#38BDF8"},
     {"id": "gold_tux", "slot": "hoodie", "name": "24K Golden Drip", "cost": 300, "color": "#FBBF24"},
-    {"id": "emerald_kicks", "slot": "kicks", "name": "Emerald Bounce Kicks", "cost": 0, "color": "#2EE58D"},
-    {"id": "spring_kicks", "slot": "kicks", "name": "Spring-Loaded High-Tops", "cost": 95, "color": "#FF6B35"},
+    {"id": "emerald_kicks", "slot": "kicks", "name": "White & Yellow Classic Kicks", "cost": 0, "color": "#FACC15"},
+    {"id": "spring_kicks", "slot": "kicks", "name": "Spring-Loaded High-Tops", "cost": 95, "color": "#2EE58D"},
     {"id": "amber_spark", "slot": "trail", "name": "Carrot Amber Trail", "cost": 0, "color": "#FF9A2E"},
     {"id": "rainbow_rift", "slot": "trail", "name": "Golden Rift Rainbow Trail", "cost": 160, "color": "#A855F7"},
 ]
+CATALOG_BY_ID = {item["id"]: item for item in SWAG_CATALOG}
 
 
 def _save_path() -> Path:
     return platform_exclusive.local_data_dir("bobs-bunny-carrot-city") / "save_profile.json"
 
 
+def _safe_nonneg_int(val, default: int = 0, cap: int = 9999999) -> int:
+    try:
+        f = float(val)
+        if not math.isfinite(f):
+            return default
+        return max(0, min(cap, int(f)))
+    except Exception:
+        return default
+
+
+def sanitize_save(raw: dict) -> dict:
+    """PR #6 hardening: clamp negative/NaN stats, validate stage IDs, heroes, drone mode, ranks, and shop slots."""
+    out = dict(DEFAULT_SAVE)
+    out["equipped"] = dict(DEFAULT_SAVE["equipped"])
+    out["owned_swag"] = list(DEFAULT_SAVE["owned_swag"])
+    out["stage_stars"] = {}
+    out["stage_ranks"] = {}
+    out["best_times_sec"] = {}
+    out["badges"] = list(DEFAULT_SAVE["badges"])
+    if not isinstance(raw, dict):
+        return out
+
+    out["carrots"] = _safe_nonneg_int(raw.get("carrots", 0), 0)
+    out["golden_shards"] = _safe_nonneg_int(raw.get("golden_shards", 0), 0, cap=10)
+    out["high_score"] = _safe_nonneg_int(raw.get("high_score", 0), 0)
+    out["unlocked_stage"] = max(1, min(MAX_STAGE_ID, _safe_nonneg_int(raw.get("unlocked_stage", 1), 1, cap=MAX_STAGE_ID)))
+    out["fox_hunt_wins"] = _safe_nonneg_int(raw.get("fox_hunt_wins", 0), 0)
+    out["ghost_beats"] = _safe_nonneg_int(raw.get("ghost_beats", 0), 0)
+    hero = str(raw.get("selected_hero") or "bobs_bunny")
+    out["selected_hero"] = hero if hero in VALID_HEROES else "bobs_bunny"
+    dmode = str(raw.get("drone_mode") or "attack").lower()
+    out["drone_mode"] = dmode if dmode in VALID_DRONE_MODES else "attack"
+
+    if isinstance(raw.get("owned_swag"), list):
+        valid_owned = {x for x in raw["owned_swag"] if isinstance(x, str) and x in CATALOG_BY_ID}
+        valid_owned.update(DEFAULT_SAVE["owned_swag"])
+        out["owned_swag"] = sorted(valid_owned)
+
+    if isinstance(raw.get("equipped"), dict):
+        for slot, item_id in raw["equipped"].items():
+            if slot in VALID_SLOTS and item_id in CATALOG_BY_ID and CATALOG_BY_ID[item_id]["slot"] == slot and item_id in out["owned_swag"]:
+                out["equipped"][slot] = item_id
+
+    if isinstance(raw.get("stage_stars"), dict):
+        for k, v in raw["stage_stars"].items():
+            sid = _safe_nonneg_int(k, 0, cap=999)
+            if 1 <= sid <= MAX_STAGE_ID:
+                out["stage_stars"][str(sid)] = max(0, min(3, _safe_nonneg_int(v, 0, cap=3)))
+
+    if isinstance(raw.get("stage_ranks"), dict):
+        for k, v in raw["stage_ranks"].items():
+            sid = _safe_nonneg_int(k, 0, cap=999)
+            rv = str(v or "").upper()
+            if 1 <= sid <= MAX_STAGE_ID and rv in VALID_RANKS:
+                out["stage_ranks"][str(sid)] = rv
+
+    if isinstance(raw.get("best_times_sec"), dict):
+        for k, v in raw["best_times_sec"].items():
+            sid = _safe_nonneg_int(k, 0, cap=999)
+            try:
+                tf = float(v)
+            except Exception:
+                continue
+            if 1 <= sid <= MAX_STAGE_ID and math.isfinite(tf) and 0.1 <= tf <= 3600.0:
+                out["best_times_sec"][str(sid)] = round(tf, 2)
+
+    if isinstance(raw.get("badges"), list):
+        out["badges"] = [str(b)[:48] for b in raw["badges"][:24] if str(b).strip()]
+    return out
+
+
 def load_save() -> dict:
     p = _save_path()
     if p.exists():
         try:
-            data = json.loads(p.read_text(encoding="utf-8"))
-            merged = dict(DEFAULT_SAVE)
-            merged.update(data)
-            return merged
+            return sanitize_save(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             pass
-    return dict(DEFAULT_SAVE)
+    return sanitize_save(DEFAULT_SAVE)
 
 
 def write_save(data: dict) -> dict:
+    clean = sanitize_save(data)
     p = _save_path()
-    p.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    return data
+    p.parent.mkdir(parents=True, exist_ok=True)
+    # Atomic write prevents save corruption on power loss/crash
+    fd, tmp_name = tempfile.mkstemp(prefix="bunny_save_", suffix=".tmp", dir=str(p.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(clean, f, indent=2)
+        os.replace(tmp_name, p)
+    except Exception:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+    return clean
 
 
 def start_server(port: int, bundle_root: Path, meta: dict):
@@ -75,7 +169,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
 
     @app.route("/api/health")
     def health():
-        return jsonify({"ok": True, "app": meta["title"], "version": meta["version"]})
+        return jsonify({"ok": True, "app": meta["title"], "version": meta["version"], "edition": "MacBook PR#1/#2/#6 + Windows Unified"})
 
     @app.route("/api/meta")
     def get_meta():
@@ -89,27 +183,33 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     def save_route():
         if request.method == "GET":
             return jsonify({"save": load_save(), "catalog": SWAG_CATALOG})
-        body = request.get_json(force=True, silent=True) or {}
+        body = request.get_json(force=True, silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"ok": False, "error": "Invalid save payload"}), 400
         cur = load_save()
         cur.update(body)
-        write_save(cur)
-        return jsonify({"ok": True, "save": cur})
+        saved = write_save(cur)
+        return jsonify({"ok": True, "save": saved})
 
     @app.route("/api/swag/buy", methods=["POST"])
     def buy_swag():
         body = request.get_json(force=True, silent=True) or {}
         item_id = body.get("id")
-        item = next((x for x in SWAG_CATALOG if x["id"] == item_id), None)
-        if not item:
-            return jsonify({"ok": False, "error": "Unknown item"}), 404
+        item = CATALOG_BY_ID.get(item_id)
+        if not item or item["slot"] not in VALID_SLOTS:
+            return jsonify({"ok": False, "error": "Unknown or invalid swag item"}), 404
         cur = load_save()
         if item_id not in cur["owned_swag"]:
             if cur["carrots"] < item["cost"]:
-                return jsonify({"ok": False, "error": "Not enough carrots"}), 400
+                return jsonify({"ok": False, "error": f"Need {item['cost']} carrots (have {cur['carrots']})"}), 400
             cur["carrots"] -= item["cost"]
             cur["owned_swag"].append(item_id)
         cur["equipped"][item["slot"]] = item_id
-        write_save(cur)
-        return jsonify({"ok": True, "save": cur})
+        saved = write_save(cur)
+        return jsonify({"ok": True, "save": saved})
 
-    app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False)
+    @app.route("/api/<path:unknown>", methods=["GET", "POST", "PUT", "DELETE"])
+    def api_not_found(unknown):
+        return jsonify({"ok": False, "error": f"Unknown API endpoint: /api/{unknown}"}), 404
+
+    app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)
