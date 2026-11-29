@@ -11,10 +11,17 @@ import platform_exclusive
 
 VALID_SLOTS = {"headgear", "hoodie", "kicks", "trail"}
 VALID_HEROES = {"bobs_bunny", "brick_badger", "roxy_sparks", "golden_bobs"}
+HERO_ALIASES = {
+    "bobs": "bobs_bunny",
+    "brick": "brick_badger",
+    "roxy": "roxy_sparks",
+    "golden24k": "golden_bobs",
+}
 VALID_DRONE_MODES = {"attack", "scout", "guard"}
 VALID_RANKS = {"S", "A", "B", "C"}
 RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
-MAX_STAGE_ID = 6
+ALLOWED_STAGE_IDS = set(range(1, 13))  # Stages 1..6 (World 1) + Stages 7..12 (World 2)
+MAX_STAGE_ID = 12
 
 DEFAULT_SAVE = {
     "carrots": 0,
@@ -26,6 +33,7 @@ DEFAULT_SAVE = {
     "stage_stars": {},
     "stage_ranks": {},
     "best_times_sec": {},
+    "boss_rush_records": {},
     "owned_swag": ["aviator_goggles", "carrot_hoodie", "emerald_kicks", "amber_spark"],
     "equipped": {
         "headgear": "aviator_goggles",
@@ -67,14 +75,42 @@ def _safe_nonneg_int(val, default: int = 0, cap: int = 9999999) -> int:
         return default
 
 
+def validate_boss_rush_record(raw: dict) -> dict:
+    """Validate Boss Rush per-hero records (rank in S/A/B/C, best_ticks in 60..216000, full_swag bool)."""
+    if not isinstance(raw, dict):
+        return {}
+    clean = {}
+    for raw_hero, entry in raw.items():
+        if not isinstance(entry, dict):
+            continue
+        hero_key = HERO_ALIASES.get(str(raw_hero), str(raw_hero))
+        if hero_key not in VALID_HEROES:
+            continue
+        rank = str(entry.get("rank") or "").upper()
+        best_ticks = entry.get("best_ticks")
+        if (
+            rank in VALID_RANKS
+            and isinstance(best_ticks, int)
+            and not isinstance(best_ticks, bool)
+            and 60 <= best_ticks <= 216000
+        ):
+            clean[hero_key] = {
+                "rank": rank,
+                "best_ticks": best_ticks,
+                "full_swag": bool(entry.get("full_swag", False)),
+            }
+    return clean
+
+
 def sanitize_save(raw: dict) -> dict:
-    """PR #6 hardening: clamp negative/NaN stats, validate stage IDs, heroes, drone mode, ranks, and shop slots."""
+    """PR #6 + v1.2.0 hardening: clamp negative/NaN stats, validate Stages 1..12, heroes, drone mode, ranks, Boss Rush, and shop slots."""
     out = dict(DEFAULT_SAVE)
     out["equipped"] = dict(DEFAULT_SAVE["equipped"])
     out["owned_swag"] = list(DEFAULT_SAVE["owned_swag"])
     out["stage_stars"] = {}
     out["stage_ranks"] = {}
     out["best_times_sec"] = {}
+    out["boss_rush_records"] = {}
     out["badges"] = list(DEFAULT_SAVE["badges"])
     if not isinstance(raw, dict):
         return out
@@ -85,7 +121,8 @@ def sanitize_save(raw: dict) -> dict:
     out["unlocked_stage"] = max(1, min(MAX_STAGE_ID, _safe_nonneg_int(raw.get("unlocked_stage", 1), 1, cap=MAX_STAGE_ID)))
     out["fox_hunt_wins"] = _safe_nonneg_int(raw.get("fox_hunt_wins", 0), 0)
     out["ghost_beats"] = _safe_nonneg_int(raw.get("ghost_beats", 0), 0)
-    hero = str(raw.get("selected_hero") or "bobs_bunny")
+    raw_hero = str(raw.get("selected_hero") or "bobs_bunny")
+    hero = HERO_ALIASES.get(raw_hero, raw_hero)
     out["selected_hero"] = hero if hero in VALID_HEROES else "bobs_bunny"
     dmode = str(raw.get("drone_mode") or "attack").lower()
     out["drone_mode"] = dmode if dmode in VALID_DRONE_MODES else "attack"
@@ -103,14 +140,14 @@ def sanitize_save(raw: dict) -> dict:
     if isinstance(raw.get("stage_stars"), dict):
         for k, v in raw["stage_stars"].items():
             sid = _safe_nonneg_int(k, 0, cap=999)
-            if 1 <= sid <= MAX_STAGE_ID:
+            if sid in ALLOWED_STAGE_IDS:
                 out["stage_stars"][str(sid)] = max(0, min(3, _safe_nonneg_int(v, 0, cap=3)))
 
     if isinstance(raw.get("stage_ranks"), dict):
         for k, v in raw["stage_ranks"].items():
             sid = _safe_nonneg_int(k, 0, cap=999)
             rv = str(v or "").upper()
-            if 1 <= sid <= MAX_STAGE_ID and rv in VALID_RANKS:
+            if sid in ALLOWED_STAGE_IDS and rv in VALID_RANKS:
                 out["stage_ranks"][str(sid)] = rv
 
     if isinstance(raw.get("best_times_sec"), dict):
@@ -120,8 +157,10 @@ def sanitize_save(raw: dict) -> dict:
                 tf = float(v)
             except Exception:
                 continue
-            if 1 <= sid <= MAX_STAGE_ID and math.isfinite(tf) and 0.1 <= tf <= 3600.0:
+            if sid in ALLOWED_STAGE_IDS and math.isfinite(tf) and 0.1 <= tf <= 3600.0:
                 out["best_times_sec"][str(sid)] = round(tf, 2)
+
+    out["boss_rush_records"] = validate_boss_rush_record(raw.get("boss_rush_records"))
 
     if isinstance(raw.get("badges"), list):
         out["badges"] = [str(b)[:48] for b in raw["badges"][:24] if str(b).strip()]
