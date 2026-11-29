@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import struct
 import tempfile
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
@@ -251,10 +252,53 @@ def write_save(data: dict) -> dict:
     return clean
 
 
+def _resolve_models_dir(bundle_root: Path) -> Path:
+    candidates = [
+        bundle_root / "models",
+        bundle_root.parent / "assets" / "models",
+        Path(__file__).resolve().parents[1] / "assets" / "models",
+    ]
+    for cand in candidates:
+        if cand.is_dir():
+            return cand
+    return candidates[2]
+
+
+def _inspect_glb_summary(glb_path: Path) -> dict:
+    raw = glb_path.read_bytes()
+    magic, version, _, json_len, chunk_type = struct.unpack("<4sIIII", raw[:20])
+    if magic != b"glTF" or version != 2 or chunk_type != 0x4E4F534A:
+        raise ValueError(f"Invalid GLB header in {glb_path.name}")
+    gltf = json.loads(raw[20 : 20 + json_len].rstrip(b" \x00").decode("utf-8"))
+    accessors = gltf.get("accessors") or []
+    verts = 0
+    tris = 0
+    for m in gltf.get("meshes") or []:
+        for p in m.get("primitives") or []:
+            pa = (p.get("attributes") or {}).get("POSITION")
+            ia = p.get("indices")
+            if pa is not None and pa < len(accessors):
+                verts += int(accessors[pa].get("count", 0))
+            if ia is not None and ia < len(accessors):
+                tris += int(accessors[ia].get("count", 0)) // 3
+    skins = gltf.get("skins") or []
+    joints = sum(len(s.get("joints") or []) for s in skins)
+    anims = [a.get("name", "") for a in (gltf.get("animations") or [])]
+    return {
+        "verts": verts,
+        "tris": tris,
+        "joints": joints,
+        "clips": anims,
+        "materials": len(gltf.get("materials") or []),
+        "size_kb": len(raw) // 1024,
+    }
+
+
 def start_server(port: int, bundle_root: Path, meta: dict):
     app = Flask(__name__)
     ui_dir = bundle_root / "ui"
     assets_dir = bundle_root / "assets"
+    models_dir = _resolve_models_dir(bundle_root)
 
     @app.route("/")
     def index():
@@ -263,6 +307,28 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     @app.route("/assets/<path:filename>")
     def serve_assets(filename):
         return send_from_directory(assets_dir, filename)
+
+    @app.route("/models/<path:filename>")
+    def serve_models(filename):
+        return send_from_directory(models_dir, filename, mimetype="model/gltf-binary")
+
+    @app.route("/api/models/manifest")
+    def models_manifest():
+        entries = []
+        for category in ("characters", "villains", "worlds"):
+            sub = models_dir / category
+            if not sub.is_dir():
+                continue
+            for p in sorted(sub.glob("*.glb")):
+                try:
+                    info = _inspect_glb_summary(p)
+                    info["id"] = p.stem
+                    info["category"] = category
+                    info["url"] = f"/models/{category}/{p.name}"
+                    entries.append(info)
+                except Exception as exc:
+                    entries.append({"id": p.stem, "category": category, "url": f"/models/{category}/{p.name}", "error": str(exc)})
+        return jsonify({"ok": True, "count": len(entries), "models": entries})
 
     @app.route("/api/health")
     def health():
