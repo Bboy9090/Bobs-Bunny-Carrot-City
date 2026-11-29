@@ -261,13 +261,36 @@
         <button class="stage-chip" data-cat="worlds" onclick="s3dFilter('worlds', this)">3D Worlds (10)</button>
         <select id="s3d-clip" class="stage-chip" onchange="s3dSetClip(this.value)" title="Select Skeletal Animation Clip">
           <option value="idle">Clip: idle</option>
+          <option value="breathing">Clip: breathing</option>
+          <option value="walk">Clip: walk</option>
           <option value="run">Clip: run</option>
+          <option value="sprint">Clip: sprint</option>
           <option value="jump">Clip: jump</option>
+          <option value="fall">Clip: fall</option>
+          <option value="landing">Clip: landing</option>
+          <option value="dodge">Clip: dodge</option>
+          <option value="attack_1">Clip: attack_1</option>
+          <option value="attack_2">Clip: attack_2</option>
+          <option value="attack_3">Clip: attack_3</option>
+          <option value="heavy_strike">Clip: heavy_strike</option>
+          <option value="parry">Clip: parry</option>
+          <option value="hit_reaction">Clip: hit_reaction</option>
+          <option value="roar">Clip: roar</option>
+          <option value="ability_cast">Clip: ability_cast</option>
+          <option value="victory">Clip: victory</option>
+          <option value="defeat">Clip: defeat</option>
           <option value="fall_glide">Clip: fall_glide</option>
           <option value="dash_slam">Clip: dash_slam</option>
           <option value="hit_stagger">Clip: hit_stagger</option>
-          <option value="victory">Clip: victory</option>
         </select>
+        <div id="s3d-morph-bar" style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="stage-chip active" data-morph="" onclick="s3dSetMorph('', this)">Neutral</button>
+          <button class="stage-chip" data-morph="blink" onclick="s3dSetMorph('blink', this)">Blink</button>
+          <button class="stage-chip" data-morph="snarl" onclick="s3dSetMorph('snarl', this)">Snarl</button>
+          <button class="stage-chip" data-morph="roar" onclick="s3dSetMorph('roar', this)">Roar</button>
+          <button class="stage-chip" data-morph="pain" onclick="s3dSetMorph('pain', this)">Pain</button>
+          <button class="stage-chip" data-morph="focus" onclick="s3dSetMorph('focus', this)">Focus</button>
+        </div>
         <button class="stage-chip active" id="s3d-rig-btn" onclick="s3dToggleRig()">Rig Overlay: ON</button>
         <button class="stage-chip active" id="s3d-spin-btn" onclick="s3dToggleSpin()">Orbit: AUTO</button>
       </div>
@@ -2271,7 +2294,7 @@ setInterval(()=>{
 // ---------------- OFFLINE WEBGL2 GLB + 26-BONE RIG STUDIO ----------------
 const S3D = {
   inited: false, manifest: [], filter: 'all', selected: null,
-  clipName: 'idle', showRig: true, autoSpin: true,
+  clipName: 'idle', morphName: '', showRig: true, autoSpin: true,
   yaw: 0.45, pitch: 0.25, zoom: 3.6, dragging: false, lastX: 0, lastY: 0,
   gl: null, prog: null, gltf: null, bin: null, prims: [],
   startTs: performance.now()
@@ -2358,6 +2381,11 @@ function s3dFilter(cat, btn){
   s3dRenderList();
 }
 function s3dSetClip(name){ S3D.clipName = name; S3D.startTs = performance.now(); }
+function s3dSetMorph(name, btn){
+  S3D.morphName = name || '';
+  document.querySelectorAll('#s3d-morph-bar [data-morph]').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
 function s3dToggleRig(){ S3D.showRig = !S3D.showRig; document.getElementById('s3d-rig-btn').textContent = 'Rig Overlay: ' + (S3D.showRig ? 'ON' : 'OFF'); }
 function s3dToggleSpin(){ S3D.autoSpin = !S3D.autoSpin; document.getElementById('s3d-spin-btn').textContent = 'Orbit: ' + (S3D.autoSpin ? 'AUTO' : 'MANUAL'); }
 
@@ -2379,7 +2407,7 @@ async function s3dLoadModel(meta){
   S3D.selected = meta;
   S3D.zoom = meta.category === 'worlds' ? 12.5 : 3.2;
   s3dRenderList();
-  document.getElementById('s3d-hud').innerHTML = `<b>${meta.id}</b> (${meta.category})<br>Vertices: <b>${meta.verts}</b> &bull; Tris: <b>${meta.tris}</b> &bull; Joints: <b>${meta.joints}</b> &bull; Clips: <b>${(meta.clips||[]).length}</b> (${meta.size_kb} KB)`;
+  document.getElementById('s3d-hud').innerHTML = `<b>${meta.id}</b> (${meta.category})<br>Vertices: <b>${meta.verts}</b> &bull; Tris: <b>${meta.tris}</b> &bull; Joints: <b>${meta.joints}</b> &bull; Sockets: <b>${(meta.sockets||[]).length}</b> &bull; Morphs: <b>${(meta.morphs||[]).length}</b> &bull; Clips: <b>${(meta.clips||[]).length}</b> (${meta.size_kb} KB)`;
   const buf = await (await fetch(meta.url)).arrayBuffer();
   const dv = new DataView(buf);
   const jsonLen = dv.getUint32(12, true);
@@ -2388,15 +2416,17 @@ async function s3dLoadModel(meta){
   const bin = buf.slice(binOff);
   S3D.gltf = gltf; S3D.bin = bin;
   S3D.prims = [];
+  const targetNames = gltf.meshes[0]?.extras?.targetNames || [];
   for(const prim of (gltf.meshes[0]?.primitives || [])){
     const pos = readAccessorArray(gltf, bin, prim.attributes.POSITION);
     const nrm = readAccessorArray(gltf, bin, prim.attributes.NORMAL);
     const idx = readAccessorArray(gltf, bin, prim.indices);
     const jnt = prim.attributes.JOINTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.JOINTS_0) : null;
     const wgt = prim.attributes.WEIGHTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.WEIGHTS_0) : null;
+    const targets = (prim.targets || []).map(t => t.POSITION !== undefined ? readAccessorArray(gltf, bin, t.POSITION) : null);
     const mat = gltf.materials[prim.material || 0] || {};
     const pbr = mat.pbrMetallicRoughness || {};
-    S3D.prims.push({ pos, nrm, idx, jnt, wgt, skinnedPos: new Float32Array(pos.length), skinnedNrm: new Float32Array(nrm.length), baseColor: pbr.baseColorFactor || [0.8,0.8,0.8,1], emissive: mat.emissiveFactor || [0,0,0] });
+    S3D.prims.push({ pos, nrm, idx, jnt, wgt, targets, targetNames, morphedPos: new Float32Array(pos.length), skinnedPos: new Float32Array(pos.length), skinnedNrm: new Float32Array(nrm.length), baseColor: pbr.baseColorFactor || [0.8,0.8,0.8,1], emissive: mat.emissiveFactor || [0,0,0] });
   }
 }
 
@@ -2488,11 +2518,20 @@ function s3dFrame(now){
   gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aNrm);
 
   for(const p of S3D.prims){
-    let posArr = p.pos, nrmArr = p.nrm;
+    let basePos = p.pos;
+    if(S3D.morphName && p.targetNames && p.targets && p.targets.length){
+      const mIdx = p.targetNames.indexOf(S3D.morphName);
+      const delta = mIdx >= 0 ? p.targets[mIdx] : null;
+      if(delta){
+        for(let i=0;i<basePos.length;i++) p.morphedPos[i] = p.pos[i] + delta[i];
+        basePos = p.morphedPos;
+      }
+    }
+    let posArr = basePos, nrmArr = p.nrm;
     if(skinMats && p.jnt && p.wgt){
-      const vc = p.pos.length / 3;
+      const vc = basePos.length / 3;
       for(let v=0; v<vc; v++){
-        const px=p.pos[v*3], py=p.pos[v*3+1], pz=p.pos[v*3+2], nx=p.nrm[v*3], ny=p.nrm[v*3+1], nz=p.nrm[v*3+2];
+        const px=basePos[v*3], py=basePos[v*3+1], pz=basePos[v*3+2], nx=p.nrm[v*3], ny=p.nrm[v*3+1], nz=p.nrm[v*3+2];
         let ox=0, oy=0, oz=0, onx=0, ony=0, onz=0;
         for(let k=0;k<4;k++){
           const wgt = p.wgt[v*4+k]; if(wgt <= 0.0001) continue;

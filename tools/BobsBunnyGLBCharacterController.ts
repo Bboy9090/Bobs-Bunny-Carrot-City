@@ -1,13 +1,38 @@
 import * as THREE from 'three';
 
 export type BobsPoseState =
+  | 'ability_cast'
+  | 'attack_1'
+  | 'attack_2'
+  | 'attack_3'
+  | 'breathing'
+  | 'defeat'
+  | 'dodge'
+  | 'fall'
+  | 'heavy_strike'
+  | 'hit_reaction'
   | 'idle'
-  | 'run'
   | 'jump'
+  | 'landing'
+  | 'parry'
+  | 'roar'
+  | 'run'
+  | 'sprint'
+  | 'victory'
+  | 'walk'
   | 'fall_glide'
   | 'dash_slam'
-  | 'hit_stagger'
-  | 'victory';
+  | 'hit_stagger';
+
+export type BobsMorphName = 'blink' | 'snarl' | 'roar' | 'pain' | 'focus';
+
+export type BobsSocketName =
+  | 'socket_head'
+  | 'socket_hitbox_L'
+  | 'socket_weapon_L'
+  | 'socket_hitbox_R'
+  | 'socket_weapon_R'
+  | 'socket_relic';
 
 export type BobsEntityRole = 'hero' | 'villain' | 'boss';
 
@@ -52,6 +77,8 @@ const SECONDARY_BONE_KEYWORDS = [
   'crown',
   'hat',
   'wrench',
+  'pauldron',
+  'halo',
 ];
 
 export class BobsBunnyGLBCharacterController {
@@ -61,6 +88,7 @@ export class BobsBunnyGLBCharacterController {
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private activeAction: THREE.AnimationAction | null = null;
   private secondaryBones: THREE.Object3D[] = [];
+  private morphMeshes: THREE.Mesh[] = [];
   private rimUniforms: Array<{ value: THREE.Color }> = [];
 
   constructor(gltfScene: THREE.Group, animations: THREE.AnimationClip[], role: BobsEntityRole = 'hero') {
@@ -81,26 +109,31 @@ export class BobsBunnyGLBCharacterController {
         this.secondaryBones.push(obj);
       }
 
-      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-        const rimColor = { value: new THREE.Color(baseHex) };
-        this.rimUniforms.push(rimColor);
+      if (obj instanceof THREE.Mesh) {
+        if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
+          this.morphMeshes.push(obj);
+        }
+        if (obj.material instanceof THREE.MeshStandardMaterial) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          const rimColor = { value: new THREE.Color(baseHex) };
+          this.rimUniforms.push(rimColor);
 
-        obj.material.onBeforeCompile = (shader) => {
-          shader.uniforms.uBobsRimColor = rimColor;
-          shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', `#include <common>\nuniform vec3 uBobsRimColor;`)
-            .replace(
-              '#include <dithering_fragment>',
-              `
-              float rimTerm = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
-              gl_FragColor.rgb += uBobsRimColor * rimTerm * 0.42;
-              #include <dithering_fragment>
-              `
-            );
-        };
-        obj.material.customProgramCacheKey = () => `bobs_rim_v2_${role}`;
+          obj.material.onBeforeCompile = (shader) => {
+            shader.uniforms.uBobsRimColor = rimColor;
+            shader.fragmentShader = shader.fragmentShader
+              .replace('#include <common>', `#include <common>\nuniform vec3 uBobsRimColor;`)
+              .replace(
+                '#include <dithering_fragment>',
+                `
+                float rimTerm = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
+                gl_FragColor.rgb += uBobsRimColor * rimTerm * 0.42;
+                #include <dithering_fragment>
+                `
+              );
+          };
+          obj.material.customProgramCacheKey = () => `bobs_rim_v2_${role}`;
+        }
       }
     });
   }
@@ -113,13 +146,32 @@ export class BobsBunnyGLBCharacterController {
     this.activeAction = next;
 
     const restHex = this.role === 'boss' ? 0xf43f5e : this.role === 'villain' ? 0xc084fc : 0x38bdf8;
-    const tint = state === 'dash_slam' ? 0xfacc15 : state === 'hit_stagger' ? 0xff3b5c : restHex;
+    const tint =
+      state === 'dash_slam' || state === 'heavy_strike'
+        ? 0xfacc15
+        : state === 'hit_stagger' || state === 'hit_reaction'
+        ? 0xff3b5c
+        : restHex;
     for (const u of this.rimUniforms) u.value.setHex(tint);
+  }
+
+  public setMorphWeight(name: BobsMorphName, weight: number): void {
+    const clamped = Math.max(0, Math.min(1, weight));
+    for (const mesh of this.morphMeshes) {
+      const idx = mesh.morphTargetDictionary?.[name];
+      if (idx !== undefined && mesh.morphTargetInfluences) {
+        mesh.morphTargetInfluences[idx] = clamped;
+      }
+    }
+  }
+
+  public getSocket(name: BobsSocketName): THREE.Object3D | undefined {
+    return this.root.getObjectByName(name);
   }
 
   public stepFixed60Hz(tick: number, velocityX: number, velocityY: number): void {
     this.mixer.update(1 / 60);
-    // Deterministic 60 Hz secondary-motion sway on scarf, ears, tail, fins, cape, crown, and hat bones
+    // Deterministic 60 Hz secondary-motion sway on scarf, ears, tail, fins, cape, crown, pauldrons, and hat bones
     for (let i = 0; i < this.secondaryBones.length; i++) {
       const bone = this.secondaryBones[i];
       const dragX = Math.max(-0.42, Math.min(0.42, -velocityX * 0.045));

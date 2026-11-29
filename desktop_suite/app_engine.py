@@ -284,11 +284,16 @@ def _inspect_glb_summary(glb_path: Path) -> dict:
     skins = gltf.get("skins") or []
     joints = sum(len(s.get("joints") or []) for s in skins)
     anims = [a.get("name", "") for a in (gltf.get("animations") or [])]
+    meshes = gltf.get("meshes") or []
+    morphs = list(((meshes[0].get("extras") or {}).get("targetNames") or [])) if meshes else []
+    sockets = [n.get("name", "") for n in (gltf.get("nodes") or []) if str(n.get("name", "")).startswith("socket_")]
     return {
         "verts": verts,
         "tris": tris,
         "joints": joints,
         "clips": anims,
+        "morphs": morphs,
+        "sockets": sockets,
         "materials": len(gltf.get("materials") or []),
         "size_kb": len(raw) // 1024,
     }
