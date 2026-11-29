@@ -1170,6 +1170,13 @@ function completeBossRush(){
   }
   document.getElementById('stage-overlay').classList.add('show');
   persistSave();
+  fetch('/api/boss-rush/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hero: selectedHero, rank, best_ticks: totalTicks, full_swag: fullSwag }),
+  }).then(r => r.ok ? r.json() : null).then(d => {
+    if(d && d.save) SAVE = d.save;
+  }).catch(() => {});
 }
 
 function resetStage(){

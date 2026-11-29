@@ -102,6 +102,64 @@ def validate_boss_rush_record(raw: dict) -> dict:
     return clean
 
 
+def build_boss_rush_leaderboard(records: dict) -> list[dict]:
+    clean = validate_boss_rush_record(records)
+    rows = [
+        {
+            "hero": hero,
+            "rank": rec["rank"],
+            "best_ticks": rec["best_ticks"],
+            "time_sec": round(rec["best_ticks"] / 60.0, 2),
+            "full_swag": bool(rec.get("full_swag", False)),
+        }
+        for hero, rec in clean.items()
+    ]
+    rows.sort(key=lambda r: (-RANK_ORDER.get(r["rank"], 0), r["best_ticks"], r["hero"]))
+    return rows
+
+
+def record_boss_rush_run(raw_payload: dict) -> tuple[bool, dict | str]:
+    """Validate and atomically persist a Boss Rush completion record with NaN/bounds clamping."""
+    if not isinstance(raw_payload, dict):
+        return False, "Invalid boss rush payload"
+    raw_hero = str(raw_payload.get("hero") or raw_payload.get("selected_hero") or "").strip()
+    hero_key = HERO_ALIASES.get(raw_hero, raw_hero)
+    if hero_key not in VALID_HEROES:
+        return False, f"Invalid hero: {raw_hero!r}"
+    rank = str(raw_payload.get("rank") or "").upper()
+    if rank not in VALID_RANKS:
+        return False, f"Invalid rank: {rank!r}"
+    raw_ticks = raw_payload.get("best_ticks", raw_payload.get("ticks"))
+    if isinstance(raw_ticks, bool) or not isinstance(raw_ticks, (int, float)) or not math.isfinite(float(raw_ticks)):
+        return False, "Invalid best_ticks value"
+    ticks = int(raw_ticks)
+    if ticks < 60 or ticks > 216000:
+        return False, "best_ticks must be within 60..216000 (1s..60m at 60Hz)"
+    full_swag = bool(raw_payload.get("full_swag", False))
+
+    cur = load_save()
+    existing = (cur.get("boss_rush_records") or {}).get(hero_key)
+    improved = (
+        not existing
+        or RANK_ORDER.get(rank, 0) > RANK_ORDER.get(existing.get("rank", ""), 0)
+        or (rank == existing.get("rank") and ticks < int(existing.get("best_ticks", 216001)))
+    )
+    if improved:
+        cur.setdefault("boss_rush_records", {})[hero_key] = {
+            "rank": rank,
+            "best_ticks": ticks,
+            "full_swag": full_swag,
+        }
+    saved = write_save(cur)
+    return True, {
+        "ok": True,
+        "improved": improved,
+        "record": saved["boss_rush_records"][hero_key],
+        "leaderboard": build_boss_rush_leaderboard(saved["boss_rush_records"]),
+        "save": saved,
+    }
+
+
 def sanitize_save(raw: dict) -> dict:
     """PR #6 + v1.2.0 hardening: clamp negative/NaN stats, validate Stages 1..12, heroes, drone mode, ranks, Boss Rush, and shop slots."""
     out = dict(DEFAULT_SAVE)
@@ -246,6 +304,22 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         cur["equipped"][item["slot"]] = item_id
         saved = write_save(cur)
         return jsonify({"ok": True, "save": saved})
+
+    @app.route("/api/boss-rush/save", methods=["POST"])
+    def save_boss_rush():
+        body = request.get_json(force=True, silent=True)
+        ok, payload = record_boss_rush_run(body)
+        if not ok:
+            return jsonify({"ok": False, "error": payload}), 400
+        return jsonify(payload)
+
+    @app.route("/api/boss-rush/leaderboard", methods=["GET"])
+    def get_boss_rush_leaderboard():
+        cur = load_save()
+        return jsonify({
+            "ok": True,
+            "leaderboard": build_boss_rush_leaderboard(cur.get("boss_rush_records") or {}),
+        })
 
     @app.route("/api/<path:unknown>", methods=["GET", "POST", "PUT", "DELETE"])
     def api_not_found(unknown):
