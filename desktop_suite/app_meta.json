@@ -2,9 +2,15 @@
   "title": "Bob's Bunny: Carrot City",
   "slug": "bobs-bunny-carrot-city",
   "exe_name": "BobsBunnyCarrotCity",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "width": 1360,
   "height": 840,
+  "extra_datas": [
+    {
+      "src": "assets/models/characters",
+      "dst": "assets/models/characters"
+    }
+  ],
   "theme": {
     "bg": "#0B1B36",
     "surface": "#12284F",

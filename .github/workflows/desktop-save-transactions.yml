@@ -1,0 +1,43 @@
+name: Desktop Save Transaction Integrity
+
+on:
+  push:
+    branches:
+      - 'fix/desktop-atomic-progression-*'
+      - 'federation/desktop-save-durability-20261130'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'desktop_suite/app_engine.py'
+      - 'desktop_suite/test_save_transactions.py'
+      - 'scripts/zies_gate.py'
+      - '.github/workflows/desktop-save-transactions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-save-transactions:
+    name: Concurrent Save and Boss Rush Regression
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated server dependency
+        run: python -m pip install 'Flask>=3,<4'
+      - name: Compile desktop backend
+        run: python -m py_compile desktop_suite/app_engine.py desktop_suite/test_save_transactions.py
+      - name: Execute concurrent disk-write and negative-path tests
+        run: python -m unittest discover -s desktop_suite -p test_save_transactions.py -v
+      - name: Apply ZIES release integrity gate
+        run: python scripts/zies_gate.py
