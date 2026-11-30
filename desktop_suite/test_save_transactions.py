@@ -96,6 +96,24 @@ class SaveTransactionTests(unittest.TestCase):
         records = app_engine.load_save()["boss_rush_records"]
         self.assertEqual(set(records), {p["hero"] for p in payloads})
 
+    def test_failed_replace_preserves_previous_save_and_removes_temporary_file(self):
+        from unittest.mock import patch
+
+        initial = dict(app_engine.DEFAULT_SAVE)
+        initial["carrots"] = 37
+        app_engine.write_save(initial)
+        before = self.path.read_bytes()
+        modified = dict(initial)
+        modified["carrots"] = 101
+
+        with patch.object(app_engine.os, "replace", side_effect=OSError("injected disk replacement failure")):
+            with self.assertRaisesRegex(OSError, "injected disk replacement failure"):
+                app_engine.write_save(modified)
+
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(app_engine.load_save()["carrots"], 37)
+        self.assertEqual(list(self.path.parent.glob("bunny_save_*.tmp")), [])
+
     def test_invalid_boss_rush_input_leaves_disk_unchanged(self):
         app_engine.write_save(app_engine.DEFAULT_SAVE)
         before = self.path.read_bytes()
