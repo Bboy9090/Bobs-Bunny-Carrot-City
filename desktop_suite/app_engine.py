@@ -306,11 +306,27 @@ def load_save() -> dict:
     return sanitize_save(raw)
 
 
+class SaveDurabilityUncertainError(OSError):
+    """Replacement occurred, but directory durability was not confirmed."""
+
+
+def _sync_save_directory(directory: Path) -> None:
+    # POSIX directory fsync persists the rename on supported filesystems.
+    # Windows retains atomic replacement; directory durability is not certified.
+    if os.name != "posix":
+        return
+    fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def write_save(data: dict) -> dict:
     clean = sanitize_save(data)
     p = _save_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    # Atomic write prevents save corruption on power loss/crash
+    # Atomic replacement avoids exposing partially written JSON.
     fd, tmp_name = tempfile.mkstemp(prefix="bunny_save_", suffix=".tmp", dir=str(p.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -322,6 +338,11 @@ def write_save(data: dict) -> dict:
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
         raise
+    try:
+        _sync_save_directory(p.parent)
+    except OSError as exc:
+        # The rename already happened; do not suggest rollback or blindly retry.
+        raise SaveDurabilityUncertainError("Save replaced; directory sync failed") from exc
     return clean
 
 
@@ -338,6 +359,14 @@ def start_server(port: int, bundle_root: Path, meta: dict):
             "code": "SAVE_PROFILE_CORRUPT",
             "error": "The saved profile could not be read. Original data was preserved.",
         }), 409
+
+    @app.errorhandler(SaveDurabilityUncertainError)
+    def uncertain_save(_error):
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_DURABILITY_UNCERTAIN",
+            "error": "Save replacement occurred, but durability could not be confirmed. Reload the profile before retrying.",
+        }), 503
 
     @app.route("/")
     def index():
