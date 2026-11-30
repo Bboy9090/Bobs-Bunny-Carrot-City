@@ -5,6 +5,8 @@ Uses a temporary user-data directory and real JSON disk writes.
 """
 import concurrent.futures
 import multiprocessing
+import os
+import json
 import tempfile
 import time
 import unittest
@@ -34,6 +36,19 @@ def _concurrent_process_record(save_path, payload, ready_event):
             ok, response = app_engine.record_boss_rush_run(payload)
     if not ok or not response.get("ok"):
         raise RuntimeError(f"Could not save independent process record: {response}")
+
+
+def _interrupt_save(save_path, phase):
+    # Terminate a real independent process at the replacement boundary.
+    original = app_engine.os.replace
+    def interrupted(src, dst):
+        if phase == "before":
+            os._exit(73)
+        original(src, dst)
+        os._exit(74)
+    with patch.object(app_engine, "_save_path", return_value=Path(save_path)):
+        with patch.object(app_engine.os, "replace", side_effect=interrupted):
+            app_engine.write_save({**app_engine.DEFAULT_SAVE, "carrots": 101})
 
 
 class SaveTransactionTests(unittest.TestCase):
@@ -142,6 +157,57 @@ class SaveTransactionTests(unittest.TestCase):
             self.assertEqual(response.json["code"], "SAVE_PROFILE_CORRUPT")
             self.assertFalse(response.json["ok"])
             self.assertEqual(self.path.read_bytes(), malformed)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX directory fsync contract")
+    def test_parent_directory_synced_after_replacement(self):
+        original = os.fsync
+        observed = []
+        import stat
+        def observe(fd):
+            is_directory = stat.S_ISDIR(os.fstat(fd).st_mode)
+            if is_directory:
+                self.assertEqual(json.loads(self.path.read_text())["carrots"], 101)
+            observed.append(is_directory)
+            return original(fd)
+        with patch.object(app_engine.os, "fsync", side_effect=observe):
+            app_engine.write_save({**app_engine.DEFAULT_SAVE, "carrots": 101})
+        self.assertEqual(observed, [False, True])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX directory fsync contract")
+    def test_directory_sync_failure_reports_uncertain_durability_not_rollback(self):
+        app_engine.write_save({**app_engine.DEFAULT_SAVE, "carrots": 37})
+        original = os.fsync
+        import stat
+        def fail_directory(fd):
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                raise OSError("injected directory sync failure")
+            return original(fd)
+        captured = []
+        with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
+            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+        with patch.object(app_engine.os, "fsync", side_effect=fail_directory):
+            result = captured[0].test_client().post("/api/save", json={"carrots": 101})
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json["code"], "SAVE_DURABILITY_UNCERTAIN")
+        self.assertFalse(result.json["ok"])
+        self.assertEqual(app_engine.load_save()["carrots"], 101)
+        self.assertEqual(list(self.path.parent.glob("bunny_save_*.tmp")), [])
+
+    def test_process_termination_before_and_after_atomic_replace(self):
+        context = multiprocessing.get_context("spawn")
+        for phase, expected, exit_code in (("before", 37, 73), ("after", 101, 74)):
+            with self.subTest(phase=phase):
+                app_engine.write_save({**app_engine.DEFAULT_SAVE, "carrots": 37})
+                process = context.Process(target=_interrupt_save, args=(str(self.path), phase))
+                process.start()
+                process.join(timeout=15)
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=2)
+                    self.fail("Crash injection child did not terminate")
+                self.assertEqual(process.exitcode, exit_code)
+                self.assertEqual(json.loads(self.path.read_text())["carrots"], expected)
+                self.assertEqual(app_engine.load_save()["carrots"], expected)
 
     def test_non_object_json_is_not_accepted_as_a_new_profile(self):
         self.path.write_text('[]', encoding="utf-8")
