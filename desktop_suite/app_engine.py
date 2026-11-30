@@ -304,6 +304,9 @@ def write_save(data: dict) -> dict:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(clean, f, indent=2)
+            # Ensure the new JSON reaches the filesystem before exposing it.
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp_name, p)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
