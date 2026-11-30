@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'fix/desktop-atomic-progression-*'
+      - 'federation/desktop-save-durability-20261130'
   pull_request:
     branches: [ main ]
     paths:
