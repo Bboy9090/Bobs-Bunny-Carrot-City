@@ -4,6 +4,7 @@ Run: cd desktop_suite && python3 -m unittest -v test_save_transactions
 Uses a temporary user-data directory and real JSON disk writes.
 """
 import concurrent.futures
+import multiprocessing
 import tempfile
 import time
 import unittest
@@ -11,6 +12,28 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app_engine
+
+
+def _concurrent_process_record(save_path, payload, ready_event):
+    # A spawned process gets its own RLock: only the OS file lock can prevent
+    # this deliberately widened read/write race.
+    import app_engine
+    from unittest.mock import patch
+    import time
+
+    original = app_engine.load_save
+
+    def slow_load():
+        result = original()
+        time.sleep(0.04)
+        return result
+
+    ready_event.wait(timeout=8)
+    with patch.object(app_engine, "_save_path", return_value=Path(save_path)):
+        with patch.object(app_engine, "load_save", side_effect=slow_load):
+            ok, response = app_engine.record_boss_rush_run(payload)
+    if not ok or not response.get("ok"):
+        raise RuntimeError(f"Could not save independent process record: {response}")
 
 
 class SaveTransactionTests(unittest.TestCase):
@@ -46,6 +69,32 @@ class SaveTransactionTests(unittest.TestCase):
         self.assertEqual(set(saved["boss_rush_records"]), {p["hero"] for p in payloads})
         self.assertEqual(saved["boss_rush_records"]["bobs_bunny"]["best_ticks"], 900)
         self.assertEqual(len(app_engine.build_boss_rush_leaderboard(saved["boss_rush_records"])), 4)
+
+    def test_independent_processes_preserve_all_boss_rush_records(self):
+        context = multiprocessing.get_context("spawn")
+        ready = context.Event()
+        payloads = [
+            {"hero": "bobs_bunny", "rank": "A", "best_ticks": 850},
+            {"hero": "brick_badger", "rank": "B", "best_ticks": 900},
+            {"hero": "roxy_sparks", "rank": "S", "best_ticks": 750},
+            {"hero": "golden_bobs", "rank": "C", "best_ticks": 1100},
+        ]
+        processes = [
+            context.Process(target=_concurrent_process_record, args=(str(self.path), payload, ready))
+            for payload in payloads
+        ]
+        for process in processes:
+            process.start()
+        ready.set()
+        for process in processes:
+            process.join(timeout=15)
+            if process.is_alive():
+                process.terminate()
+                process.join(timeout=2)
+        self.assertTrue(all(p.exitcode == 0 for p in processes),
+                        [p.exitcode for p in processes])
+        records = app_engine.load_save()["boss_rush_records"]
+        self.assertEqual(set(records), {p["hero"] for p in payloads})
 
     def test_invalid_boss_rush_input_leaves_disk_unchanged(self):
         app_engine.write_save(app_engine.DEFAULT_SAVE)

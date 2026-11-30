@@ -6,6 +6,8 @@ import math
 import os
 import tempfile
 import threading
+import time
+from contextlib import contextmanager
 from functools import wraps
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
@@ -25,17 +27,59 @@ RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
 ALLOWED_STAGE_IDS = set(range(1, 13))  # Stages 1..6 (World 1) + Stages 7..12 (World 2)
 MAX_STAGE_ID = 12
 
-# Flask handles requests concurrently. File replacement alone is atomic, but
-# without a transaction lock two complete read-modify-write operations can
-# overwrite each other. RLock also permits a route to call a locked helper.
+# File replacement alone is atomic, but a read-modify-write is not.
+# Both threads and separate desktop processes may point at the same save path.
 _SAVE_TRANSACTION_LOCK = threading.RLock()
+
+
+@contextmanager
+def cross_process_save_lock():
+    """Serialize save transactions across processes sharing one data directory.
+
+    The lock file is intentionally persistent: deleting it while a process holds
+    it would allow a second process to lock a different inode. This is a local
+    filesystem lock, not a network/distributed datastore transaction.
+    """
+    lock_path = _save_path().with_suffix(".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+            # msvcrt locks an existing one-byte range from the current position.
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            deadline = time.monotonic() + 15.0
+            while True:
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Timed out waiting for save profile file lock")
+                    time.sleep(0.025)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def synchronized_save_transaction(function):
     @wraps(function)
     def wrapped(*args, **kwargs):
         with _SAVE_TRANSACTION_LOCK:
-            return function(*args, **kwargs)
+            with cross_process_save_lock():
+                return function(*args, **kwargs)
     return wrapped
 
 DEFAULT_SAVE = {
