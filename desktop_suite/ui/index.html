@@ -398,6 +398,44 @@ function sfx(freq, dur=0.11, type='triangle', slide=1.4){
 
 let SAVE = { carrots: 120, golden_shards: 2, owned_swag: [], equipped: {}, drone_mode: 'attack', stage_ranks: {}, best_times_sec: {}, boss_rush_records: {} };
 let CATALOG = [];
+let saveReady = false;
+
+// Block all progression until persistence has been verified. Never present
+// fabricated local defaults as a successfully loaded player profile.
+function showSaveBlocker(code){
+  saveReady = false;
+  let panel = document.getElementById('save-blocker');
+  if(!panel){
+    panel = document.createElement('div');
+    panel.id = 'save-blocker';
+    panel.setAttribute('role', 'alertdialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(8,12,29,.96);display:flex;align-items:center;justify-content:center;padding:22px;';
+    const card = document.createElement('section');
+    card.style.cssText = 'max-width:540px;padding:32px;border:2px solid #FF9A2E;border-radius:16px;background:#161C3B;color:#F7F8FC;line-height:1.6;';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Save integrity warning';
+    const detail = document.createElement('p');
+    detail.id = 'save-blocker-message';
+    detail.style.margin = '16px 0';
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry loading saved progress';
+    retry.className = 'btn';
+    retry.onclick = () => { retry.disabled = true; initData().finally(() => { retry.disabled = false; }); };
+    card.append(heading, detail, retry);
+    panel.appendChild(card);
+    document.body.appendChild(panel);
+  }
+  document.getElementById('save-blocker-message').textContent =
+    code === 'SAVE_PROFILE_CORRUPT'
+      ? 'The existing save profile is unreadable or malformed. Its original bytes were preserved. Gameplay is blocked to prevent accidental data loss. Back up the profile before attempting manual recovery.'
+      : 'Saved progress could not be verified. Gameplay is blocked so unsaved rewards cannot be presented as retained progress. Check the local service and retry.';
+}
+function clearSaveBlocker(){
+  const panel = document.getElementById('save-blocker');
+  if(panel) panel.remove();
+  saveReady = true;
+}
 
 const STAGES = [
   // World 1: New Carrot City (Stages 1-6)
@@ -438,9 +476,20 @@ function showTab(id, btn){
 }
 
 async function initData(){
-  const res = await fetch('/api/save');
-  const d = await res.json();
+  let res, d;
+  try {
+    res = await fetch('/api/save');
+    d = await res.json();
+    if(!res.ok || !d || !d.save || !Array.isArray(d.catalog)){
+      showSaveBlocker(d && d.code);
+      return false;
+    }
+  } catch(_error){
+    showSaveBlocker('SAVE_UNAVAILABLE');
+    return false;
+  }
   SAVE = d.save; CATALOG = d.catalog;
+  clearSaveBlocker();
   if(!SAVE.stage_ranks) SAVE.stage_ranks = {};
   if(!SAVE.best_times_sec) SAVE.best_times_sec = {};
   if(!SAVE.boss_rush_records) SAVE.boss_rush_records = {};
@@ -455,13 +504,31 @@ async function initData(){
   updateDroneHud();
   buildStageChips();
   renderHud(); renderSwag(); renderWorlds();
-  const plat = await (await fetch('/api/platform')).json();
-  renderPlatform(plat);
+  try {
+    const plat = await (await fetch('/api/platform')).json();
+    renderPlatform(plat);
+  } catch(_error){
+    // Platform diagnostics are optional and are not evidence of save failure.
+  }
+  return true;
 }
 
 async function persistSave(){
-  renderHud();
-  await fetch('/api/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(SAVE) });
+  if(!saveReady) return false;
+  try {
+    const res = await fetch('/api/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(SAVE) });
+    const d = await res.json();
+    if(!res.ok || !d || d.ok !== true || !d.save){
+      showSaveBlocker(d && d.code);
+      return false;
+    }
+    SAVE = d.save;
+    renderHud();
+    return true;
+  } catch(_error){
+    showSaveBlocker('SAVE_UNAVAILABLE');
+    return false;
+  }
 }
 
 function renderHud(){
@@ -490,10 +557,20 @@ function renderSwag(){
 }
 
 async function buyOrEquip(id){
-  const r = await fetch('/api/swag/buy', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
-  const d = await r.json();
-  if(d.ok){ SAVE = d.save; sfx(620, 0.14, 'sine', 1.6); renderHud(); renderSwag(); }
-  else { sfx(160, 0.15, 'sawtooth', 0.7); alert(d.error || 'Need more carrots!'); }
+  if(!saveReady) return;
+  try {
+    const r = await fetch('/api/swag/buy', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+    const d = await r.json();
+    if(r.ok && d.ok === true && d.save){
+      SAVE = d.save; sfx(620, 0.14, 'sine', 1.6); renderHud(); renderSwag();
+    } else if(d.code === 'SAVE_PROFILE_CORRUPT' || r.status >= 500){
+      showSaveBlocker(d.code);
+    } else {
+      sfx(160, 0.15, 'sawtooth', 0.7); alert(d.error || 'Purchase not confirmed.');
+    }
+  } catch(_error){
+    showSaveBlocker('SAVE_UNAVAILABLE');
+  }
 }
 
 function renderWorlds(){
@@ -1169,14 +1246,27 @@ function completeBossRush(){
     bdEl.textContent = `Total Time: ${totalSec.toFixed(2)}s (${totalTicks} ticks)  •  Swag: ${fullSwag ? 'FULL SWAG (2/2)' : '1/2'}  •  Splits: ${[...bossRushSplits, totalSec].map((s,i)=>`R${i+1}:${s}s`).join(' | ')}`;
   }
   document.getElementById('stage-overlay').classList.add('show');
-  persistSave();
-  fetch('/api/boss-rush/save', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hero: selectedHero, rank, best_ticks: totalTicks, full_swag: fullSwag }),
-  }).then(r => r.ok ? r.json() : null).then(d => {
-    if(d && d.save) SAVE = d.save;
-  }).catch(() => {});
+  // Do not silently swallow Boss Rush persistence errors or overwrite the
+  // newly awarded profile with an unverified server response.
+  persistSave().then(async saved => {
+    if(!saved) return;
+    try {
+      const response = await fetch('/api/boss-rush/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hero: selectedHero, rank, best_ticks: totalTicks, full_swag: fullSwag }),
+      });
+      const d = await response.json();
+      if(!response.ok || !d || d.ok !== true || !d.save){
+        showSaveBlocker(d && d.code);
+        return;
+      }
+      SAVE = d.save;
+      renderHud();
+    } catch(_error){
+      showSaveBlocker('SAVE_UNAVAILABLE');
+    }
+  });
 }
 
 function resetStage(){
@@ -2169,6 +2259,11 @@ let _accumMs = 0;
 function loop(now){
   const dt = Math.min(50, Math.max(0, (now || performance.now()) - _lastTs));
   _lastTs = now || performance.now();
+  if(!saveReady){
+    _accumMs = 0;
+    requestAnimationFrame(loop);
+    return;
+  }
   _accumMs += dt;
   let steps = 0;
   while(_accumMs >= FIXED_DT_MS && steps < 4){
@@ -2201,7 +2296,7 @@ window.addEventListener('keydown', e => {
   if(e.key==='3') dropTrap('net');
 });
 setInterval(()=>{
-  if(!fhActive) return;
+  if(!fhActive || !saveReady) return;
   fhTimer = Math.max(0, +(fhTimer - 0.05).toFixed(1));
   if(fhBobs.stun > 0){ fhBobs.stun--; }
   else {

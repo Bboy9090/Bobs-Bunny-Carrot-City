@@ -5,6 +5,10 @@ import json
 import math
 import os
 import tempfile
+import threading
+import time
+from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 import platform_exclusive
@@ -22,6 +26,61 @@ VALID_RANKS = {"S", "A", "B", "C"}
 RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
 ALLOWED_STAGE_IDS = set(range(1, 13))  # Stages 1..6 (World 1) + Stages 7..12 (World 2)
 MAX_STAGE_ID = 12
+
+# File replacement alone is atomic, but a read-modify-write is not.
+# Both threads and separate desktop processes may point at the same save path.
+_SAVE_TRANSACTION_LOCK = threading.RLock()
+
+
+@contextmanager
+def cross_process_save_lock():
+    """Serialize save transactions across processes sharing one data directory.
+
+    The lock file is intentionally persistent: deleting it while a process holds
+    it would allow a second process to lock a different inode. This is a local
+    filesystem lock, not a network/distributed datastore transaction.
+    """
+    lock_path = _save_path().with_suffix(".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+            # msvcrt locks an existing one-byte range from the current position.
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            deadline = time.monotonic() + 15.0
+            while True:
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Timed out waiting for save profile file lock")
+                    time.sleep(0.025)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def synchronized_save_transaction(function):
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with _SAVE_TRANSACTION_LOCK:
+            with cross_process_save_lock():
+                return function(*args, **kwargs)
+    return wrapped
 
 DEFAULT_SAVE = {
     "carrots": 0,
@@ -118,6 +177,7 @@ def build_boss_rush_leaderboard(records: dict) -> list[dict]:
     return rows
 
 
+@synchronized_save_transaction
 def record_boss_rush_run(raw_payload: dict) -> tuple[bool, dict | str]:
     """Validate and atomically persist a Boss Rush completion record with NaN/bounds clamping."""
     if not isinstance(raw_payload, dict):
@@ -225,29 +285,64 @@ def sanitize_save(raw: dict) -> dict:
     return out
 
 
+class SaveCorruptionError(ValueError):
+    """An existing save cannot be trusted; never replace it with defaults."""
+
+
 def load_save() -> dict:
     p = _save_path()
-    if p.exists():
-        try:
-            return sanitize_save(json.loads(p.read_text(encoding="utf-8")))
-        except Exception:
-            pass
-    return sanitize_save(DEFAULT_SAVE)
+    try:
+        serialized = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return sanitize_save(DEFAULT_SAVE)
+    except (OSError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is unreadable") from exc
+    try:
+        raw = json.loads(serialized)
+    except (ValueError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is malformed") from exc
+    if not isinstance(raw, dict):
+        raise SaveCorruptionError("Existing save profile must be a JSON object")
+    return sanitize_save(raw)
+
+
+class SaveDurabilityUncertainError(OSError):
+    """Replacement occurred, but directory durability was not confirmed."""
+
+
+def _sync_save_directory(directory: Path) -> None:
+    # POSIX directory fsync persists the rename on supported filesystems.
+    # Windows retains atomic replacement; directory durability is not certified.
+    if os.name != "posix":
+        return
+    fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def write_save(data: dict) -> dict:
     clean = sanitize_save(data)
     p = _save_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    # Atomic write prevents save corruption on power loss/crash
+    # Atomic replacement avoids exposing partially written JSON.
     fd, tmp_name = tempfile.mkstemp(prefix="bunny_save_", suffix=".tmp", dir=str(p.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(clean, f, indent=2)
+            # Ensure the new JSON reaches the filesystem before exposing it.
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp_name, p)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
         raise
+    try:
+        _sync_save_directory(p.parent)
+    except OSError as exc:
+        # The rename already happened; do not suggest rollback or blindly retry.
+        raise SaveDurabilityUncertainError("Save replaced; directory sync failed") from exc
     return clean
 
 
@@ -255,6 +350,23 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     app = Flask(__name__)
     ui_dir = bundle_root / "ui"
     assets_dir = bundle_root / "assets"
+
+    @app.errorhandler(SaveCorruptionError)
+    def corrupt_profile(_error):
+        # Do not silently reset the profile or return a successful default save.
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_PROFILE_CORRUPT",
+            "error": "The saved profile could not be read. Original data was preserved.",
+        }), 409
+
+    @app.errorhandler(SaveDurabilityUncertainError)
+    def uncertain_save(_error):
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_DURABILITY_UNCERTAIN",
+            "error": "Save replacement occurred, but durability could not be confirmed. Reload the profile before retrying.",
+        }), 503
 
     @app.route("/")
     def index():
@@ -277,6 +389,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         return jsonify(platform_exclusive.get_system_overview())
 
     @app.route("/api/save", methods=["GET", "POST"])
+    @synchronized_save_transaction
     def save_route():
         if request.method == "GET":
             return jsonify({"save": load_save(), "catalog": SWAG_CATALOG})
@@ -289,6 +402,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         return jsonify({"ok": True, "save": saved})
 
     @app.route("/api/swag/buy", methods=["POST"])
+    @synchronized_save_transaction
     def buy_swag():
         body = request.get_json(force=True, silent=True) or {}
         item_id = body.get("id")
