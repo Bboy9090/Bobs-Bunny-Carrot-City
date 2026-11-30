@@ -5,6 +5,8 @@ import json
 import math
 import os
 import tempfile
+import threading
+from functools import wraps
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 import platform_exclusive
@@ -22,6 +24,19 @@ VALID_RANKS = {"S", "A", "B", "C"}
 RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
 ALLOWED_STAGE_IDS = set(range(1, 13))  # Stages 1..6 (World 1) + Stages 7..12 (World 2)
 MAX_STAGE_ID = 12
+
+# Flask handles requests concurrently. File replacement alone is atomic, but
+# without a transaction lock two complete read-modify-write operations can
+# overwrite each other. RLock also permits a route to call a locked helper.
+_SAVE_TRANSACTION_LOCK = threading.RLock()
+
+
+def synchronized_save_transaction(function):
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with _SAVE_TRANSACTION_LOCK:
+            return function(*args, **kwargs)
+    return wrapped
 
 DEFAULT_SAVE = {
     "carrots": 0,
@@ -118,6 +133,7 @@ def build_boss_rush_leaderboard(records: dict) -> list[dict]:
     return rows
 
 
+@synchronized_save_transaction
 def record_boss_rush_run(raw_payload: dict) -> tuple[bool, dict | str]:
     """Validate and atomically persist a Boss Rush completion record with NaN/bounds clamping."""
     if not isinstance(raw_payload, dict):
@@ -277,6 +293,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         return jsonify(platform_exclusive.get_system_overview())
 
     @app.route("/api/save", methods=["GET", "POST"])
+    @synchronized_save_transaction
     def save_route():
         if request.method == "GET":
             return jsonify({"save": load_save(), "catalog": SWAG_CATALOG})
@@ -289,6 +306,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         return jsonify({"ok": True, "save": saved})
 
     @app.route("/api/swag/buy", methods=["POST"])
+    @synchronized_save_transaction
     def buy_swag():
         body = request.get_json(force=True, silent=True) or {}
         item_id = body.get("id")
