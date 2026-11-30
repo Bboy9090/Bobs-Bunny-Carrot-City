@@ -285,14 +285,25 @@ def sanitize_save(raw: dict) -> dict:
     return out
 
 
+class SaveCorruptionError(ValueError):
+    """An existing save cannot be trusted; never replace it with defaults."""
+
+
 def load_save() -> dict:
     p = _save_path()
-    if p.exists():
-        try:
-            return sanitize_save(json.loads(p.read_text(encoding="utf-8")))
-        except Exception:
-            pass
-    return sanitize_save(DEFAULT_SAVE)
+    try:
+        serialized = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return sanitize_save(DEFAULT_SAVE)
+    except (OSError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is unreadable") from exc
+    try:
+        raw = json.loads(serialized)
+    except (ValueError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is malformed") from exc
+    if not isinstance(raw, dict):
+        raise SaveCorruptionError("Existing save profile must be a JSON object")
+    return sanitize_save(raw)
 
 
 def write_save(data: dict) -> dict:
@@ -318,6 +329,15 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     app = Flask(__name__)
     ui_dir = bundle_root / "ui"
     assets_dir = bundle_root / "assets"
+
+    @app.errorhandler(SaveCorruptionError)
+    def corrupt_profile(_error):
+        # Do not silently reset the profile or return a successful default save.
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_PROFILE_CORRUPT",
+            "error": "The saved profile could not be read. Original data was preserved.",
+        }), 409
 
     @app.route("/")
     def index():

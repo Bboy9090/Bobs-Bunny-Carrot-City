@@ -114,6 +114,41 @@ class SaveTransactionTests(unittest.TestCase):
         self.assertEqual(app_engine.load_save()["carrots"], 37)
         self.assertEqual(list(self.path.parent.glob("bunny_save_*.tmp")), [])
 
+    def test_corrupt_save_is_not_silently_reset_or_overwritten(self):
+        malformed = b'{"carrots": 99,'
+        self.path.write_bytes(malformed)
+        with self.assertRaises(app_engine.SaveCorruptionError):
+            app_engine.load_save()
+        with self.assertRaises(app_engine.SaveCorruptionError):
+            app_engine.record_boss_rush_run(
+                {"hero": "bobs_bunny", "rank": "S", "best_ticks": 900}
+            )
+        self.assertEqual(self.path.read_bytes(), malformed)
+
+        # A corrupt profile must surface a truthful API error for both reads
+        # and writes, with no change to the original on-disk bytes.
+        captured = []
+        with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
+            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+        client = captured[0].test_client()
+        for method, route, payload in (
+            ("get", "/api/save", None),
+            ("post", "/api/save", {"carrots": 150}),
+            ("post", "/api/boss-rush/save", {"hero": "bobs_bunny", "rank": "A", "best_ticks": 1200}),
+            ("get", "/api/boss-rush/leaderboard", None),
+        ):
+            response = getattr(client, method)(route, json=payload) if payload is not None else getattr(client, method)(route)
+            self.assertEqual(response.status_code, 409, (method, route, response.data))
+            self.assertEqual(response.json["code"], "SAVE_PROFILE_CORRUPT")
+            self.assertFalse(response.json["ok"])
+            self.assertEqual(self.path.read_bytes(), malformed)
+
+    def test_non_object_json_is_not_accepted_as_a_new_profile(self):
+        self.path.write_text('[]', encoding="utf-8")
+        with self.assertRaises(app_engine.SaveCorruptionError):
+            app_engine.load_save()
+        self.assertEqual(self.path.read_text(encoding="utf-8"), '[]')
+
     def test_invalid_boss_rush_input_leaves_disk_unchanged(self):
         app_engine.write_save(app_engine.DEFAULT_SAVE)
         before = self.path.read_bytes()
