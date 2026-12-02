@@ -1,12 +1,14 @@
 """Bob's Bunny: Carrot City — Hardened Cross-OS Save & Swag Backend (Mixed with MacBook PR #6 Save Hardening)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
 import tempfile
 import threading
 import time
+import uuid
 from contextlib import contextmanager
 from functools import wraps
 from pathlib import Path
@@ -310,6 +312,59 @@ class SaveDurabilityUncertainError(OSError):
     """Replacement occurred, but directory durability was not confirmed."""
 
 
+def export_corrupt_save_evidence() -> dict:
+    """Copy a corrupt save byte-for-byte without modifying or repairing it."""
+    source = _save_path()
+    if not source.exists() or not source.is_file():
+        raise FileNotFoundError("Save profile does not exist")
+
+    try:
+        load_save()
+    except SaveCorruptionError:
+        pass
+    else:
+        raise ValueError("Existing save profile is valid; corrupt-save export refused")
+
+    original = source.read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+    export_dir = source.parent / "recovery_exports"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(export_dir, 0o700)
+
+    target = export_dir / f"save_profile.corrupt.{uuid.uuid4().hex}.bin"
+    with target.open("xb") as handle:
+        handle.write(original)
+        handle.flush()
+        os.fsync(handle.fileno())
+    if os.name == "posix":
+        os.chmod(target, 0o600)
+
+    copied = target.read_bytes()
+    if copied != original:
+        target.unlink(missing_ok=True)
+        raise OSError("Corrupt-save evidence verification failed: byte mismatch")
+    copied_digest = hashlib.sha256(copied).hexdigest()
+    if copied_digest != digest:
+        target.unlink(missing_ok=True)
+        raise OSError("Corrupt-save evidence verification failed: SHA-256 mismatch")
+
+    try:
+        _sync_save_directory(export_dir)
+    except OSError as exc:
+        raise SaveDurabilityUncertainError(
+            "Corrupt-save evidence was copied, but export-directory durability could not be confirmed"
+        ) from exc
+
+    return {
+        "ok": True,
+        "export_path": str(target),
+        "sha256": digest,
+        "bytes": len(original),
+        "original_preserved": source.read_bytes() == original,
+        "repaired": False,
+    }
+
 def _sync_save_directory(directory: Path) -> None:
     # POSIX directory fsync persists the rename on supported filesystems.
     # Windows retains atomic replacement; directory durability is not certified.
@@ -387,6 +442,25 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     @app.route("/api/platform")
     def get_platform():
         return jsonify(platform_exclusive.get_system_overview())
+
+    @app.route("/api/save/export-corrupt", methods=["POST"])
+    @synchronized_save_transaction
+    def export_corrupt_save_route():
+        try:
+            result = export_corrupt_save_evidence()
+        except FileNotFoundError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_MISSING",
+                "error": "No save profile exists to export.",
+            }), 404
+        except ValueError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_NOT_CORRUPT",
+                "error": "The current save profile is valid; corrupt-save evidence export was refused.",
+            }), 409
+        return jsonify(result)
 
     @app.route("/api/save", methods=["GET", "POST"])
     @synchronized_save_transaction
