@@ -402,6 +402,26 @@ let saveReady = false;
 
 // Block all progression until persistence has been verified. Never present
 // fabricated local defaults as a successfully loaded player profile.
+async function exportCorruptSaveEvidence(button){
+  button.disabled = true;
+  const status = document.getElementById('save-export-status');
+  if(status) status.textContent = 'Exporting exact preserved bytes…';
+  try {
+    const response = await fetch('/api/save/export-corrupt', { method:'POST' });
+    const payload = await response.json();
+    if(!response.ok || !payload.ok){
+      throw new Error(payload.error || 'Corrupt-save evidence export failed.');
+    }
+    if(status){
+      status.textContent = `Evidence copy created: ${payload.export_path} · SHA-256 ${payload.sha256} · ${payload.bytes} bytes. Original save preserved; no repair performed.`;
+    }
+  } catch(error) {
+    if(status) status.textContent = `Export failed: ${error?.message || error}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function showSaveBlocker(code){
   saveReady = false;
   let panel = document.getElementById('save-blocker');
@@ -412,23 +432,39 @@ function showSaveBlocker(code){
     panel.setAttribute('aria-modal', 'true');
     panel.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(8,12,29,.96);display:flex;align-items:center;justify-content:center;padding:22px;';
     const card = document.createElement('section');
-    card.style.cssText = 'max-width:540px;padding:32px;border:2px solid #FF9A2E;border-radius:16px;background:#161C3B;color:#F7F8FC;line-height:1.6;';
+    card.style.cssText = 'max-width:620px;padding:32px;border:2px solid #FF9A2E;border-radius:16px;background:#161C3B;color:#F7F8FC;line-height:1.6;';
     const heading = document.createElement('h2');
     heading.textContent = 'Save integrity warning';
     const detail = document.createElement('p');
     detail.id = 'save-blocker-message';
     detail.style.margin = '16px 0';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
     const retry = document.createElement('button');
     retry.textContent = 'Retry loading saved progress';
     retry.className = 'btn';
     retry.onclick = () => { retry.disabled = true; initData().finally(() => { retry.disabled = false; }); };
-    card.append(heading, detail, retry);
+    const exportButton = document.createElement('button');
+    exportButton.id = 'export-corrupt-save';
+    exportButton.textContent = 'Export corrupt save evidence';
+    exportButton.className = 'btn';
+    exportButton.onclick = () => exportCorruptSaveEvidence(exportButton);
+    const exportStatus = document.createElement('p');
+    exportStatus.id = 'save-export-status';
+    exportStatus.setAttribute('role', 'status');
+    exportStatus.style.cssText = 'font-size:12px;word-break:break-word;color:#F9D7A7;';
+    actions.append(retry, exportButton);
+    card.append(heading, detail, actions, exportStatus);
     panel.appendChild(card);
     document.body.appendChild(panel);
   }
+  const exportButton = document.getElementById('export-corrupt-save');
+  if(exportButton) exportButton.style.display = code === 'SAVE_PROFILE_CORRUPT' ? '' : 'none';
+  const exportStatus = document.getElementById('save-export-status');
+  if(exportStatus && code !== 'SAVE_PROFILE_CORRUPT') exportStatus.textContent = '';
   document.getElementById('save-blocker-message').textContent =
     code === 'SAVE_PROFILE_CORRUPT'
-      ? 'The existing save profile is unreadable or malformed. Its original bytes were preserved. Gameplay is blocked to prevent accidental data loss. Back up the profile before attempting manual recovery.'
+      ? 'The existing save profile is unreadable or malformed. Its original bytes were preserved. Gameplay is blocked to prevent accidental data loss. Export a verified evidence copy before manual recovery.'
       : 'Saved progress could not be verified. Gameplay is blocked so unsaved rewards cannot be presented as retained progress. Check the local service and retry.';
 }
 function clearSaveBlocker(){
