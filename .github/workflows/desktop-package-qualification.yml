@@ -49,12 +49,14 @@ jobs:
           CI: 'true'
         run: |
           python scripts/zies_gate.py
+          python -m unittest discover -s desktop_suite -p test_windows_headless_receipt.py -v
           python desktop_suite/build_windows_exe.py
           $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
           if (-not $exe -or $exe.Length -le 0) { throw "Windows executable missing or empty" }
           Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
           $receipt = Get-ChildItem dist_windows/*_selftest.json | Select-Object -First 1
           python -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('ok') is True, d; print('WINDOWS_PACKAGE_SELFTEST=PASS')" $receipt.FullName
+          python desktop_suite/verify_windows_ci_receipt.py $receipt.FullName
 
       - name: Retain Windows qualification artifacts
         uses: actions/upload-artifact@v4
