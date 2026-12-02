@@ -4,6 +4,7 @@ Run: cd desktop_suite && python3 -m unittest -v test_save_transactions
 Uses a temporary user-data directory and real JSON disk writes.
 """
 import concurrent.futures
+import hashlib
 import multiprocessing
 import os
 import json
@@ -157,6 +158,42 @@ class SaveTransactionTests(unittest.TestCase):
             self.assertEqual(response.json["code"], "SAVE_PROFILE_CORRUPT")
             self.assertFalse(response.json["ok"])
             self.assertEqual(self.path.read_bytes(), malformed)
+
+    def test_corrupt_save_evidence_export_preserves_original_bytes_and_hash(self):
+        malformed = b'{"carrots": 99,'
+        self.path.write_bytes(malformed)
+
+        captured = []
+        with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
+            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+        response = captured[0].test_client().post("/api/save/export-corrupt")
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.json["ok"])
+        self.assertFalse(response.json["repaired"])
+        self.assertTrue(response.json["original_preserved"])
+        self.assertEqual(response.json["bytes"], len(malformed))
+        self.assertEqual(response.json["sha256"], hashlib.sha256(malformed).hexdigest())
+        self.assertEqual(self.path.read_bytes(), malformed)
+
+        exported = Path(response.json["export_path"])
+        self.assertTrue(exported.is_file())
+        self.assertEqual(exported.parent, self.path.parent / "recovery_exports")
+        self.assertEqual(exported.read_bytes(), malformed)
+
+    def test_valid_save_refuses_corrupt_evidence_export(self):
+        app_engine.write_save({**app_engine.DEFAULT_SAVE, "carrots": 37})
+        before = self.path.read_bytes()
+        captured = []
+        with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
+            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+        response = captured[0].test_client().post("/api/save/export-corrupt")
+
+        self.assertEqual(response.status_code, 409, response.data)
+        self.assertEqual(response.json["code"], "SAVE_PROFILE_NOT_CORRUPT")
+        self.assertFalse(response.json["ok"])
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertFalse((self.path.parent / "recovery_exports").exists())
 
     @unittest.skipUnless(os.name == "posix", "POSIX directory fsync contract")
     def test_parent_directory_synced_after_replacement(self):
