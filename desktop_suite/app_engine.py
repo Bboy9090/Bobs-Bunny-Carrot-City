@@ -443,6 +443,25 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     def get_platform():
         return jsonify(platform_exclusive.get_system_overview())
 
+    @app.route("/api/save/export-corrupt", methods=["POST"])
+    @synchronized_save_transaction
+    def export_corrupt_save_route():
+        try:
+            result = export_corrupt_save_evidence()
+        except FileNotFoundError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_MISSING",
+                "error": "No save profile exists to export.",
+            }), 404
+        except ValueError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_NOT_CORRUPT",
+                "error": "The current save profile is valid; corrupt-save evidence export was refused.",
+            }), 409
+        return jsonify(result)
+
     @app.route("/api/save", methods=["GET", "POST"])
     @synchronized_save_transaction
     def save_route():
