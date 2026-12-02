@@ -87,6 +87,17 @@ def verify_real_gui_window(exe_file: Path, expected_title_substr: str) -> dict:
     return found
 
 
+def unverified_headless_gui_receipt() -> dict:
+    """Truthful CI receipt: no native GUI window was opened or observed."""
+    return {
+        "opened": False,
+        "title": "",
+        "hwnd": 0,
+        "status": "NOT_TESTED_HEADLESS",
+        "method": "none",
+    }
+
+
 def build() -> Path:
     meta = json.loads((SUITE_DIR / "app_meta.json").read_text(encoding="utf-8"))
     exe_name = meta["exe_name"]
@@ -168,7 +179,7 @@ def build() -> Path:
     # 2. REAL GUI WINDOW VERIFICATION (locally when not running in headless CI)
     import os
     if os.environ.get("CI", "").lower() == "true":
-        gui = {"opened": True, "title": "CI-headless-skipped", "hwnd": -1}
+        gui = unverified_headless_gui_receipt()
         data["gui_window_verified"] = gui
         test_out.write_text(json.dumps(data, indent=2), encoding="utf-8")
         print(f"[VERIFIED CI] {exe_file.name} ({exe_file.stat().st_size // (1024*1024)} MB) | self-test PASSED")
