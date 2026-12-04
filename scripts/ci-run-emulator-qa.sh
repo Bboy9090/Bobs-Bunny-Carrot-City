@@ -51,6 +51,14 @@ fi
 
 test_status=$visual_status
 if [ "$visual_status" -eq 0 ]; then
+  # Verify the actual decoded screenshot, dimensions and pixel diversity before
+  # running the rest of the suite. Missing, corrupt and blank captures must fail.
+  if ! python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"; then
+    echo "First-frame screenshot failed independent pixel verification" >&2
+    test_status=1
+  fi
+fi
+if [ "$test_status" -eq 0 ]; then
   # Run the complete suite on this viewport; the 1280x720 job is the primary
   # compatibility run and the 960x540 job also checks compact-header geometry.
   adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png || true
@@ -86,6 +94,8 @@ fi
 
 test -s "$output_dir/w1-1-$label.png"
 test -s "$output_dir/w1-1-device-capture.png"
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-device-capture.png" --viewport "$size"
 observed_sdk="$(cat "$output_dir/android-api-level.txt" | tr -d '\r\n')"
 case "$observed_sdk" in
   ''|*[!0-9]*) echo "Invalid or missing emulator API level: $observed_sdk" >&2; exit 1 ;;

@@ -26,6 +26,12 @@ Date: 2026-12-04. **Debug QA only — not a release certificate.**
 ## QA runner integrity change (isolated branch)
 `scripts/ci-run-emulator-qa.sh` records existing emulator display size/density overrides and restores them on every exit; previously it left the test viewport in force. Its closing platform claim now reads the actual API level from `android-api-level.txt` instead of printing a hardcoded API 35. `bash -n` and `git diff --check` pass. The full runner outcome is recorded separately after completion. Source/rigged models/canon were not modified.
 
+## Additional QA hardening after runtime proof
+- Standalone `scripts/verify_android_qa_png.py` now parses actual PNG CRC-verified chunks, zlib-decodes/unfilters 8-bit RGB/RGBA pixels, enforces captured dimensions, and rejects flat images (less than 8 distinct sampled colors).
+- Against preserved **real** 1280×720 screenshot: `PNG_PIXELS_VERIFIED`, 621 sampled RGB colors; against a deliberately wrong 960×540 expected viewport: rejected.
+- `bash scripts/test-ci-run-emulator-qa.sh`: **8/8 PASS**, purely isolated mock ADB/Gradle + simulated valid/blank/corrupt/wrong-size PNG fixtures, covering successful capture, failing Gradle, missing capture, wrong API, blank pixels, dimensions, corruption, and restoration of existing AVD overrides. Mock images are NOT gameplay evidence.
+- The repo's API 35 emulator workflow now includes this isolated harness before spawning the emulator; **hosted CI for this new commit has not yet been run**. The verified real API 37 screenshot and 8/8 real instrumentation results were obtained on the parent source with the previous runner; the enhanced PNG verifier was independently run on that preserved screenshot.
+
 ## Next release gates
 - Resolve the 6 Khronos skin-weight errors in the master GLBs, review and approve the actual regenerated assets, then wire an actual GLB reader and GLES-compatible skinning into the Android renderer. Test exact model frames and interactions on the emulator and device.
 - Qualify native controller motion, collisions, combat damage, progression persistence and background/restore; verify representative screen evidence and performance across supported device classes.
