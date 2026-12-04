@@ -405,6 +405,45 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     app = Flask(__name__)
     ui_dir = bundle_root / "ui"
     assets_dir = bundle_root / "assets"
+    canonical_local_origin = f"http://127.0.0.1:{port}"
+    canonical_host = f"127.0.0.1:{port}"
+
+    @app.before_request
+    def guard_browser_origin_on_local_api():
+        # A localhost binding does NOT make browser writes same-origin:
+        # an unrelated web page can send a simple text/plain no-cors POST.
+        # Only the locally served app's exact origin may write through a
+        # browser. A missing Origin is retained for native/non-browser
+        # callers and does not constitute authentication of local processes.
+        if not request.path.startswith("/api/"):
+            return None
+        if request.host != canonical_host:
+            return jsonify({
+                "ok": False, "code": "INVALID_LOCAL_HOST",
+                "error": "API requests must use the app's exact local host.",
+            }), 403
+        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return None
+        origin = request.headers.get("Origin")
+        if origin is not None and origin != canonical_local_origin:
+            return jsonify({
+                "ok": False, "code": "CROSS_ORIGIN_WRITE_BLOCKED",
+                "error": "Cross-origin writes to the local game profile are forbidden.",
+            }), 403
+        site = request.headers.get("Sec-Fetch-Site")
+        if site is not None and site not in {"same-origin", "none"}:
+            return jsonify({
+                "ok": False, "code": "CROSS_ORIGIN_WRITE_BLOCKED",
+                "error": "Browser write must originate from the local game interface.",
+            }), 403
+        # A simple cross-origin form/no-cors POST must not use get_json(force=True)
+        # to bypass the application/json preflight protection.
+        if request.path in {"/api/save", "/api/swag/buy", "/api/boss-rush/save"} and not request.is_json:
+            return jsonify({
+                "ok": False, "code": "JSON_CONTENT_TYPE_REQUIRED",
+                "error": "This game API accepts only application/json write payloads.",
+            }), 415
+        return None
 
     @app.errorhandler(SaveCorruptionError)
     def corrupt_profile(_error):
