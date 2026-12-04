@@ -119,12 +119,64 @@ jobs:
           python desktop_suite/qualify_windows_mobile_touch.py $exe.FullName qa-evidence/windows-mobile-ui
           if ($LASTEXITCODE -ne 0) { throw "Real packaged mobile touch qualification FAILED" }
 
+      - name: Verify screenshot evidence and bind to exact package
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Packaged executable missing" }
+          $env:QA_EXE = $exe.FullName
+          @'
+          import hashlib, json, os
+          from pathlib import Path
+          from PIL import Image
+          root = Path("qa-evidence/windows-mobile-ui")
+          expected = {
+              "bobs-390-gameplay.png": (390, 844),
+              "bobs-1280-gameplay.png": (1280, 900),
+              "bobs-390-touch-move.png": (390, 844),
+              "bobs-390-swag-shop.png": (390, 844),
+              "bobs-390-foxhunt.png": (390, 844),
+          }
+          def digest(path):
+              with path.open("rb") as handle:
+                  return hashlib.file_digest(handle, "sha256").hexdigest()
+          actual = {p.name for p in root.glob("*.png")}
+          if actual != set(expected):
+              raise RuntimeError(f"Screenshot inventory mismatch: {actual}")
+          images = {}
+          for name, size in expected.items():
+              path = root / name
+              with Image.open(path) as im:
+                  im.load()
+                  if im.format != "PNG" or im.size != size:
+                      raise RuntimeError(f"Invalid image format or dimensions: {name}")
+                  rgb = im.convert("RGB")
+                  if len(rgb.getcolors(maxcolors=32) or []) == 1:
+                      raise RuntimeError(f"Uniform screenshot: {name}")
+                  if max(hi-lo for lo,hi in rgb.getextrema()) < 16:
+                      raise RuntimeError(f"Near-blank screenshot: {name}")
+              images[name] = {"width": size[0], "height": size[1], "sha256": digest(path)}
+          (root / "evidence-manifest.json").write_text(json.dumps({
+              "sourceCommit": os.environ["GITHUB_SHA"],
+              "workflowRunId": os.environ["GITHUB_RUN_ID"],
+              "exeSha256": digest(Path(os.environ["QA_EXE"])),
+              "captureScope": "packaged EXE served UI in Edge, not embedded WebView",
+              "images": images,
+          }, indent=2) + "\n", encoding="utf-8")
+          print("PACKAGED_SCREENSHOT_EVIDENCE_INTEGRITY_PASS")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Screenshot evidence validation failed" }
+
       - name: Preserve actual packaged browser screenshots from this run
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bobs-packaged-mobile-evidence
-          path: source/qa-evidence/windows-mobile-ui/*.png
+          path: |
+            source/qa-evidence/windows-mobile-ui/*.png
+            source/qa-evidence/windows-mobile-ui/evidence-manifest.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -132,7 +184,9 @@ jobs:
         shell: pwsh
         run: |
           Write-Output "NATIVE_WINDOW_QUALIFIED_BY_ACTUAL_WIN32_ENUMERATION=true"
-          Write-Output "FULL_GAMEPLAY_QUALIFIED=false"\n          Write-Output "NATIVE_WEBVIEW_CLICK_VERIFIED=false"\n          Write-Output "PHYSICAL_PHONE_QUALIFIED=false"
+          Write-Output "FULL_GAMEPLAY_QUALIFIED=false"
+          Write-Output "NATIVE_WEBVIEW_CLICK_VERIFIED=false"
+          Write-Output "PHYSICAL_PHONE_QUALIFIED=false"
           Write-Output "ACTUAL_USER_CLICK_FLOW_QUALIFIED=false"
           Write-Output "STORE_SIGNING_QUALIFIED=false"
           Write-Output "PUBLISHED=false"
