@@ -1572,10 +1572,13 @@ function releaseMobilePointer(pointerId) {
   const input = mobilePointerCodes.get(pointerId);
   if (!input) return;
   mobilePointerCodes.delete(pointerId);
-  input.button.setAttribute('aria-pressed', 'false');
-  window.dispatchEvent(new KeyboardEvent('keyup', {
-    code: input.code, bubbles: true,
-  }));
+  // Another finger can still own the same action. Only the last owner releases it.
+  if (![...mobilePointerCodes.values()].some(other => other.code === input.code)) {
+    input.button.setAttribute('aria-pressed', 'false');
+    window.dispatchEvent(new KeyboardEvent('keyup', {
+      code: input.code, bubbles: true,
+    }));
+  }
 }
 document.querySelectorAll('[data-mobile-action]').forEach((button) => {
   button.addEventListener('pointerdown', (event) => {
@@ -1584,12 +1587,15 @@ document.querySelectorAll('[data-mobile-action]').forEach((button) => {
     const code = MOBILE_TOUCH_CODES[button.dataset.mobileAction];
     if (!code) return;
     event.preventDefault();
+    const alreadyHeld = [...mobilePointerCodes.values()].some(input => input.code === code);
     mobilePointerCodes.set(event.pointerId, { code, button });
     button.setAttribute('aria-pressed', 'true');
     try { button.setPointerCapture(event.pointerId); } catch (_) { /* capture unsupported */ }
-    window.dispatchEvent(new KeyboardEvent('keydown', {
-      code, bubbles: true, repeat: false,
-    }));
+    if (!alreadyHeld) {
+      window.dispatchEvent(new KeyboardEvent('keydown', {
+        code, bubbles: true, repeat: false,
+      }));
+    }
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     button.addEventListener(name, event => releaseMobilePointer(event.pointerId));
