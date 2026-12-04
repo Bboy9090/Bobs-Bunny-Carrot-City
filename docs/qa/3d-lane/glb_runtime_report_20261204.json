@@ -1,0 +1,2382 @@
+{
+ "renderer": "three.js 0.160.0 WebGLRenderer / ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) / Chromium 158.0.8127.88 headless",
+ "validation": {
+  "characters/bobs_bunny.glb": {
+   "errors": 0,
+   "warnings": 704,
+   "codes": []
+  },
+  "characters/brick_badger.glb": {
+   "errors": 0,
+   "warnings": 623,
+   "codes": []
+  },
+  "characters/golden24k_bobs.glb": {
+   "errors": 318,
+   "warnings": 846,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "characters/roxy_sparks.glb": {
+   "errors": 0,
+   "warnings": 675,
+   "codes": []
+  },
+  "characters/sidekick_drone.glb": {
+   "errors": 652,
+   "warnings": 857,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "characters/volt_vixen.glb": {
+   "errors": 0,
+   "warnings": 675,
+   "codes": []
+  },
+  "villains/don_foxone.glb": {
+   "errors": 212,
+   "warnings": 721,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "villains/empress_bunzilla.glb": {
+   "errors": 318,
+   "warnings": 846,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "villains/great_furtini.glb": {
+   "errors": 212,
+   "warnings": 721,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "villains/sly_scout_fox.glb": {
+   "errors": 0,
+   "warnings": 649,
+   "codes": []
+  },
+  "villains/wrench_fox.glb": {
+   "errors": 0,
+   "warnings": 701,
+   "codes": []
+  },
+  "villains/zephyr_drone_boss.glb": {
+   "errors": 652,
+   "warnings": 857,
+   "codes": [
+    "ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  },
+  "worlds/world_01_new_carrot_city.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_02_san_francis_kale.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_03_toky_oat.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_04_rome_aine.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_05_lond_onion.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_06_mount_vesuvi_apple.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_07_rio_de_jalapeno.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_08_chicag_artichoke.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_09_cosmic_hare_fortress.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  },
+  "worlds/world_10_golden_world.glb": {
+   "errors": 0,
+   "warnings": 0,
+   "codes": []
+  }
+ },
+ "runtime": {
+  "characters/bobs_bunny.glb": {
+   "nonBlank": 4324,
+   "skinned": 4,
+   "bones": 36,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5775,
+     "minNonBlank": 3752
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5415,
+     "minNonBlank": 4363
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5697,
+     "minNonBlank": 4346
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6442,
+     "minNonBlank": 3994
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3638,
+     "minNonBlank": 4368
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3521,
+     "minNonBlank": 2866
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5303,
+     "minNonBlank": 4179
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3971,
+     "minNonBlank": 3992
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6384,
+     "minNonBlank": 4006
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4495,
+     "minNonBlank": 3360
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3481,
+     "minNonBlank": 4406
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4672,
+     "minNonBlank": 3904
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3998,
+     "minNonBlank": 3921
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4567,
+     "minNonBlank": 3636
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4861,
+     "minNonBlank": 3601
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4929,
+     "minNonBlank": 4020
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5292,
+     "minNonBlank": 3811
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4056,
+     "minNonBlank": 3070
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4494,
+     "minNonBlank": 4162
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4350,
+     "minNonBlank": 4035
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6298,
+     "minNonBlank": 4031
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4538,
+     "minNonBlank": 3308
+    }
+   ]
+  },
+  "characters/brick_badger.glb": {
+   "nonBlank": 5680,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6411,
+     "minNonBlank": 5050
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5970,
+     "minNonBlank": 5305
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6378,
+     "minNonBlank": 5068
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6951,
+     "minNonBlank": 4852
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4332,
+     "minNonBlank": 5437
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4461,
+     "minNonBlank": 3774
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6009,
+     "minNonBlank": 4991
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5033,
+     "minNonBlank": 5308
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6860,
+     "minNonBlank": 4565
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5567,
+     "minNonBlank": 4599
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3947,
+     "minNonBlank": 5492
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5832,
+     "minNonBlank": 5247
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4581,
+     "minNonBlank": 5184
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5737,
+     "minNonBlank": 4862
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5813,
+     "minNonBlank": 4733
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5475,
+     "minNonBlank": 4855
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6095,
+     "minNonBlank": 4630
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4557,
+     "minNonBlank": 3611
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5063,
+     "minNonBlank": 5208
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5031,
+     "minNonBlank": 5299
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6790,
+     "minNonBlank": 4547
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5665,
+     "minNonBlank": 4568
+    }
+   ]
+  },
+  "characters/golden24k_bobs.glb": {
+   "nonBlank": 4415,
+   "skinned": 4,
+   "bones": 37,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 5353,
+     "minNonBlank": 3891
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4818,
+     "minNonBlank": 4493
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 5190,
+     "minNonBlank": 4464
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 6092,
+     "minNonBlank": 4132
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3412,
+     "minNonBlank": 4458
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3484,
+     "minNonBlank": 2830
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4875,
+     "minNonBlank": 4281
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3849,
+     "minNonBlank": 4131
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 6313,
+     "minNonBlank": 4138
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4444,
+     "minNonBlank": 3468
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3183,
+     "minNonBlank": 4476
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4504,
+     "minNonBlank": 4042
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3912,
+     "minNonBlank": 3973
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4401,
+     "minNonBlank": 3717
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4675,
+     "minNonBlank": 3674
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4619,
+     "minNonBlank": 4088
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 5000,
+     "minNonBlank": 3984
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 3790,
+     "minNonBlank": 3184
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4219,
+     "minNonBlank": 4236
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4071,
+     "minNonBlank": 4130
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 6285,
+     "minNonBlank": 4154
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 22,
+     "maxPixelDiff": 4485,
+     "minNonBlank": 3418
+    }
+   ]
+  },
+  "characters/roxy_sparks.glb": {
+   "nonBlank": 4607,
+   "skinned": 4,
+   "bones": 36,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5838,
+     "minNonBlank": 3956
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5447,
+     "minNonBlank": 4489
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5657,
+     "minNonBlank": 4461
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6439,
+     "minNonBlank": 3996
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3760,
+     "minNonBlank": 4554
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3953,
+     "minNonBlank": 3137
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5258,
+     "minNonBlank": 4160
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4242,
+     "minNonBlank": 4298
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6439,
+     "minNonBlank": 3970
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5054,
+     "minNonBlank": 3665
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3504,
+     "minNonBlank": 4599
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5098,
+     "minNonBlank": 4184
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4296,
+     "minNonBlank": 4159
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5124,
+     "minNonBlank": 3878
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5356,
+     "minNonBlank": 3804
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4720,
+     "minNonBlank": 3934
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5296,
+     "minNonBlank": 3786
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4270,
+     "minNonBlank": 3118
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4521,
+     "minNonBlank": 4260
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4348,
+     "minNonBlank": 4316
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6399,
+     "minNonBlank": 4042
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5124,
+     "minNonBlank": 3620
+    }
+   ]
+  },
+  "characters/sidekick_drone.glb": {
+   "nonBlank": 4462,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4938,
+     "minNonBlank": 3376
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4696,
+     "minNonBlank": 3698
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4788,
+     "minNonBlank": 3194
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4722,
+     "minNonBlank": 3061
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3380,
+     "minNonBlank": 4249
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3493,
+     "minNonBlank": 2794
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4490,
+     "minNonBlank": 3024
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4082,
+     "minNonBlank": 3872
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4961,
+     "minNonBlank": 3275
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3929,
+     "minNonBlank": 3126
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3216,
+     "minNonBlank": 4249
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4619,
+     "minNonBlank": 4050
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4184,
+     "minNonBlank": 3932
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4287,
+     "minNonBlank": 3999
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4670,
+     "minNonBlank": 3780
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4446,
+     "minNonBlank": 3230
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4304,
+     "minNonBlank": 3051
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3679,
+     "minNonBlank": 3274
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4228,
+     "minNonBlank": 3933
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4444,
+     "minNonBlank": 3561
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5048,
+     "minNonBlank": 3313
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3885,
+     "minNonBlank": 3035
+    }
+   ]
+  },
+  "characters/volt_vixen.glb": {
+   "nonBlank": 4718,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5908,
+     "minNonBlank": 4035
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5481,
+     "minNonBlank": 4555
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6105,
+     "minNonBlank": 4541
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 7203,
+     "minNonBlank": 4298
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3743,
+     "minNonBlank": 4722
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4743,
+     "minNonBlank": 3279
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5948,
+     "minNonBlank": 4815
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4064,
+     "minNonBlank": 4380
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 7879,
+     "minNonBlank": 4862
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5207,
+     "minNonBlank": 3790
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3480,
+     "minNonBlank": 4706
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4880,
+     "minNonBlank": 4248
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4367,
+     "minNonBlank": 4425
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4923,
+     "minNonBlank": 4073
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5300,
+     "minNonBlank": 3773
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5150,
+     "minNonBlank": 4369
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6396,
+     "minNonBlank": 4968
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4326,
+     "minNonBlank": 3373
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4562,
+     "minNonBlank": 4410
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4443,
+     "minNonBlank": 4228
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 8082,
+     "minNonBlank": 5022
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5374,
+     "minNonBlank": 3695
+    }
+   ]
+  },
+  "villains/don_foxone.glb": {
+   "nonBlank": 4889,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5700,
+     "minNonBlank": 4541
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5114,
+     "minNonBlank": 4876
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6043,
+     "minNonBlank": 4976
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 7156,
+     "minNonBlank": 5184
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3559,
+     "minNonBlank": 4775
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4638,
+     "minNonBlank": 3383
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5895,
+     "minNonBlank": 5044
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4249,
+     "minNonBlank": 4675
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 7842,
+     "minNonBlank": 5414
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5135,
+     "minNonBlank": 4379
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3293,
+     "minNonBlank": 4749
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4967,
+     "minNonBlank": 4677
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4086,
+     "minNonBlank": 4704
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4748,
+     "minNonBlank": 4293
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5048,
+     "minNonBlank": 4116
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4968,
+     "minNonBlank": 4743
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6306,
+     "minNonBlank": 5420
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4212,
+     "minNonBlank": 3508
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4224,
+     "minNonBlank": 4613
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4177,
+     "minNonBlank": 4545
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 8400,
+     "minNonBlank": 5597
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5308,
+     "minNonBlank": 4278
+    }
+   ]
+  },
+  "villains/empress_bunzilla.glb": {
+   "nonBlank": 4407,
+   "skinned": 4,
+   "bones": 36,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5016,
+     "minNonBlank": 3835
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4717,
+     "minNonBlank": 4169
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5529,
+     "minNonBlank": 4176
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 6360,
+     "minNonBlank": 4044
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3237,
+     "minNonBlank": 4361
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4041,
+     "minNonBlank": 2888
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5425,
+     "minNonBlank": 4491
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3663,
+     "minNonBlank": 4180
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 7388,
+     "minNonBlank": 4557
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4434,
+     "minNonBlank": 3442
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3001,
+     "minNonBlank": 4365
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4261,
+     "minNonBlank": 4094
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3723,
+     "minNonBlank": 4085
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4168,
+     "minNonBlank": 3783
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4490,
+     "minNonBlank": 3495
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4514,
+     "minNonBlank": 4104
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 5819,
+     "minNonBlank": 4652
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3830,
+     "minNonBlank": 3287
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3969,
+     "minNonBlank": 4094
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 3886,
+     "minNonBlank": 3968
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 7516,
+     "minNonBlank": 4704
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 21,
+     "maxPixelDiff": 4543,
+     "minNonBlank": 3388
+    }
+   ]
+  },
+  "villains/great_furtini.glb": {
+   "nonBlank": 4553,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5564,
+     "minNonBlank": 4218
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5212,
+     "minNonBlank": 4690
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5971,
+     "minNonBlank": 4799
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 7212,
+     "minNonBlank": 5042
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3392,
+     "minNonBlank": 4552
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4332,
+     "minNonBlank": 3165
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5805,
+     "minNonBlank": 4827
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3946,
+     "minNonBlank": 4360
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 8042,
+     "minNonBlank": 5439
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5155,
+     "minNonBlank": 4071
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3157,
+     "minNonBlank": 4487
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4716,
+     "minNonBlank": 4342
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3984,
+     "minNonBlank": 4334
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4646,
+     "minNonBlank": 3954
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4916,
+     "minNonBlank": 3846
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4886,
+     "minNonBlank": 4507
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6486,
+     "minNonBlank": 5234
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3973,
+     "minNonBlank": 3331
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4261,
+     "minNonBlank": 4367
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4091,
+     "minNonBlank": 4234
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 8550,
+     "minNonBlank": 5563
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5330,
+     "minNonBlank": 3967
+    }
+   ]
+  },
+  "villains/sly_scout_fox.glb": {
+   "nonBlank": 4601,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5773,
+     "minNonBlank": 3965
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5314,
+     "minNonBlank": 4498
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5623,
+     "minNonBlank": 4466
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6482,
+     "minNonBlank": 4006
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3731,
+     "minNonBlank": 4581
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3963,
+     "minNonBlank": 3093
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5236,
+     "minNonBlank": 4189
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4184,
+     "minNonBlank": 4278
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6480,
+     "minNonBlank": 3999
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4973,
+     "minNonBlank": 3688
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3458,
+     "minNonBlank": 4603
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5058,
+     "minNonBlank": 4178
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4249,
+     "minNonBlank": 4180
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5014,
+     "minNonBlank": 3889
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5324,
+     "minNonBlank": 3820
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4642,
+     "minNonBlank": 3968
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5235,
+     "minNonBlank": 3815
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4239,
+     "minNonBlank": 3065
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4497,
+     "minNonBlank": 4280
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4322,
+     "minNonBlank": 4302
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 6427,
+     "minNonBlank": 4049
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 5049,
+     "minNonBlank": 3653
+    }
+   ]
+  },
+  "villains/wrench_fox.glb": {
+   "nonBlank": 4588,
+   "skinned": 4,
+   "bones": 34,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5480,
+     "minNonBlank": 3814
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5127,
+     "minNonBlank": 4170
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5152,
+     "minNonBlank": 4036
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5998,
+     "minNonBlank": 3702
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 3584,
+     "minNonBlank": 4327
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4062,
+     "minNonBlank": 3060
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4851,
+     "minNonBlank": 3854
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4031,
+     "minNonBlank": 4272
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 6020,
+     "minNonBlank": 3579
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4923,
+     "minNonBlank": 3901
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 3361,
+     "minNonBlank": 4365
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4790,
+     "minNonBlank": 4124
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4226,
+     "minNonBlank": 4128
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4773,
+     "minNonBlank": 4051
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5044,
+     "minNonBlank": 3985
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4576,
+     "minNonBlank": 3663
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4912,
+     "minNonBlank": 3501
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4396,
+     "minNonBlank": 3060
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4390,
+     "minNonBlank": 4008
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4129,
+     "minNonBlank": 4209
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 5963,
+     "minNonBlank": 3587
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 19,
+     "maxPixelDiff": 4980,
+     "minNonBlank": 3854
+    }
+   ]
+  },
+  "villains/zephyr_drone_boss.glb": {
+   "nonBlank": 4378,
+   "skinned": 4,
+   "bones": 35,
+   "morphNames": [
+    "blink",
+    "snarl",
+    "roar",
+    "pain",
+    "focus"
+   ],
+   "morphMax": 0.054999999701976776,
+   "clips": [
+    {
+     "name": "ability_cast",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4580,
+     "minNonBlank": 3437
+    },
+    {
+     "name": "attack_1",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4399,
+     "minNonBlank": 3652
+    },
+    {
+     "name": "attack_2",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4591,
+     "minNonBlank": 3231
+    },
+    {
+     "name": "attack_3",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4682,
+     "minNonBlank": 3060
+    },
+    {
+     "name": "breathing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3179,
+     "minNonBlank": 4147
+    },
+    {
+     "name": "defeat",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3383,
+     "minNonBlank": 2682
+    },
+    {
+     "name": "dodge",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4179,
+     "minNonBlank": 3052
+    },
+    {
+     "name": "fall",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3799,
+     "minNonBlank": 3846
+    },
+    {
+     "name": "heavy_strike",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4806,
+     "minNonBlank": 3212
+    },
+    {
+     "name": "hit_reaction",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3689,
+     "minNonBlank": 3115
+    },
+    {
+     "name": "idle",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 2970,
+     "minNonBlank": 4147
+    },
+    {
+     "name": "jump",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4430,
+     "minNonBlank": 4018
+    },
+    {
+     "name": "landing",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3978,
+     "minNonBlank": 3842
+    },
+    {
+     "name": "parry",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4034,
+     "minNonBlank": 3930
+    },
+    {
+     "name": "roar",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4429,
+     "minNonBlank": 3730
+    },
+    {
+     "name": "run",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4174,
+     "minNonBlank": 3187
+    },
+    {
+     "name": "sprint",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4156,
+     "minNonBlank": 3035
+    },
+    {
+     "name": "victory",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3533,
+     "minNonBlank": 3250
+    },
+    {
+     "name": "walk",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4011,
+     "minNonBlank": 3844
+    },
+    {
+     "name": "fall_glide",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4032,
+     "minNonBlank": 3577
+    },
+    {
+     "name": "dash_slam",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 4973,
+     "minNonBlank": 3274
+    },
+    {
+     "name": "hit_stagger",
+     "duration": 1,
+     "tracks": 20,
+     "maxPixelDiff": 3706,
+     "minNonBlank": 3021
+    }
+   ]
+  },
+  "worlds/world_01_new_carrot_city.glb": {
+   "nonBlank": 4848,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_02_san_francis_kale.glb": {
+   "nonBlank": 4237,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_03_toky_oat.glb": {
+   "nonBlank": 5309,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_04_rome_aine.glb": {
+   "nonBlank": 4750,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_05_lond_onion.glb": {
+   "nonBlank": 4222,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_06_mount_vesuvi_apple.glb": {
+   "nonBlank": 4372,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_07_rio_de_jalapeno.glb": {
+   "nonBlank": 4852,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_08_chicag_artichoke.glb": {
+   "nonBlank": 4111,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_09_cosmic_hare_fortress.glb": {
+   "nonBlank": 4166,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  },
+  "worlds/world_10_golden_world.glb": {
+   "nonBlank": 4613,
+   "skinned": 0,
+   "bones": 0,
+   "morphNames": [],
+   "morphMax": 0,
+   "clips": [],
+   "staticDiff": 0
+  }
+ },
+ "positive": [
+  "sha256 characters/bobs_bunny.glb",
+  "sha256 characters/brick_badger.glb",
+  "sha256 characters/golden24k_bobs.glb",
+  "sha256 characters/roxy_sparks.glb",
+  "sha256 characters/sidekick_drone.glb",
+  "sha256 characters/volt_vixen.glb",
+  "sha256 villains/don_foxone.glb",
+  "sha256 villains/empress_bunzilla.glb",
+  "sha256 villains/great_furtini.glb",
+  "sha256 villains/sly_scout_fox.glb",
+  "sha256 villains/wrench_fox.glb",
+  "sha256 villains/zephyr_drone_boss.glb",
+  "sha256 worlds/world_01_new_carrot_city.glb",
+  "sha256 worlds/world_02_san_francis_kale.glb",
+  "sha256 worlds/world_03_toky_oat.glb",
+  "sha256 worlds/world_04_rome_aine.glb",
+  "sha256 worlds/world_05_lond_onion.glb",
+  "sha256 worlds/world_06_mount_vesuvi_apple.glb",
+  "sha256 worlds/world_07_rio_de_jalapeno.glb",
+  "sha256 worlds/world_08_chicag_artichoke.glb",
+  "sha256 worlds/world_09_cosmic_hare_fortress.glb",
+  "sha256 worlds/world_10_golden_world.glb",
+  "validator 0 errors characters/bobs_bunny.glb",
+  "validator 0 errors characters/brick_badger.glb",
+  "validator 0 errors characters/roxy_sparks.glb",
+  "validator 0 errors characters/volt_vixen.glb",
+  "validator 0 errors villains/sly_scout_fox.glb",
+  "validator 0 errors villains/wrench_fox.glb",
+  "validator 0 errors worlds/world_01_new_carrot_city.glb",
+  "validator 0 errors worlds/world_02_san_francis_kale.glb",
+  "validator 0 errors worlds/world_03_toky_oat.glb",
+  "validator 0 errors worlds/world_04_rome_aine.glb",
+  "validator 0 errors worlds/world_05_lond_onion.glb",
+  "validator 0 errors worlds/world_06_mount_vesuvi_apple.glb",
+  "validator 0 errors worlds/world_07_rio_de_jalapeno.glb",
+  "validator 0 errors worlds/world_08_chicag_artichoke.glb",
+  "validator 0 errors worlds/world_09_cosmic_hare_fortress.glb",
+  "validator 0 errors worlds/world_10_golden_world.glb",
+  "render non-blank characters/bobs_bunny.glb (4324px)",
+  "characters/bobs_bunny.glb skinned mesh, 36 bones",
+  "characters/bobs_bunny.glb all 22 clips present",
+  "characters/bobs_bunny.glb every clip changes rendered pixels",
+  "characters/bobs_bunny.glb 5 morph targets with nonzero deltas",
+  "render non-blank characters/brick_badger.glb (5680px)",
+  "characters/brick_badger.glb skinned mesh, 35 bones",
+  "characters/brick_badger.glb all 22 clips present",
+  "characters/brick_badger.glb every clip changes rendered pixels",
+  "characters/brick_badger.glb 5 morph targets with nonzero deltas",
+  "render non-blank characters/golden24k_bobs.glb (4415px)",
+  "characters/golden24k_bobs.glb skinned mesh, 37 bones",
+  "characters/golden24k_bobs.glb all 22 clips present",
+  "characters/golden24k_bobs.glb every clip changes rendered pixels",
+  "characters/golden24k_bobs.glb 5 morph targets with nonzero deltas",
+  "render non-blank characters/roxy_sparks.glb (4607px)",
+  "characters/roxy_sparks.glb skinned mesh, 36 bones",
+  "characters/roxy_sparks.glb all 22 clips present",
+  "characters/roxy_sparks.glb every clip changes rendered pixels",
+  "characters/roxy_sparks.glb 5 morph targets with nonzero deltas",
+  "render non-blank characters/sidekick_drone.glb (4462px)",
+  "characters/sidekick_drone.glb skinned mesh, 35 bones",
+  "characters/sidekick_drone.glb all 22 clips present",
+  "characters/sidekick_drone.glb every clip changes rendered pixels",
+  "characters/sidekick_drone.glb 5 morph targets with nonzero deltas",
+  "render non-blank characters/volt_vixen.glb (4718px)",
+  "characters/volt_vixen.glb skinned mesh, 35 bones",
+  "characters/volt_vixen.glb all 22 clips present",
+  "characters/volt_vixen.glb every clip changes rendered pixels",
+  "characters/volt_vixen.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/don_foxone.glb (4889px)",
+  "villains/don_foxone.glb skinned mesh, 35 bones",
+  "villains/don_foxone.glb all 22 clips present",
+  "villains/don_foxone.glb every clip changes rendered pixels",
+  "villains/don_foxone.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/empress_bunzilla.glb (4407px)",
+  "villains/empress_bunzilla.glb skinned mesh, 36 bones",
+  "villains/empress_bunzilla.glb all 22 clips present",
+  "villains/empress_bunzilla.glb every clip changes rendered pixels",
+  "villains/empress_bunzilla.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/great_furtini.glb (4553px)",
+  "villains/great_furtini.glb skinned mesh, 35 bones",
+  "villains/great_furtini.glb all 22 clips present",
+  "villains/great_furtini.glb every clip changes rendered pixels",
+  "villains/great_furtini.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/sly_scout_fox.glb (4601px)",
+  "villains/sly_scout_fox.glb skinned mesh, 35 bones",
+  "villains/sly_scout_fox.glb all 22 clips present",
+  "villains/sly_scout_fox.glb every clip changes rendered pixels",
+  "villains/sly_scout_fox.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/wrench_fox.glb (4588px)",
+  "villains/wrench_fox.glb skinned mesh, 34 bones",
+  "villains/wrench_fox.glb all 22 clips present",
+  "villains/wrench_fox.glb every clip changes rendered pixels",
+  "villains/wrench_fox.glb 5 morph targets with nonzero deltas",
+  "render non-blank villains/zephyr_drone_boss.glb (4378px)",
+  "villains/zephyr_drone_boss.glb skinned mesh, 35 bones",
+  "villains/zephyr_drone_boss.glb all 22 clips present",
+  "villains/zephyr_drone_boss.glb every clip changes rendered pixels",
+  "villains/zephyr_drone_boss.glb 5 morph targets with nonzero deltas",
+  "render non-blank worlds/world_01_new_carrot_city.glb (4848px)",
+  "render non-blank worlds/world_02_san_francis_kale.glb (4237px)",
+  "render non-blank worlds/world_03_toky_oat.glb (5309px)",
+  "render non-blank worlds/world_04_rome_aine.glb (4750px)",
+  "render non-blank worlds/world_05_lond_onion.glb (4222px)",
+  "render non-blank worlds/world_06_mount_vesuvi_apple.glb (4372px)",
+  "render non-blank worlds/world_07_rio_de_jalapeno.glb (4852px)",
+  "render non-blank worlds/world_08_chicag_artichoke.glb (4111px)",
+  "render non-blank worlds/world_09_cosmic_hare_fortress.glb (4166px)",
+  "render non-blank worlds/world_10_golden_world.glb (4613px)"
+ ],
+ "negative": [
+  "tampered byte detected by SHA256SUMS",
+  "validator rejects malformed GLB bytes",
+  "static control worlds/world_01_new_carrot_city.glb: identical re-render diff=0",
+  "static control worlds/world_02_san_francis_kale.glb: identical re-render diff=0",
+  "static control worlds/world_03_toky_oat.glb: identical re-render diff=0",
+  "static control worlds/world_04_rome_aine.glb: identical re-render diff=0",
+  "static control worlds/world_05_lond_onion.glb: identical re-render diff=0",
+  "static control worlds/world_06_mount_vesuvi_apple.glb: identical re-render diff=0",
+  "static control worlds/world_07_rio_de_jalapeno.glb: identical re-render diff=0",
+  "static control worlds/world_08_chicag_artichoke.glb: identical re-render diff=0",
+  "static control worlds/world_09_cosmic_hare_fortress.glb: identical re-render diff=0",
+  "static control worlds/world_10_golden_world.glb: identical re-render diff=0",
+  "empty scene detected as blank (0px)",
+  "loader rejects truncated.glb (rejected: Invalid typed array length: 116324)",
+  "loader rejects badmagic.glb (rejected: Unexpected token 'X', \"XXXX\u0002\u0000\u0000\u0000\u0000o\"... is not valid JSON)",
+  "loader rejects missing.glb (rejected: fetch for \"http://qa.local/neg/missing.glb\" responded with 404: Not Found)"
+ ],
+ "failures": []
+}

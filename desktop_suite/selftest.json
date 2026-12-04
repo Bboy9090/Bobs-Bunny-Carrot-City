@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "app": "Bob's Bunny: Carrot City",
+  "slug": "bobs-bunny-carrot-city",
+  "os": "windows",
+  "html_bytes": 104682,
+  "icon_bundled": true,
+  "splash_bundled": true,
+  "health": {
+    "app": "Bob's Bunny: Carrot City",
+    "edition": "MacBook PR#1/#2/#6 + Windows Unified",
+    "ok": true,
+    "version": "1.2.0"
+  }
+}
