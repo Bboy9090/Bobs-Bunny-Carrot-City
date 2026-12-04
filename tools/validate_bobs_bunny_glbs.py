@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import struct
 import sys
 from pathlib import Path
@@ -52,6 +53,73 @@ def read_glb_json(glb_path: Path) -> dict:
     json_bytes = raw[20 : 20 + chunk_len].rstrip(b" \x00")
     return json.loads(json_bytes.decode("utf-8"))
 
+
+
+def validate_skin_influences(glb_path: Path, gltf: dict, joint_count: int) -> list[str]:
+    """Read actual GLB BIN accessors; reject invalid real vertex skinning.
+
+    This intentionally does not trust JSON metadata or nominal joint counts.
+    The Khronos reference validator is still required as an independent gate.
+    """
+    raw = glb_path.read_bytes()
+    json_length = struct.unpack_from("<I", raw, 12)[0]
+    bin_header = 20 + json_length
+    if bin_header + 8 > len(raw):
+        return ["Missing GLB binary chunk for skinning"]
+    bin_length, bin_type = struct.unpack_from("<II", raw, bin_header)
+    if bin_type != 0x004E4942 or bin_header + 8 + bin_length > len(raw):
+        return ["Invalid or truncated GLB BIN chunk"]
+    bin_start = bin_header + 8
+    views = gltf.get("bufferViews") or []
+    accessors = gltf.get("accessors") or []
+    errors: list[str] = []
+
+    def get_acc(index: int, expected_components: tuple[int, ...],
+                element_size: int) -> tuple[dict, dict, int, int]:
+        acc = accessors[index]
+        if acc.get("type") != "VEC4" or acc.get("componentType") not in expected_components:
+            raise ValueError("Unsupported JOINTS_0/WEIGHTS_0 accessor layout")
+        bv = views[acc["bufferView"]]
+        stride = int(bv.get("byteStride") or element_size)
+        if stride < element_size:
+            raise ValueError("Skinning accessor byte stride shorter than an element")
+        off = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+        count = int(acc["count"])
+        if count < 1 or off < 0 or off + (count - 1) * stride + element_size > bin_length:
+            raise ValueError("Skinning accessor outside the binary payload")
+        return acc, bv, off, stride
+
+    for mesh_index, mesh in enumerate(gltf.get("meshes") or []):
+        for primitive_index, prim in enumerate(mesh.get("primitives") or []):
+            attrs = prim.get("attributes") or {}
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                continue  # already flagged by mesh_stats
+            prefix = f"mesh {mesh_index} primitive {primitive_index}"
+            try:
+                j_acc, _, j_off, j_stride = get_acc(attrs["JOINTS_0"], (5121, 5123), 4 if accessors[attrs["JOINTS_0"]]["componentType"] == 5121 else 8)
+                w_acc, _, w_off, w_stride = get_acc(attrs["WEIGHTS_0"], (5126,), 16)
+                if j_acc["count"] != w_acc["count"]:
+                    raise ValueError("JOINTS_0 and WEIGHTS_0 vertex counts differ")
+                joint_format = "<4B" if j_acc["componentType"] == 5121 else "<4H"
+                for vertex in range(int(j_acc["count"])):
+                    joint_ids = struct.unpack_from(joint_format, raw, bin_start + j_off + vertex*j_stride)
+                    weights = struct.unpack_from("<4f", raw, bin_start + w_off + vertex*w_stride)
+                    if any(not math.isfinite(w) or w < 0 for w in weights):
+                        errors.append(f"{prefix} vertex {vertex}: invalid skin weight")
+                        break
+                    if abs(math.fsum(weights)-1.0) > 0.0001:
+                        errors.append(f"{prefix} vertex {vertex}: weights not normalized")
+                        break
+                    active = [j for j, w in zip(joint_ids, weights) if w > 1e-6]
+                    if len(active) != len(set(active)):
+                        errors.append(f"{prefix} vertex {vertex}: duplicate active joint")
+                        break
+                    if any(j >= joint_count for j in active):
+                        errors.append(f"{prefix} vertex {vertex}: joint outside skin")
+                        break
+            except (IndexError, KeyError, ValueError, struct.error) as exc:
+                errors.append(f"{prefix}: cannot independently read skin data: {exc}")
+    return errors
 
 def mesh_stats(gltf: dict) -> tuple[int, int, bool, int]:
     accessors = gltf.get("accessors") or []
@@ -138,6 +206,11 @@ def validate_one_glb(glb_path: Path, worlds_mode: bool = False, require_secondar
 
     if not has_skin_attrs:
         errors.append("Mesh primitives missing JOINTS_0 / WEIGHTS_0 skinning attributes")
+
+    # The historical structural validator returned PASS on six GLBs with
+    # Khronos skin errors. This must be a fail-closed, binary-data check.
+    if skins and has_skin_attrs:
+        errors.extend(validate_skin_influences(glb_path, gltf, max(len(sk.get("joints") or []) for sk in skins)))
 
     target_names = ((meshes[0].get("extras") or {}).get("targetNames") or []) if meshes else []
     if tuple(target_names) != REQUIRED_MORPHS_5 or min_prim_morphs != len(REQUIRED_MORPHS_5):

@@ -1,0 +1,169 @@
+{
+  "source_branch": "feat/bobs-bunny-3d-lane-20261204-glb-import",
+  "source_commit": "6da177c5f684baf479e59711c1fde2c850e3df99",
+  "repair_branch": "qa/3d-rig-skinning-validation-20261204",
+  "renderer": "three.js r160 + real Mac Chrome headless SwiftShader",
+  "resolution": "128x128",
+  "qualifiers": [
+    "reference renderer only",
+    "not native GLES Android gameplay",
+    "pixel equivalence does not guarantee joint behavior in other engines"
+  ],
+  "models": [
+    {
+      "model": "characters__bobs_bunny.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "1f7b4046d38f3424718c8a210c5258ff8e932a5170c764c95c7adc549dd39a06",
+      "original_sha256": "1f7b4046d38f3424718c8a210c5258ff8e932a5170c764c95c7adc549dd39a06"
+    },
+    {
+      "model": "characters__brick_badger.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "f5bcb3580c8d690fb3c9e2b3ca6456384713825571cec7bafdbfff701e0dc564",
+      "original_sha256": "f5bcb3580c8d690fb3c9e2b3ca6456384713825571cec7bafdbfff701e0dc564"
+    },
+    {
+      "model": "characters__golden24k_bobs.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "8cb1ccb5dc245a418a430e87f5ccd43c58e47c24acebdd8f80278923728160fa",
+      "original_sha256": "8cb1ccb5dc245a418a430e87f5ccd43c58e47c24acebdd8f80278923728160fa"
+    },
+    {
+      "model": "characters__roxy_sparks.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "102c7f3afca15f18ba5f13be28ddc6d169589086e8b7b0124e414465107c16ef",
+      "original_sha256": "102c7f3afca15f18ba5f13be28ddc6d169589086e8b7b0124e414465107c16ef"
+    },
+    {
+      "model": "characters__sidekick_drone.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "c6561a8ee797baefa3d16885a5ffb9dd296b360a738a610abff5e4b39e40c03b",
+      "original_sha256": "c6561a8ee797baefa3d16885a5ffb9dd296b360a738a610abff5e4b39e40c03b"
+    },
+    {
+      "model": "characters__volt_vixen.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "e6e9898453422088cfcf503d6d5809e773242132676e34436c89ed0999c88b39",
+      "original_sha256": "e6e9898453422088cfcf503d6d5809e773242132676e34436c89ed0999c88b39"
+    },
+    {
+      "model": "villains__don_foxone.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "dd6c8b8517cd2fb89076ea758a4738d4b45cf54631683d5d3f3a657913b2c18b",
+      "original_sha256": "dd6c8b8517cd2fb89076ea758a4738d4b45cf54631683d5d3f3a657913b2c18b"
+    },
+    {
+      "model": "villains__empress_bunzilla.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "3f174f9638e5d0424ac7a2be329106709c64571a98887ddd73a4bdc6cc05f098",
+      "original_sha256": "3f174f9638e5d0424ac7a2be329106709c64571a98887ddd73a4bdc6cc05f098"
+    },
+    {
+      "model": "villains__great_furtini.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "faabc8ac8c9f1528f1e522091204c8e2844d266145e8947dd357478d9c6334ee",
+      "original_sha256": "faabc8ac8c9f1528f1e522091204c8e2844d266145e8947dd357478d9c6334ee"
+    },
+    {
+      "model": "villains__sly_scout_fox.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "561ab433857e931a19c6adbdee6858111c3d65e195cd45b39ddf30780edadbeb",
+      "original_sha256": "561ab433857e931a19c6adbdee6858111c3d65e195cd45b39ddf30780edadbeb"
+    },
+    {
+      "model": "villains__wrench_fox.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "e7ca3af572bdb361bcc4796e344a3a1146d1124b44632e8a966fd7daeca8ccf3",
+      "original_sha256": "e7ca3af572bdb361bcc4796e344a3a1146d1124b44632e8a966fd7daeca8ccf3"
+    },
+    {
+      "model": "villains__zephyr_drone_boss.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "1daba9f6d241da6ba4c6b7cfc32c0373c5e93a2358bf44403d57309a784f23bb",
+      "original_sha256": "1daba9f6d241da6ba4c6b7cfc32c0373c5e93a2358bf44403d57309a784f23bb"
+    },
+    {
+      "model": "worlds__world_01_new_carrot_city.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "22f93ec711d6bcbb1b4c275d3c4f187994cbbfa2c9a124fd5b2a9647ab3068f8",
+      "original_sha256": "22f93ec711d6bcbb1b4c275d3c4f187994cbbfa2c9a124fd5b2a9647ab3068f8"
+    },
+    {
+      "model": "worlds__world_02_san_francis_kale.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "ee4c9149180cf37b85c5a681910d7cca201f3bc49c481bedcf5df3e111a239d5",
+      "original_sha256": "ee4c9149180cf37b85c5a681910d7cca201f3bc49c481bedcf5df3e111a239d5"
+    },
+    {
+      "model": "worlds__world_03_toky_oat.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "5c9f9ad4ef05b1000df96380a7b0bd89f13241607cbc6eaf5e120ab1b149c83e",
+      "original_sha256": "5c9f9ad4ef05b1000df96380a7b0bd89f13241607cbc6eaf5e120ab1b149c83e"
+    },
+    {
+      "model": "worlds__world_04_rome_aine.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "c559300ed5c0f323cd6d32b6ecfee9253ab4749070933307fca5cd4f87271c82",
+      "original_sha256": "c559300ed5c0f323cd6d32b6ecfee9253ab4749070933307fca5cd4f87271c82"
+    },
+    {
+      "model": "worlds__world_05_lond_onion.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "bd8f0afba80ef522f36eb0ef7beb8d54e44bc2ae90208fe25e3405b07ece0855",
+      "original_sha256": "bd8f0afba80ef522f36eb0ef7beb8d54e44bc2ae90208fe25e3405b07ece0855"
+    },
+    {
+      "model": "worlds__world_06_mount_vesuvi_apple.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "81d23705cf03258443775436dba796b62b4cdd593cfc0485dbd80af4206a6b61",
+      "original_sha256": "81d23705cf03258443775436dba796b62b4cdd593cfc0485dbd80af4206a6b61"
+    },
+    {
+      "model": "worlds__world_07_rio_de_jalapeno.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "f4729ad4a1ffdbda343a91a82974970289ba3a2707d103928a42d2e453e81fa9",
+      "original_sha256": "f4729ad4a1ffdbda343a91a82974970289ba3a2707d103928a42d2e453e81fa9"
+    },
+    {
+      "model": "worlds__world_08_chicag_artichoke.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "422539fb4d0a6f5335bbcf911632bd5fc61d2c04d10fc7f75d92db3fd0de325c",
+      "original_sha256": "422539fb4d0a6f5335bbcf911632bd5fc61d2c04d10fc7f75d92db3fd0de325c"
+    },
+    {
+      "model": "worlds__world_09_cosmic_hare_fortress.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "d331ff55885f7ff96e2d2842006c86f96504197eb502ec202eab6cd823d6c542",
+      "original_sha256": "d331ff55885f7ff96e2d2842006c86f96504197eb502ec202eab6cd823d6c542"
+    },
+    {
+      "model": "worlds__world_10_golden_world.glb.png",
+      "pixel_count": 16384,
+      "different_pixels": 0,
+      "candidate_sha256": "6e265834e071e73890442ab7e0024c2b5856c484a9a50eca5a5f0555c3d53f40",
+      "original_sha256": "6e265834e071e73890442ab7e0024c2b5856c484a9a50eca5a5f0555c3d53f40"
+    }
+  ],
+  "all_pixel_identical": true
+}

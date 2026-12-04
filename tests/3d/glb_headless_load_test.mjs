@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
-const modelsDir = path.join(repo, 'assets/models');
-const outDir = path.join(here, 'out');
+const modelsDir = process.env.BOBS_3D_QA_MODELS_DIR ? path.resolve(process.env.BOBS_3D_QA_MODELS_DIR) : path.join(repo, 'assets/models');
+const outDir = process.env.BOBS_3D_QA_OUT_DIR ? path.resolve(process.env.BOBS_3D_QA_OUT_DIR) : path.join(here, 'out');
 fs.mkdirSync(outDir, { recursive: true });
 const require = createRequire(import.meta.url);
 const { chromium } = (() => { try { return require('playwright'); } catch { return createRequire('/usr/lib/node_modules/')('playwright'); } })();
@@ -44,19 +44,11 @@ for (const { f } of sums) {
   validation[f] = { errors: r.issues.numErrors, warnings: r.issues.numWarnings,
     codes: [...new Set(r.issues.messages.filter((m) => m.severity === 0).map((m) => m.code))] };
 }
-// Known, reported defect (do NOT alter approved art here): six rigs carry
-// duplicate joint indices / non-normalized weights. Exact error counts are
-// pinned so any new or changed validator error fails this test.
-const KNOWN_INVALID = {
-  'characters/golden24k_bobs.glb': 318, 'characters/sidekick_drone.glb': 652,
-  'villains/don_foxone.glb': 212, 'villains/empress_bunzilla.glb': 318,
-  'villains/great_furtini.glb': 212, 'villains/zephyr_drone_boss.glb': 652,
-};
+// No known-invalid GLB may be accepted in the candidate release. Historical
+// waiver removed: strict Khronos zero-error gate for ALL 22 assets.
 for (const [f, v] of Object.entries(validation)) {
-  const known = KNOWN_INVALID[f];
-  if (known === undefined) v.errors === 0 ? pass('positive', `validator 0 errors ${f}`) : fail(`validator ${f}: ${v.errors} errors ${v.codes.join(',')}`);
-  else if (v.errors === known) console.log(`KNOWN-DEFECT validator ${f}: ${v.errors} errors ${v.codes.join(',')}`);
-  else fail(`validator ${f}: expected known ${known} errors, got ${v.errors} (update audit)`);
+  if (v.errors === 0) pass('positive', `validator 0 errors ${f}`);
+  else fail(`Khronos validator ${f}: ${v.errors} errors ${v.codes.join(',')}`);
 }
 {
   const r = await validator.validateBytes(new Uint8Array(Buffer.from('glTFnotreally')), {});
@@ -64,7 +56,7 @@ for (const [f, v] of Object.entries(validation)) {
 }
 
 // ---------- 3. Headless WebGL import + animation ----------
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.BOBS_3D_QA_CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 256, height: 256 } });
 page.on('pageerror', (e) => fail(`pageerror ${e.message}`));
 const mime = (p) => p.endsWith('.js') ? 'text/javascript' : p.endsWith('.html') ? 'text/html' : 'application/octet-stream';
