@@ -1,0 +1,13 @@
+{
+  "name": "bobs-bunny-3d-glb-qa",
+  "private": true,
+  "description": "Headless GLB import/animation/validator QA for Bob's Bunny: Carrot City 3D assets (no network, no publishing).",
+  "type": "module",
+  "scripts": {
+    "test": "node glb_headless_load_test.mjs"
+  },
+  "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.160.0"
+  }
+}

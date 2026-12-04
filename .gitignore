@@ -27,3 +27,7 @@ __pycache__/
 *.pyo
 *.exe
 *.app/
+
+# 3D GLB QA harness dependencies
+tests/3d/node_modules/
+tests/3d/out/

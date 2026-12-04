@@ -1,0 +1,2676 @@
+[
+ {
+  "path": "characters/bobs_bunny.glb",
+  "bytes": 1011456,
+  "sha256": "ba25bcdab8897b85615c5218f83f70b2a161624b88e2b4bbf440e0b3fdc27b53",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 38,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 11092,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 36,
+    "ibm": true
+   }
+  ],
+  "bones": 36,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "ear_tip_L",
+   "ear_tip_R",
+   "scarf_01",
+   "scarf_02",
+   "tail_01",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 21,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 704,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "characters/brick_badger.glb",
+  "bytes": 997640,
+  "sha256": "ff96198498b550f9e3a8b81298f9fe96e8db5c6dd14079fb77596622dda98ee7",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 11044,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "tail_01",
+   "tail_02",
+   "pauldron_L",
+   "pauldron_R",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 623,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "characters/golden24k_bobs.glb",
+  "bytes": 1028904,
+  "sha256": "2624c1df4cc594c3a34ccc449eb7f043e8383e8615967a1b231954f2b021ce8f",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 39,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 11204,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 37,
+    "ibm": true
+   }
+  ],
+  "bones": 37,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "ear_tip_L",
+   "ear_tip_R",
+   "scarf_01",
+   "scarf_02",
+   "crown_rig",
+   "tail_01",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 22,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 22,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 318,
+   "warnings": 846,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "characters/roxy_sparks.glb",
+  "bytes": 957412,
+  "sha256": "c60b21c1ac10d0050409097b6ea97859d8e01ef89375d550c738469d1291ef41",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 38,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10416,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 36,
+    "ibm": true
+   }
+  ],
+  "bones": 36,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "ear_tip_L",
+   "ear_tip_R",
+   "scarf_01",
+   "tail_01",
+   "tail_02",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 21,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 675,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "characters/sidekick_drone.glb",
+  "bytes": 987304,
+  "sha256": "09341d491c033aaa90e3a2c34750ed603bd6c9cb627d74d76d789be6f9a80048",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10820,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "fin_L",
+   "fin_R",
+   "tail_01",
+   "halo_rig",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 652,
+   "warnings": 857,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "characters/volt_vixen.glb",
+  "bytes": 931520,
+  "sha256": "59982821aa5ab2d5f95690455e573ed8571e78f9b3d354168edebdad83ddda17",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10092,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "cape_01",
+   "cape_02",
+   "tail_01",
+   "tail_02",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 675,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "villains/don_foxone.glb",
+  "bytes": 943608,
+  "sha256": "85d9c4ee98d0cf311e78a0864d709176e7544679ad3349639d7051141e04d512",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10260,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "hat_rig",
+   "cape_01",
+   "cape_02",
+   "tail_01",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 212,
+   "warnings": 721,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "villains/empress_bunzilla.glb",
+  "bytes": 1000384,
+  "sha256": "cb54b4e92df974799a0677e3b1056ef4c3db63a2032d1d0a888e23eddbd7eb94",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 38,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10924,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 36,
+    "ibm": true
+   }
+  ],
+  "bones": 36,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "ear_tip_L",
+   "ear_tip_R",
+   "crown_rig",
+   "cape_01",
+   "cape_02",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 21,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 21,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 318,
+   "warnings": 846,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "villains/great_furtini.glb",
+  "bytes": 943552,
+  "sha256": "8d0e9f5194e319498baec646198e0036de2f74cd269339deeb07b2dbc9172142",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10260,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "hat_rig",
+   "cape_01",
+   "cape_02",
+   "tail_01",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 212,
+   "warnings": 721,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "villains/sly_scout_fox.glb",
+  "bytes": 938228,
+  "sha256": "ae6a00d5a1005eb7fc1a4a602d21330555e8cedbcd4c610b7e38fef6c4143116",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10248,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "ear_tip_L",
+   "ear_tip_R",
+   "scarf_01",
+   "tail_01",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 649,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "villains/wrench_fox.glb",
+  "bytes": 950980,
+  "sha256": "b5cd3ea23a4eb82fdd4abf012e83810e458caa86062db5ccc5db8387453f53f7",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 36,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10524,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 34,
+    "ibm": true
+   }
+  ],
+  "bones": 34,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "tail_01",
+   "tail_02",
+   "wrench_rig",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 19,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 19,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 701,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT"
+   ]
+  }
+ },
+ {
+  "path": "villains/zephyr_drone_boss.glb",
+  "bytes": 987352,
+  "sha256": "246cdf5b2edf4acbaa5fb7d2f59e1fa5b03c03d530be32862f376c23d0df6389",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 37,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10820,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 1,
+  "skins": [
+   {
+    "joints": 35,
+    "ibm": true
+   }
+  ],
+  "bones": 35,
+  "jointNames": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "chest",
+   "neck",
+   "head",
+   "jaw",
+   "ear_L",
+   "ear_R",
+   "clavicle_L",
+   "upper_arm_L",
+   "forearm_L",
+   "hand_L",
+   "clavicle_R",
+   "upper_arm_R",
+   "forearm_R",
+   "hand_R",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "toe_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "toe_R",
+   "fin_L",
+   "fin_R",
+   "tail_01",
+   "halo_rig",
+   "socket_head",
+   "socket_hitbox_L",
+   "socket_weapon_L",
+   "socket_hitbox_R",
+   "socket_weapon_R",
+   "socket_relic"
+  ],
+  "morphTargetsPerMesh": [
+   5
+  ],
+  "morphNames": [
+   "blink",
+   "snarl",
+   "roar",
+   "pain",
+   "focus"
+  ],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [
+   {
+    "name": "ability_cast",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_1",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_2",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "attack_3",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "breathing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "defeat",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dodge",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "heavy_strike",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_reaction",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "idle",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "jump",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "landing",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "parry",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "roar",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "run",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "sprint",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "victory",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "walk",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "fall_glide",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "dash_slam",
+    "channels": 20,
+    "dur": 1
+   },
+   {
+    "name": "hit_stagger",
+    "channels": 20,
+    "dur": 1
+   }
+  ],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 652,
+   "warnings": 857,
+   "infos": 4,
+   "hints": 0,
+   "messages": [
+    "W NODE_SKINNED_MESH_NON_ROOT",
+    "W ACCESSOR_JOINTS_USED_ZERO_WEIGHT",
+    "E ACCESSOR_JOINTS_INDEX_DUPLICATE",
+    "E ACCESSOR_WEIGHTS_NON_NORMALIZED"
+   ]
+  }
+ },
+ {
+  "path": "worlds/world_01_new_carrot_city.glb",
+  "bytes": 309832,
+  "sha256": "9de41e08674698d32723d1f566fa9b945948ebdb130fe2d3d0d27d4b31fe84d1",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10448,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_02_san_francis_kale.glb",
+  "bytes": 355252,
+  "sha256": "543d4ee753e1fc7b46a60eba3699f5dee96c00b7934ed8e831bba225a5a69ade",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 11992,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_03_toky_oat.glb",
+  "bytes": 379516,
+  "sha256": "8eda222bfd43d0905492b2955ca08899b7c5473d4427530ab19255bd9d43c1c1",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 12808,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_04_rome_aine.glb",
+  "bytes": 400736,
+  "sha256": "9d81dfb0f0d8310549ab2b4f9bd1bc977dc62514572ec390dced82f3b23b6a55",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 13616,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_05_lond_onion.glb",
+  "bytes": 275268,
+  "sha256": "81277a572f12102d63d780661f8464c5f8a6fdc16288144953dae0b4e58c5ed1",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 9276,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_06_mount_vesuvi_apple.glb",
+  "bytes": 297924,
+  "sha256": "bbb6b6d917d78c85ad1c64ad58bd8b0a9605a08acaf074a7f8ba0f31a2361b36",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10068,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_07_rio_de_jalapeno.glb",
+  "bytes": 281028,
+  "sha256": "ab8234e8474ce9c33dc59dc3401729e166833d74f491bf4b21c808824ddc4465",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 9480,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_08_chicag_artichoke.glb",
+  "bytes": 301100,
+  "sha256": "093fcce712ef5b8bed750ffe5271fedcf8013cab9543f8b17a381c15b0481cdf",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10160,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_09_cosmic_hare_fortress.glb",
+  "bytes": 319592,
+  "sha256": "0222c825225de5ca0be77379842d3779fd545184759dba408ddd225f4123af75",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 10792,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ },
+ {
+  "path": "worlds/world_10_golden_world.glb",
+  "bytes": 425088,
+  "sha256": "29c3ac9a9128c980a5f70e7b339e9986f240ac995bb374f75faddd2c6060246b",
+  "generator": "BobsBunny-DuoComboMasterCompiler v2.0",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 4,
+  "triangles": 14432,
+  "meshNodes": 1,
+  "skinnedMeshNodes": 0,
+  "skins": [],
+  "bones": 0,
+  "jointNames": [],
+  "morphTargetsPerMesh": [
+   0
+  ],
+  "morphNames": [],
+  "materials": 4,
+  "textures": 0,
+  "images": [],
+  "animations": [],
+  "extensionsUsed": [],
+  "assetExtras": null,
+  "extras": null,
+  "validator": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 4,
+   "hints": 0,
+   "messages": []
+  }
+ }
+]
