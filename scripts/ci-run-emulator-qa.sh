@@ -14,6 +14,23 @@ case "$size" in
   *) echo "Unsupported QA viewport: $size"; exit 2 ;;
 esac
 label="$size"
+# Restore the incoming emulator display configuration even on test failure.
+# A QA run must not leave a shared local AVD at a test-specific resolution.
+original_size="$(adb shell wm size 2>/dev/null | sed -n 's/^Override size: //p')"
+original_density="$(adb shell wm density 2>/dev/null | sed -n 's/^Override density: //p')"
+restore_emulator_display() {
+  if [ -n "$original_size" ]; then
+    adb shell wm size "$original_size" >/dev/null || echo "WARNING: failed restoring emulator size" >&2
+  else
+    adb shell wm size reset >/dev/null || echo "WARNING: failed resetting emulator size" >&2
+  fi
+  if [ -n "$original_density" ]; then
+    adb shell wm density "$original_density" >/dev/null || echo "WARNING: failed restoring emulator density" >&2
+  else
+    adb shell wm density reset >/dev/null || echo "WARNING: failed resetting emulator density" >&2
+  fi
+}
+trap restore_emulator_display EXIT
 adb shell wm size "$size" || true
 adb shell wm density 240 || true
 adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png || true
@@ -34,6 +51,14 @@ fi
 
 test_status=$visual_status
 if [ "$visual_status" -eq 0 ]; then
+  # Verify the actual decoded screenshot, dimensions and pixel diversity before
+  # running the rest of the suite. Missing, corrupt and blank captures must fail.
+  if ! python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"; then
+    echo "First-frame screenshot failed independent pixel verification" >&2
+    test_status=1
+  fi
+fi
+if [ "$test_status" -eq 0 ]; then
   # Run the complete suite on this viewport; the 1280x720 job is the primary
   # compatibility run and the 960x540 job also checks compact-header geometry.
   adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png || true
@@ -69,4 +94,10 @@ fi
 
 test -s "$output_dir/w1-1-$label.png"
 test -s "$output_dir/w1-1-device-capture.png"
-echo "Verified W1-1 first-frame screenshot on API 35 emulator at $size."
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-device-capture.png" --viewport "$size"
+observed_sdk="$(cat "$output_dir/android-api-level.txt" | tr -d '\r\n')"
+case "$observed_sdk" in
+  ''|*[!0-9]*) echo "Invalid or missing emulator API level: $observed_sdk" >&2; exit 1 ;;
+esac
+echo "Verified W1-1 first-frame screenshot on API $observed_sdk emulator at $size."
