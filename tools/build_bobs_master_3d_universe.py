@@ -116,11 +116,37 @@ class SubMesh:
         self.normals.extend(v_norm(norm))
         self.uvs.extend(uv)
         if self.skinned:
-            ws = w[0] + w[1] + w[2] + w[3]
-            if ws <= 1e-6:
-                w = (1.0, 0.0, 0.0, 0.0)
+            # glTF JOINTS_0 requires unique *active* influences. Certain
+            # archetype segments previously assigned the same joint twice
+            # (j0 == j1) with non-zero weights; Khronos rejected those GLBs.
+            # Merge those weights into one influence without moving vertices,
+            # normals, morphs or keyframes. Leave already valid tuples
+            # unmodified so their exact original bytes remain reproducible.
+            active = [(int(bone), float(weight))
+                      for bone, weight in zip(j, w) if weight > 1e-8]
+            if any(not math.isfinite(float(weight)) or float(weight) < 0.0
+                   for weight in w):
+                raise ValueError("Invalid skinning weight (non-finite or negative)")
+            if len({bone for bone, _ in active}) < len(active):
+                collapsed: dict[int, float] = {}
+                for bone, weight in active:
+                    collapsed[bone] = collapsed.get(bone, 0.0) + weight
+                bones = list(collapsed)
+                total = math.fsum(collapsed.values())
+                if total <= 1e-6:
+                    raise ValueError("Zero skinning weight after influence merge")
+                values = [collapsed[bone] / total for bone in bones]
+                values[-1] = 1.0 - math.fsum(values[:-1])
+                # Khronos rejects repeated *active* indices; zero-weight
+                # padding uses canonical joint 0, matching valid vertices.
+                j = tuple((bones + [0, 0, 0, 0])[:4])
+                w = tuple((values + [0.0] * 4)[:4])
             else:
-                w = (w[0] / ws, w[1] / ws, w[2] / ws, w[3] / ws)
+                ws = math.fsum(w)
+                if ws <= 1e-6:
+                    w = (1.0, 0.0, 0.0, 0.0)
+                else:
+                    w = tuple(value / ws for value in w)
             self.joints.extend(j)
             self.weights.extend(w)
             self.morph_tags.append(morph_tag)
