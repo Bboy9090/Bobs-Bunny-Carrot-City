@@ -18,7 +18,7 @@ class GlbAssetPackagingInstrumentedTest {
     fun packagedAll22RepairedModels_matchExactManifestAndParseContainer() {
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
         val manifest = assets.open("models/SHA256SUMS").bufferedReader().use { it.readLines() }
-        assertEquals("Unexpected model count in signed manifest", 22, manifest.size)
+        assertEquals("Unexpected model count in SHA-256 checksum manifest", 22, manifest.size)
         val seen = mutableSetOf<String>()
         var animated = 0
         var worlds = 0

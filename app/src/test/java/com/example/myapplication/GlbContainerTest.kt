@@ -22,7 +22,7 @@ class GlbContainerTest {
     }
 
     @Test
-    fun parsesRealApprovedCandidateBytes() {
+    fun parsesActualRepairedCandidateBytes() {
         val decoded = GlbContainer.parse(master())
         assertTrue(decoded.json.contains("\"skins\""))
         assertTrue(decoded.json.contains("\"animations\""))
