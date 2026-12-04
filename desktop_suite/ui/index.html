@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bob's Bunny: Carrot City</title>
 <style>
   :root {
@@ -155,6 +156,80 @@
   .statue-banner::before { content:''; position:absolute; inset:0; background: rgba(13,17,38,0.72); }
   .statue-banner > * { position: relative; z-index: 1; }
   body, td, th, .stat, .metric, .badge, .pill, .mono { font-variant-numeric: tabular-nums; }
+
+  /* Native desktop sizing remains unchanged. The compact UI is an explicitly
+     responsive browser surface; touchscreen actions are real platformer inputs. */
+  .mobile-controls { display: none; }
+  @media (max-width: 1199px) {
+    html { width: 100%; overflow-x: clip; }
+    body { width: 100%; max-width: 100%; height: 100dvh; overflow: hidden; }
+    header {
+      height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px 10px;
+      padding: 8px 10px; align-content: center; justify-content: space-between;
+    }
+    .brand { min-width: 0; gap: 8px; }
+    .brand img { width: 32px; height: 32px; flex: 0 0 auto; }
+    .brand h1 { font-size: 14px; line-height: 1.15; }
+    .hud-pills { gap: 5px; margin-left: auto; }
+    .pill { white-space: nowrap; padding: 4px 7px; font-size: 11px; }
+    .nav-tabs {
+      order: 3; width: 100%; min-width: 0; overflow-x: auto;
+      flex-wrap: nowrap; gap: 5px; padding-bottom: 3px;
+      scrollbar-width: thin; overscroll-behavior-x: contain;
+    }
+    .tab-btn { flex: 0 0 auto; padding: 7px 9px; font-size: 11px; white-space: nowrap; }
+    main, .view, #view-play { min-width: 0; min-height: 0; }
+    .view { padding: 12px; }
+    #view-play { padding: 0; overflow: hidden; }
+    .stage-bar {
+      flex-direction: column; align-items: stretch; justify-content: flex-start;
+      gap: 6px; padding: 6px 8px; min-width: 0;
+    }
+    .stage-bar > div:first-child {
+      flex-wrap: nowrap !important; overflow-x: auto; min-width: 0; width: 100%;
+      scrollbar-width: thin; overscroll-behavior-x: contain;
+    }
+    .stage-bar > div:first-child > .stage-chip { flex: 0 0 auto; }
+    .stage-chips { flex: 0 0 auto; flex-wrap: nowrap; min-width: 0; }
+    .stage-chips > .stage-chip { flex: 0 0 auto; }
+    .stage-bar > div:nth-child(2) { gap: 4px !important; min-width: 0; width: 100%; }
+    .stage-bar .stage-chip { font-size: 11px; padding: 5px 7px; }
+    #hero-select { max-width: 100%; min-width: 0; }
+    .canvas-wrap { min-width: 0; min-height: 0; }
+    .game-hud { top: 5px; left: 5px; right: 5px; gap: 4px; flex-wrap: wrap; }
+    .hud-box {
+      padding: 4px 6px; font-size: 10px; gap: 6px; min-width: 0;
+      max-width: 100%; flex-wrap: wrap; border-radius: 8px;
+    }
+    .controls-hint { display: none; }
+    .mobile-controls {
+      position: absolute; display: flex; justify-content: space-between;
+      align-items: flex-end; left: 7px; right: 7px; bottom: 12px; z-index: 6;
+      pointer-events: none; gap: 8px; touch-action: none;
+    }
+    .mobile-control-group { display: flex; gap: 5px; pointer-events: auto; }
+    .mobile-control {
+      min-width: 44px; min-height: 49px; padding: 4px 7px;
+      border: 1px solid rgba(255,154,46,.6); border-radius: 12px;
+      background: rgba(13,17,38,.88); color: #fff; font-weight: 800;
+      font-size: 12px; cursor: pointer; touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-control[aria-pressed="true"] { background: #ff9a2e; color: #101326; }
+    .mobile-control-group .mobile-control:first-child { border-color: #2ee58d; }
+    .overlay-banner { padding: 12px; gap: 8px; text-align: center; z-index: 8; }
+    .overlay-banner h2 { font-size: 25px; }
+    .grid { grid-template-columns: minmax(0,1fr); }
+    .section-wrap, .statue-banner { min-width: 0; }
+    .section-wrap .statue-banner { padding: 16px; }
+    .splash-card {
+      width: calc(100% - 24px); max-width: 450px; padding: 15px;
+      flex-direction: column; gap: 9px; text-align: center;
+    }
+    .splash-card img { width: 52px; height: 52px; }
+    .splash-title { font-size: 22px; }
+    .bar-track { width: min(320px,100%); margin: 12px auto 0; }
+  }
 </style>
 </head>
 <body>
@@ -232,6 +307,18 @@
         <kbd>S/Down</kbd> <b>Burrow / Quake Slam</b> &bull;
         <kbd>Shift</kbd> <b>Dash</b> &bull;
         <kbd>Q</kbd> <b>Drone Mode</b>
+      </div>
+      <!-- Visible only at narrow viewports; delivers genuine movement/action inputs. -->
+      <div class="mobile-controls" aria-label="Touch platformer controls">
+        <div class="mobile-control-group">
+          <button type="button" class="mobile-control" data-mobile-action="left" aria-label="Move left" aria-pressed="false">◀</button>
+          <button type="button" class="mobile-control" data-mobile-action="right" aria-label="Move right" aria-pressed="false">▶</button>
+        </div>
+        <div class="mobile-control-group">
+          <button type="button" class="mobile-control" data-mobile-action="down" aria-label="Burrow" aria-pressed="false">↓</button>
+          <button type="button" class="mobile-control" data-mobile-action="dash" aria-label="Dash" aria-pressed="false">Dash</button>
+          <button type="button" class="mobile-control" data-mobile-action="jump" aria-label="Jump" aria-pressed="false">Jump</button>
+        </div>
       </div>
       <div class="overlay-banner" id="stage-overlay">
         <div id="ov-rank" style="font-size:52px;font-weight:900;color:#FACC15;text-shadow:0 0 28px rgba(250,204,21,0.7);line-height:1;">RANK S</div>
@@ -636,11 +723,11 @@ let curStageIdx = 0;
 // tracks per-action sets so releasing ArrowLeft while holding KeyA keeps moving left,
 // filters OS key-repeat on jump/dash, and clears cleanly on window blur.
 const ACTION_BINDINGS = {
-  left: ['ArrowLeft', 'KeyA'],
-  right: ['ArrowRight', 'KeyD'],
-  jump: ['Space', 'KeyW', 'ArrowUp'],
-  down: ['ArrowDown', 'KeyS'],
-  dash: ['ShiftLeft', 'ShiftRight'],
+  left: ['ArrowLeft', 'KeyA', 'TouchLeft'],
+  right: ['ArrowRight', 'KeyD', 'TouchRight'],
+  jump: ['Space', 'KeyW', 'ArrowUp', 'TouchJump'],
+  down: ['ArrowDown', 'KeyS', 'TouchDown'],
+  dash: ['ShiftLeft', 'ShiftRight', 'TouchDash'],
 };
 const heldActions = {
   left: new Set(),
@@ -1473,6 +1560,51 @@ window.addEventListener('keyup', e => {
     if(codes.includes(e.code)) heldActions[act].delete(e.code);
   }
 });
+
+// These touch buttons use the existing action arbiter and jump/dash logic.
+// Separate Touch* aliases preserve keyboard holds when a finger is released.
+const MOBILE_TOUCH_CODES = Object.freeze({
+  left: 'TouchLeft', right: 'TouchRight', jump: 'TouchJump',
+  down: 'TouchDown', dash: 'TouchDash',
+});
+const mobilePointerCodes = new Map();
+function releaseMobilePointer(pointerId) {
+  const input = mobilePointerCodes.get(pointerId);
+  if (!input) return;
+  mobilePointerCodes.delete(pointerId);
+  // Another finger can still own the same action. Only the last owner releases it.
+  if (![...mobilePointerCodes.values()].some(other => other.code === input.code)) {
+    input.button.setAttribute('aria-pressed', 'false');
+    window.dispatchEvent(new KeyboardEvent('keyup', {
+      code: input.code, bubbles: true,
+    }));
+  }
+}
+document.querySelectorAll('[data-mobile-action]').forEach((button) => {
+  button.addEventListener('pointerdown', (event) => {
+    if (!saveReady || stageDone || !document.getElementById('view-play').classList.contains('active')) return;
+    if (mobilePointerCodes.has(event.pointerId)) return;
+    const code = MOBILE_TOUCH_CODES[button.dataset.mobileAction];
+    if (!code) return;
+    event.preventDefault();
+    const alreadyHeld = [...mobilePointerCodes.values()].some(input => input.code === code);
+    mobilePointerCodes.set(event.pointerId, { code, button });
+    button.setAttribute('aria-pressed', 'true');
+    try { button.setPointerCapture(event.pointerId); } catch (_) { /* capture unsupported */ }
+    if (!alreadyHeld) {
+      window.dispatchEvent(new KeyboardEvent('keydown', {
+        code, bubbles: true, repeat: false,
+      }));
+    }
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(name, event => releaseMobilePointer(event.pointerId));
+  }
+});
+window.addEventListener('blur', () => {
+  for (const pointerId of [...mobilePointerCodes.keys()]) releaseMobilePointer(pointerId);
+});
+
 window.addEventListener('blur', () => {
   for(const set of Object.values(heldActions)) set.clear();
   jumpBufferFrames = 0;
