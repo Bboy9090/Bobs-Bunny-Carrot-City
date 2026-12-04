@@ -127,6 +127,30 @@ def qualify(exe: Path, evidence: Path) -> None:
                     print(f"PACKAGED_ACTUAL_TOUCH_MOVE_PASS x={x_before:.1f}->{x_after:.1f}")
                     print("PACKAGED_TOUCH_RELEASE_PASS")
 
+                    # Deterministic pointer-ownership regression in the real served UI.
+                    # Synthetic DOM pointer events here are not physical multitouch evidence.
+                    ownership = page.evaluate("""() => {
+                      const button = document.querySelector('[data-mobile-action="right"]');
+                      const emit = (type, id) => button.dispatchEvent(new PointerEvent(type, {
+                        pointerId: id, pointerType: 'touch', bubbles: true, cancelable: true
+                      }));
+                      const active = () => heldActions.right.has('TouchRight')
+                        && button.getAttribute('aria-pressed') === 'true';
+                      emit('pointerdown', 71);
+                      emit('pointerdown', 72);
+                      const both = active() && mobilePointerCodes.size === 2;
+                      emit('pointerup', 71);
+                      const one = active() && mobilePointerCodes.size === 1;
+                      emit('pointercancel', 72);
+                      const none = !heldActions.right.has('TouchRight')
+                        && button.getAttribute('aria-pressed') === 'false'
+                        && mobilePointerCodes.size === 0;
+                      return {both, one, none};
+                    }""")
+                    if not all(ownership.values()):
+                        raise RuntimeError(f"Shared touch ownership regression: {ownership}")
+                    print("PACKAGED_DOM_SHARED_POINTER_OWNERSHIP_PASS")
+
                     page.get_by_role("button", name="Restart (R)").click()
                     page.wait_for_function("player.onGround && !stageDone", timeout=8000)
                     jump = page.locator('[data-mobile-action="jump"]')
