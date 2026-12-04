@@ -47,7 +47,7 @@ case "$*" in
   "shell dumpsys activity activities") echo 'FAKE TEST FIXTURE';;
   "logcat -d -v threadtime -s BobsBunnyDiorama:I") echo 'W1-1 hosted QA: fixture only';;
   "devices -l") printf 'List of devices attached\nFAKE-emulator\tdevice\n';;
-  "pull /sdcard/Download/bobs_w1_1_visual_qa.png "*) 
+  "pull /sdcard/Download/bobs_w1_1_visual_qa.png "*)
      if [[ "${MOCK_MISSING_CAPTURE:-0}" == "1" ]]; then exit 1; fi
      cp "$MOCK_IMAGE_SOURCE" "$3";;
   "shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png") :;;
