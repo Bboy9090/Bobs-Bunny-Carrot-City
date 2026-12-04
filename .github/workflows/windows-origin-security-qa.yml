@@ -1,0 +1,119 @@
+name: Windows Localhost Browser-Origin Security Qualification
+
+on:
+  push:
+    branches:
+      - fix/localhost-cross-origin-write-20261203
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-window:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact proposed source without reusable actions
+        shell: pwsh
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config --global core.longpaths true
+          git clone --no-checkout "https://github.com/$env:REPOSITORY.git" source
+          Set-Location source
+          git checkout --detach $env:COMMIT_SHA
+          if ((git rev-parse HEAD) -ne $env:COMMIT_SHA) { throw "Exact-head checkout mismatch" }
+
+      - name: Install packaging dependencies
+        working-directory: source
+        shell: pwsh
+        run: python -m pip install --upgrade pip pyinstaller pywebview flask psutil pillow playwright
+
+      - name: Validate positive and negative native-window receipt contract
+        working-directory: source
+        shell: pwsh
+        run: |
+          python -m unittest discover -s desktop_suite -p test_native_window_contract.py -v
+          python -m unittest discover -s desktop_suite -p test_windows_headless_receipt.py -v
+
+      - name: Test local API harness positive and negative paths
+        working-directory: source
+        shell: pwsh
+        run: |
+          python -m unittest discover -s desktop_suite -p test_packaged_save_qa_contract.py -v
+
+      - name: Compile exact Windows executable with truthful headless receipt
+        working-directory: source
+        shell: pwsh
+        env:
+          CI: 'true'
+        run: |
+          python scripts/zies_gate.py
+          python desktop_suite/build_windows_exe.py
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe -or $exe.Length -le 0) { throw "Built EXE missing" }
+          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
+          $receipt = Get-ChildItem dist_windows/*_selftest.json | Select-Object -First 1
+          if (-not $receipt) { throw "Packaged self-test missing" }
+          python desktop_suite/verify_windows_ci_receipt.py $receipt.FullName
+
+      - name: Launch packaged EXE and observe an actual visible Win32 window
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          python desktop_suite/qualify_windows_native_window.py $exe.FullName desktop_suite/app_meta.json
+          if ($LASTEXITCODE -ne 0) { throw "Native GUI visibility gate FAILED or BLOCKED; never promote package as visually verified" }
+
+      - name: Verify actual packaged EXE save across independent restart
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Packaged executable absent" }
+          python desktop_suite/qualify_windows_packaged_save_restart.py $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Real packaged save/restart QA did not pass" }
+
+      - name: Qualify packaged EXE fail-closed save corruption and evidence export
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Packaged executable absent" }
+          python desktop_suite/qualify_windows_packaged_corrupt_save.py $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Real packaged corrupt-save protection failed" }
+
+      - name: Click real served UI in Microsoft Edge and verify purchase after EXE restart
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Packaged executable missing" }
+          python desktop_suite/qualify_windows_packaged_ui_purchase.py $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Real browser UI-to-packaged-backend purchase verification failed" }
+
+      - name: Require browser cross-origin write rejection on real packaged EXE
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "Packaged binary missing" }
+          python desktop_suite/qualify_windows_origin_security.py $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Localhost write security qualification FAILED" }
+
+      - name: Declare narrow qualification scope
+        shell: pwsh
+        run: |
+          Write-Output "NATIVE_WINDOW_QUALIFIED_BY_ACTUAL_WIN32_ENUMERATION=true"
+          Write-Output "GAMEPLAY_QUALIFIED=false"
+          Write-Output "ACTUAL_USER_CLICK_FLOW_QUALIFIED=false"
+          Write-Output "STORE_SIGNING_QUALIFIED=false"
+          Write-Output "PUBLISHED=false"
