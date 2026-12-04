@@ -75,6 +75,19 @@ def qualify(exe: Path, evidence: Path) -> None:
                         "typeof saveReady !== 'undefined' && saveReady && typeof player !== 'undefined' && !!player",
                         timeout=20000,
                     )
+                    # A captured 'gameplay' image must not still be the splash.
+                    # This is a release-evidence integrity gate, not a visual assumption.
+                    page.wait_for_function(
+                        """() => {
+                          const splash = document.getElementById('splash');
+                          return splash && splash.classList.contains('hide')
+                            && getComputedStyle(splash).visibility === 'hidden';
+                        }""",
+                        timeout=20000,
+                    )
+                    if page.locator("#splash").is_visible():
+                        raise RuntimeError("Cannot label a visible splash screen as gameplay")
+                    print("PACKAGED_SPLASH_FINISHED_BEFORE_GAMEPLAY_CAPTURE_PASS")
                     for width, height in [(320,568), (375,667), (390,844), (768,900), (1024,768), (1280,900)]:
                         page.set_viewport_size({"width": width, "height": height})
                         page.wait_for_timeout(200)
