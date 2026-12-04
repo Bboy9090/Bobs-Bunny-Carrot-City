@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bob's Bunny: Carrot City</title>
+<style>
+  :root {
+    --bg: #0D1126;
+    --surface: #161C3B;
+    --surface2: #1F2852;
+    --primary: #FF9A2E;
+    --accent: #2EE58D;
+    --secondary: #7B8BFF;
+    --text: #F7F8FC;
+    --muted: #A9B4D6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Animated Splash Overlay */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at center, rgba(22,28,59,0.55), rgba(13,17,38,0.96)),
+                url('/assets/splash_1280x720.jpg') center/cover no-repeat;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 54px;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-card {
+    background: rgba(13,17,38,0.82);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,154,46,0.45);
+    border-radius: 22px;
+    padding: 22px 38px;
+    display: flex; align-items: center; gap: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 40px rgba(255,154,46,0.22);
+  }
+  .splash-card img { width: 78px; height: 78px; border-radius: 18px; box-shadow: 0 0 24px rgba(46,229,141,0.35); }
+  .splash-title { font-size: 26px; font-weight: 800; letter-spacing: 0.4px; }
+  .splash-title span { color: var(--primary); }
+  .splash-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .bar-track { width: 320px; height: 7px; background: rgba(255,255,255,0.12); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 99px; transition: width 0.25s ease; }
+
+  /* Top Bar */
+  header {
+    height: 60px;
+    background: linear-gradient(90deg, #111633, #192149);
+    border-bottom: 1px solid rgba(255,154,46,0.25);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,154,46,0.5); }
+  .brand h1 { font-size: 17px; font-weight: 800; }
+  .brand h1 em { font-style: normal; color: var(--primary); }
+  .nav-tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.05); color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 7px 14px; border-radius: 10px; font-weight: 700; font-size: 13px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .tab-btn:hover { color: #fff; border-color: var(--primary); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--primary), #FF6B00);
+    color: #0D1126; border-color: transparent;
+    box-shadow: 0 0 18px rgba(255,154,46,0.35);
+  }
+  .hud-pills { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    background: rgba(13,17,38,0.75); border: 1px solid rgba(46,229,141,0.35);
+    padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700;
+  }
+  .pill b { color: var(--primary); }
+  .pill.green b { color: var(--accent); }
+
+  main { flex: 1; position: relative; overflow: hidden; display: flex; }
+  .view { position: absolute; inset: 0; display: none; overflow-y: auto; padding: 20px; }
+  .view.active { display: flex; }
+
+  /* Play View */
+  #view-play { padding: 0; flex-direction: column; }
+  .stage-bar {
+    background: rgba(22,28,59,0.92); padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 13px;
+  }
+  .stage-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stage-chip {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14);
+    background: var(--surface2); color: var(--text); cursor: pointer; font-weight: 700; font-size: 12px;
+  }
+  .stage-chip.active { border-color: var(--accent); background: rgba(46,229,141,0.18); color: var(--accent); }
+  .canvas-wrap { flex: 1; position: relative; background: #0B0F23; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .game-hud {
+    position: absolute; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; pointer-events: none;
+  }
+  .hud-box {
+    background: rgba(13,17,38,0.78); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,154,46,0.35); border-radius: 12px;
+    padding: 8px 14px; font-size: 13px; font-weight: 700;
+    display: flex; gap: 14px; align-items: center;
+  }
+  .controls-hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(13,17,38,0.82); border: 1px solid rgba(255,255,255,0.14);
+    padding: 6px 14px; border-radius: 99px; font-size: 12px; color: var(--muted);
+    pointer-events: none;
+  }
+  .controls-hint kbd {
+    background: var(--surface2); color: var(--primary); padding: 1px 6px; border-radius: 4px; font-weight: 800;
+  }
+  .overlay-banner {
+    position: absolute; inset: 0; background: rgba(13,17,38,0.72); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+  }
+  .overlay-banner.show { display: flex; }
+  .overlay-banner h2 { font-size: 36px; color: var(--primary); text-shadow: 0 0 24px rgba(255,154,46,0.5); }
+  .btn {
+    background: linear-gradient(135deg, var(--primary), #FF6B00); color: #0D1126;
+    border: none; padding: 10px 22px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .btn.alt { background: linear-gradient(135deg, var(--accent), #059669); }
+
+  /* Cards Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; width: 100%; align-content: start; }
+  .card {
+    background: linear-gradient(160deg, var(--surface), var(--surface2));
+    border: 1px solid rgba(255,154,46,0.22); border-radius: 16px; padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h3 { font-size: 16px; color: var(--primary); }
+  .card p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .tag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; background: rgba(46,229,141,0.16); color: var(--accent); width: fit-content; }
+  .section-wrap { width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .statue-banner {
+    background: linear-gradient(120deg, rgba(255,154,46,0.16), rgba(46,229,141,0.12)),
+                url('/assets/splash_1280x720.jpg') center/cover no-repeat;
+    border: 1px solid rgba(255,154,46,0.45); border-radius: 18px; padding: 26px;
+    position: relative; overflow: hidden;
+  }
+  .statue-banner::before { content:''; position:absolute; inset:0; background: rgba(13,17,38,0.72); }
+  .statue-banner > * { position: relative; z-index: 1; }
+  body, td, th, .stat, .metric, .badge, .pill, .mono { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="splash-card">
+    <img src="/assets/icon_256.png" alt="Bob's Bunny Icon">
+    <div>
+      <div class="splash-title">Bob's Bunny: <span>Carrot City</span></div>
+      <div class="splash-sub">Road to the Golden World &bull; 2.5D Cartoon Action-Platformer (Windows Edition)</div>
+      <div class="bar-track"><div class="bar-fill" id="splash-bar"></div></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <img src="/assets/icon_256.png" alt="Icon">
+    <h1>Bob's Bunny: <em>Carrot City</em></h1>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('play', this)">Play Adventure</button>
+    <button class="tab-btn" onclick="showTab('studio3d', this)">3D Universe &amp; Rigs</button>
+    <button class="tab-btn" onclick="showTab('foxhunt', this)">Fox Hunt 1v3</button>
+    <button class="tab-btn" onclick="showTab('swag', this)">Swag Shop</button>
+    <button class="tab-btn" onclick="showTab('roadmap', this)">10 Worlds &amp; Statue</button>
+    <button class="tab-btn" onclick="showTab('platform', this)">OS Parity</button>
+  </div>
+  <div class="hud-pills">
+    <div class="pill">Carrots: <b id="hdr-carrots">0</b></div>
+    <div class="pill green">Shards: <b id="hdr-shards">0</b>/10</div>
+  </div>
+</header>
+
+<main>
+  <!-- PLAY ADVENTURE -->
+  <section id="view-play" class="view active">
+    <div class="stage-bar">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button class="stage-chip active" id="world1-btn" onclick="selectWorldTab(1)">World 1</button>
+        <button class="stage-chip" id="world2-btn" onclick="selectWorldTab(2)">World 2: Neon Rooftops</button>
+        <button class="stage-chip" id="bossrush-btn" onclick="startBossRush()" style="border-color:#F43F5E;color:#FDA4AF;">Boss Rush (3-Boss)</button>
+        <div class="stage-chips" id="stage-chips"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="hero-select" class="stage-chip" onchange="selectHero(this.value)" title="Select Playable Hero (MacBook PR #1)">
+          <option value="bobs_bunny">Hero: Bob's Bunny</option>
+          <option value="brick_badger">Hero: Brick the Badger (Quake Slam)</option>
+          <option value="roxy_sparks">Hero: Roxy Sparks (Turbo Spark)</option>
+          <option value="golden_bobs">Hero: 24K Golden Bobs</option>
+        </select>
+        <button class="stage-chip active" id="drone-btn" onclick="toggleDrone()">P2 Drone: ON</button>
+        <button class="stage-chip active" id="drone-mode-btn" onclick="cycleDroneMode()" title="Cycle P2 Sidekick Drone Mode (Hotkey: Q)">Mode: ATTACK (Q)</button>
+        <span id="powerup-label" style="color:var(--accent);font-weight:800;">State: Full Swag</span>
+        <button class="stage-chip" id="mute-btn" onclick="toggleMute()">SFX: ON (M)</button>
+        <button class="stage-chip" onclick="resetStage()">Restart (R)</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div class="game-hud">
+        <div class="hud-box">
+          <span id="hud-stage">1-1 Overgrown Outskirts</span>
+          <span style="color:var(--primary)">Carrots: <span id="hud-run-carrots">0</span></span>
+          <span style="color:var(--accent)">Combo: <span id="hud-combo">x1</span></span>
+          <span style="color:#93C5FD">Time: <span id="hud-time">0.0s</span></span>
+          <span id="hud-drone-badge" style="color:#38BDF8">Drone: ATTACK</span>
+        </div>
+        <div class="hud-box">
+          <span id="hud-health" style="color:#2EE58D">FULL SWAG (2/2)</span>
+          <span id="hud-quip" style="color:#FACC15">"Let's get these carrots!"</span>
+        </div>
+      </div>
+      <div class="controls-hint">
+        <kbd>A/D</kbd> Move &bull;
+        <kbd>W/Space</kbd> Jump &amp; Hold <b>Helicopter Ears</b> &bull;
+        <kbd>S/Down</kbd> <b>Burrow / Quake Slam</b> &bull;
+        <kbd>Shift</kbd> <b>Dash</b> &bull;
+        <kbd>Q</kbd> <b>Drone Mode</b>
+      </div>
+      <div class="overlay-banner" id="stage-overlay">
+        <div id="ov-rank" style="font-size:52px;font-weight:900;color:#FACC15;text-shadow:0 0 28px rgba(250,204,21,0.7);line-height:1;">RANK S</div>
+        <h2 id="ov-title">STAGE CLEAR!</h2>
+        <p id="ov-sub" style="color:#fff;font-size:15px;text-align:center;max-width:680px;"></p>
+        <p id="ov-breakdown" style="color:#A9B4D6;font-size:13px;text-align:center;"></p>
+        <div style="display:flex;gap:12px;">
+          <button class="btn" onclick="nextStage()">Next Stage</button>
+          <button class="btn alt" onclick="resetStage()">Replay</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D UNIVERSE & KAI-JAX MASTERY RIG STUDIO -->
+  <section id="view-studio3d" class="view" style="padding:16px;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--surface);border:1px solid rgba(255,154,46,0.28);border-radius:14px;padding:12px 16px;">
+      <div>
+        <h2 style="font-size:20px;color:var(--primary);margin-bottom:2px;">3D Universe &amp; Kai-Jax Mastery Rig Studio</h2>
+        <div id="s3d-stats" style="font-size:12px;color:var(--muted);">Loading 22 GLB assets from /api/models/manifest...</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="stage-chip active" data-cat="all" onclick="s3dFilter('all', this)">All (22)</button>
+        <button class="stage-chip" data-cat="characters" onclick="s3dFilter('characters', this)">Heroes (6)</button>
+        <button class="stage-chip" data-cat="villains" onclick="s3dFilter('villains', this)">Villains &amp; Bosses (6)</button>
+        <button class="stage-chip" data-cat="worlds" onclick="s3dFilter('worlds', this)">3D Worlds (10)</button>
+        <select id="s3d-clip" class="stage-chip" onchange="s3dSetClip(this.value)" title="Select Skeletal Animation Clip">
+          <option value="idle">Clip: idle</option>
+          <option value="breathing">Clip: breathing</option>
+          <option value="walk">Clip: walk</option>
+          <option value="run">Clip: run</option>
+          <option value="sprint">Clip: sprint</option>
+          <option value="jump">Clip: jump</option>
+          <option value="fall">Clip: fall</option>
+          <option value="landing">Clip: landing</option>
+          <option value="dodge">Clip: dodge</option>
+          <option value="attack_1">Clip: attack_1</option>
+          <option value="attack_2">Clip: attack_2</option>
+          <option value="attack_3">Clip: attack_3</option>
+          <option value="heavy_strike">Clip: heavy_strike</option>
+          <option value="parry">Clip: parry</option>
+          <option value="hit_reaction">Clip: hit_reaction</option>
+          <option value="roar">Clip: roar</option>
+          <option value="ability_cast">Clip: ability_cast</option>
+          <option value="victory">Clip: victory</option>
+          <option value="defeat">Clip: defeat</option>
+          <option value="fall_glide">Clip: fall_glide</option>
+          <option value="dash_slam">Clip: dash_slam</option>
+          <option value="hit_stagger">Clip: hit_stagger</option>
+        </select>
+        <div id="s3d-morph-bar" style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="stage-chip active" data-morph="" onclick="s3dSetMorph('', this)">Neutral</button>
+          <button class="stage-chip" data-morph="blink" onclick="s3dSetMorph('blink', this)">Blink</button>
+          <button class="stage-chip" data-morph="snarl" onclick="s3dSetMorph('snarl', this)">Snarl</button>
+          <button class="stage-chip" data-morph="roar" onclick="s3dSetMorph('roar', this)">Roar</button>
+          <button class="stage-chip" data-morph="pain" onclick="s3dSetMorph('pain', this)">Pain</button>
+          <button class="stage-chip" data-morph="focus" onclick="s3dSetMorph('focus', this)">Focus</button>
+        </div>
+        <button class="stage-chip active" id="s3d-rig-btn" onclick="s3dToggleRig()">Rig Overlay: ON</button>
+        <button class="stage-chip active" id="s3d-spin-btn" onclick="s3dToggleSpin()">Orbit: AUTO</button>
+      </div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:280px 1fr;gap:14px;min-height:420px;">
+      <div id="s3d-list" style="background:var(--surface);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="position:relative;background:radial-gradient(circle at 50% 42%, #182348 0%, #090d1f 75%);border:1px solid rgba(46,229,141,0.28);border-radius:14px;overflow:hidden;">
+        <canvas id="studio3dCanvas" style="width:100%;height:100%;display:block;cursor:grab;"></canvas>
+        <canvas id="studio3dBoneOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+        <div id="s3d-hud" style="position:absolute;top:12px;left:14px;background:rgba(13,17,38,0.82);border:1px solid rgba(255,154,46,0.35);border-radius:10px;padding:8px 12px;font-size:12px;pointer-events:none;"></div>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(13,17,38,0.8);border:1px solid rgba(255,255,255,0.12);border-radius:99px;padding:4px 12px;font-size:11px;color:var(--muted);pointer-events:none;">Drag to Orbit &bull; Scroll to Zoom &bull; Real-time glTF 2.0 Skinning + PBR Shading</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOX HUNT 1v3 -->
+  <section id="view-foxhunt" class="view">
+    <div class="section-wrap">
+      <div class="statue-banner">
+        <span class="tag">ASYMMETRIC 1v3 PARTY MODE</span>
+        <h2 style="font-size:26px;margin:8px 0;color:var(--primary);">Fox Hunt vs. Hare Stunt</h2>
+        <p style="color:#D6DDF5;max-width:720px;">Play as the <b>Fox Trapper Commander</b> dropping Anvils, Grease Slicks &amp; Net Cages on an AI Bobs Bunny dashing for 15 Golden Carrots—or switch back to Adventure to run as Bobs!</p>
+        <div style="margin-top:14px;display:flex;gap:10px;">
+          <button class="btn" onclick="startFoxHunt()">Start Fox Hunt Match</button>
+          <button class="btn alt" onclick="dropTrap('anvil')">Drop Anvil [1]</button>
+          <button class="btn alt" onclick="dropTrap('grease')">Grease Slick [2]</button>
+          <button class="btn alt" onclick="dropTrap('net')">Net Cage [3]</button>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid rgba(255,154,46,0.3);border-radius:16px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;">
+          <span id="fh-status" style="color:var(--accent)">Press Start to intercept Bobs!</span>
+          <span>Bobs Carrots: <b id="fh-carrots" style="color:var(--primary)">0</b>/15 &bull; Time: <b id="fh-time">30</b>s</span>
+        </div>
+        <canvas id="foxCanvas" width="1100" height="360" style="width:100%;height:360px;border-radius:12px;background:#0A0E22;"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- SWAG SHOP -->
+  <section id="view-swag" class="view">
+    <div class="section-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h2 style="font-size:24px;color:var(--primary);">New Carrot City Swag Shop</h2>
+          <p style="color:var(--muted);font-size:13px;">Cosmetic-only streetwear unlocks persisted locally. Changes Bobs's live in-game colors &amp; trail!</p>
+        </div>
+      </div>
+      <div class="grid" id="swag-grid"></div>
+    </div>
+  </section>
+
+  <!-- 10 WORLDS & GOLDEN STATUE -->
+  <section id="view-roadmap" class="view">
+    <div class="section-wrap">
+      <div class="statue-banner">
+        <span class="tag">GOLDEN PLAZA HUB EVOLUTION</span>
+        <h2 style="font-size:26px;margin:8px 0;color:var(--primary);" id="statue-tier">Golden Bobs Statue: Bronze Tier</h2>
+        <p style="color:#D6DDF5;" id="statue-desc">Collect Golden Carrot Shards across New Carrot City stages to evolve the Plaza Statue toward the 24-Karat Portal to World 10!</p>
+      </div>
+      <div class="grid" id="worlds-grid"></div>
+    </div>
+  </section>
+
+  <!-- OS PARITY -->
+  <section id="view-platform" class="view">
+    <div class="section-wrap">
+      <h2 style="font-size:24px;color:var(--primary);">Cross-OS Feature Parity &amp; Exclusive Capabilities</h2>
+      <div class="grid" id="os-grid"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Splash animation
+(function(){
+  const bar = document.getElementById('splash-bar');
+  let p = 10;
+  const iv = setInterval(()=>{
+    p = Math.min(100, p + 18);
+    bar.style.width = p + '%';
+    if(p >= 100){
+      clearInterval(iv);
+      setTimeout(()=> document.getElementById('splash').classList.add('hide'), 320);
+    }
+  }, 140);
+})();
+
+// === Procedural WebAudio Synthesizer & Mute Toggle (Zero External Audio Files) ===
+const SFX = (() => {
+  let ac = null;
+  let muted = false;
+
+  function ensureCtx(){
+    if(muted) return null;
+    try {
+      if(!ac){
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if(AudioCtx) ac = new AudioCtx();
+      }
+      if(ac && ac.state === 'suspended') ac.resume().catch(()=>{});
+      return ac;
+    } catch(e){ return null; }
+  }
+
+  function tone({ type = 'square', startHz, endHz, duration = 0.12, gain = 0.12, delay = 0 }){
+    const ctxAudio = ensureCtx();
+    if(!ctxAudio) return;
+    try {
+      const t0 = ctxAudio.currentTime + delay;
+      const osc = ctxAudio.createOscillator();
+      const amp = ctxAudio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(startHz, t0);
+      if(endHz && endHz !== startHz){
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endHz), t0 + duration);
+      }
+      amp.gain.setValueAtTime(0.0001, t0);
+      amp.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+      osc.connect(amp);
+      amp.connect(ctxAudio.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.015);
+    } catch(e){}
+  }
+
+  return {
+    isMuted: () => muted,
+    toggleMute: () => { muted = !muted; return muted; },
+    tone,
+    jump: (doubleJump = false) => tone({ type: 'square', startHz: doubleJump ? 340 : 240, endHz: doubleJump ? 760 : 620, duration: 0.11, gain: 0.1 }),
+    quakeSlam: () => {
+      tone({ type: 'sawtooth', startHz: 150, endHz: 38, duration: 0.24, gain: 0.18 });
+      tone({ type: 'triangle', startHz: 95, endHz: 28, duration: 0.28, gain: 0.16 });
+    },
+    sparkDash: () => {
+      tone({ type: 'sawtooth', startHz: 520, endHz: 1280, duration: 0.09, gain: 0.1 });
+      tone({ type: 'square', startHz: 880, endHz: 420, duration: 0.08, gain: 0.08, delay: 0.04 });
+    },
+    carrotPickup: (is24K = false) => {
+      tone({ type: 'triangle', startHz: 587.33, endHz: 880, duration: 0.07, gain: 0.11 });
+      if(is24K) tone({ type: 'triangle', startHz: 880, endHz: 1318.5, duration: 0.09, gain: 0.11, delay: 0.055 });
+    },
+    bossWindup: (phase = 2) => {
+      const base = phase >= 3 ? 440 : 330;
+      tone({ type: 'sawtooth', startHz: base, endHz: base * 1.35, duration: 0.12, gain: 0.13, delay: 0 });
+      tone({ type: 'sawtooth', startHz: base, endHz: base * 1.45, duration: 0.14, gain: 0.14, delay: 0.15 });
+    },
+    stageRankFanfare: (rank = 'A') => {
+      const notes = rank === 'S' ? [523.25, 659.25, 783.99, 1046.5] : (rank === 'A' ? [440, 554.37, 659.25] : [392, 493.88]);
+      notes.forEach((hz, i) => tone({ type: 'triangle', startHz: hz, endHz: hz, duration: 0.15, gain: 0.12, delay: i * 0.09 }));
+    },
+  };
+})();
+
+function toggleMute(){
+  const m = SFX.toggleMute();
+  const b = document.getElementById('mute-btn');
+  if(b) b.textContent = m ? 'SFX: MUTED (M)' : 'SFX: ON (M)';
+}
+function sfx(freq, dur=0.11, type='triangle', slide=1.4){
+  SFX.tone({ type, startHz: freq, endHz: Math.max(40, freq * slide), duration: dur, gain: 0.11 });
+}
+
+let SAVE = { carrots: 120, golden_shards: 2, owned_swag: [], equipped: {}, drone_mode: 'attack', stage_ranks: {}, best_times_sec: {}, boss_rush_records: {} };
+let CATALOG = [];
+
+const STAGES = [
+  // World 1: New Carrot City (Stages 1-6)
+  { id: 1, world: 1, name: "1-1 Overgrown Outskirts", sky1: "#141B3D", sky2: "#263168", ground: "#1F5B42", boss: false, grav: 0.62, wind: 0 },
+  { id: 2, world: 1, name: "1-2 Neon Rooftop Run", sky1: "#0D1126", sky2: "#2B1E54", ground: "#2A325C", boss: false, grav: 0.62, wind: 0 },
+  { id: 3, world: 1, name: "1-3 Metro Burrow Express", sky1: "#0A0E1F", sky2: "#1B2340", ground: "#3A3F58", boss: false, grav: 0.64, wind: 0 },
+  { id: 4, world: 1, name: "1-4 Construction Sky-High", sky1: "#121C3A", sky2: "#3B2648", ground: "#4B3B2A", boss: false, grav: 0.52, wind: 1 },
+  { id: 5, world: 1, name: "1-5 The Secret Golden Rift", sky1: "#251447", sky2: "#543214", ground: "#D97706", boss: false, grav: 0.56, wind: 0 },
+  { id: 6, world: 1, name: "1-6 Boss: Don Foxone's Steamroller", sky1: "#1F0D1E", sky2: "#4A1A1A", ground: "#3B283A", boss: true, bossType: 'don_foxone', grav: 0.62, wind: 0 },
+  // World 2: Neon Rooftops & Sky Tram (Stages 7-12)
+  { id: 7, world: 2, name: "2-1 Sunset Billboard Run", sky1: "#2A1236", sky2: "#7C2D12", ground: "#334155", boss: false, grav: 0.60, wind: 0 },
+  { id: 8, world: 2, name: "2-2 High-Voltage Relay", sky1: "#091026", sky2: "#172554", ground: "#1E293B", boss: false, grav: 0.60, wind: 0 },
+  { id: 9, world: 2, name: "2-3 Sky Tram Viaduct", sky1: "#0B1120", sky2: "#1E3A5F", ground: "#334155", boss: false, grav: 0.58, wind: 0 },
+  { id: 10, world: 2, name: "2-4 Hologram Alley", sky1: "#130F2E", sky2: "#312E81", ground: "#1E1B4B", boss: false, grav: 0.56, wind: 0 },
+  { id: 11, world: 2, name: "2-5 Juicer Foundry Spire", sky1: "#1C1412", sky2: "#431407", ground: "#44403C", boss: false, grav: 0.58, wind: 0 },
+  { id: 12, world: 2, name: "2-6 Boss: Volt Vixen & Zephyr", sky1: "#0F172A", sky2: "#3B0764", ground: "#1E293B", boss: true, bossType: 'volt_vixen', grav: 0.60, wind: 0 },
+];
+
+const WORLDS = [
+  ["World 1 — New Carrot City", "PLAYABLE NOW (Stages 1–6 + Don Foxone)", "Forest outskirts, neon rooftops, subway burrows, Golden Rift & Don Foxone's Steamroller.", true],
+  ["World 2 — Neon Rooftops & Sky Tram", "PLAYABLE NOW (Stages 7–12 + Volt Vixen)", "Conveyor catwalks, spring launch pads, timed Arc Gates, Sky Trams, Holo-Bridges, Steam Vents & Volt Vixen's Sky-Juicer Zephyr + Boss Rush!", true],
+  ["World 3 — Toky-Oat", "ROADMAP PREVIEW (Not Yet Playable)", "Neon cyber-rooftops, rhythm-synced platforms & Mecha-Foxes.", false],
+  ["World 4 — Rome-Aine", "ROADMAP PREVIEW (Not Yet Playable)", "Colos-Spud arenas, crumbling pillars & chariot boss battles.", false],
+  ["World 5 — Lond-Onion", "ROADMAP PREVIEW (Not Yet Playable)", "Haunted libraries, shifting bookcases & The Great Furtini.", false],
+  ["World 6 — Mount Vesuvi-Apple", "ROADMAP PREVIEW (Not Yet Playable)", "Rising molten salsa, fruit lava boulders & runaway minecarts.", false],
+  ["World 7 — Rio de Jalapeño", "ROADMAP PREVIEW (Not Yet Playable)", "Tropical waterfalls, carnival floats & vine-swinging chases.", false],
+  ["World 8 — Chicag-Artichoke", "ROADMAP PREVIEW (Not Yet Playable)", "High-wind steel girders, Wrench Fox contraptions & assembly lines.", false],
+  ["World 9 — Cosmic Hare-Fortress", "ROADMAP PREVIEW (Not Yet Playable)", "Gravity-flipping space lanes & Empress Bun-Zilla showdown.", false],
+  ["World 10 — The Golden World", "ROADMAP ENDGAME (Not Yet Playable)", "24-Karat transformations, Rainbow Highways & Golden Trials.", false],
+];
+
+function showTab(id, btn){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if(id === 'play') resizeCanvas();
+  if(id === 'studio3d') initStudio3D();
+}
+
+async function initData(){
+  const res = await fetch('/api/save');
+  const d = await res.json();
+  SAVE = d.save; CATALOG = d.catalog;
+  if(!SAVE.stage_ranks) SAVE.stage_ranks = {};
+  if(!SAVE.best_times_sec) SAVE.best_times_sec = {};
+  if(!SAVE.boss_rush_records) SAVE.boss_rush_records = {};
+  if(SAVE.selected_hero){
+    selectedHero = SAVE.selected_hero;
+    const hs = document.getElementById('hero-select');
+    if(hs) hs.value = selectedHero;
+  }
+  if(SAVE.drone_mode && DRONE_MODES.includes(SAVE.drone_mode)){
+    droneMode = SAVE.drone_mode;
+  }
+  updateDroneHud();
+  buildStageChips();
+  renderHud(); renderSwag(); renderWorlds();
+  const plat = await (await fetch('/api/platform')).json();
+  renderPlatform(plat);
+}
+
+async function persistSave(){
+  renderHud();
+  await fetch('/api/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(SAVE) });
+}
+
+function renderHud(){
+  document.getElementById('hdr-carrots').textContent = SAVE.carrots;
+  document.getElementById('hdr-shards').textContent = SAVE.golden_shards;
+  const tiers = ["Wooden Crate (0-1)", "Bronze Statue (2-3)", "Silver Statue (4-5)", "24K Gold Statue (6-8)", "Golden World Portal (9+)"];
+  const idx = Math.min(4, Math.floor((SAVE.golden_shards || 0) / 2));
+  document.getElementById('statue-tier').textContent = "Golden Bobs Statue: " + tiers[idx];
+}
+
+function renderSwag(){
+  const g = document.getElementById('swag-grid');
+  g.innerHTML = CATALOG.map(it => {
+    const owned = (SAVE.owned_swag || []).includes(it.id);
+    const eq = (SAVE.equipped || {})[it.slot] === it.id;
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="tag">${it.slot.toUpperCase()}</span>
+        <span style="width:18px;height:18px;border-radius:50%;background:${it.color};display:inline-block;border:2px solid #fff;"></span>
+      </div>
+      <h3>${it.name}</h3>
+      <p>${owned ? (eq ? 'Currently equipped on Bobs Bunny' : 'Owned — ready to equip') : 'Unlock for ' + it.cost + ' Carrots'}</p>
+      <button class="btn ${eq ? 'alt' : ''}" onclick="buyOrEquip('${it.id}')">${eq ? 'Equipped' : (owned ? 'Equip' : 'Unlock (' + it.cost + ')')}</button>
+    </div>`;
+  }).join('');
+}
+
+async function buyOrEquip(id){
+  const r = await fetch('/api/swag/buy', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+  const d = await r.json();
+  if(d.ok){ SAVE = d.save; sfx(620, 0.14, 'sine', 1.6); renderHud(); renderSwag(); }
+  else { sfx(160, 0.15, 'sawtooth', 0.7); alert(d.error || 'Need more carrots!'); }
+}
+
+function renderWorlds(){
+  document.getElementById('worlds-grid').innerHTML = WORLDS.map((w,i)=>`
+    <div class="card" style="${w[3] ? 'border-color:rgba(46,229,141,0.55);' : 'opacity:0.84;'}">
+      <span class="tag" style="${w[3] ? 'background:rgba(46,229,141,0.18);color:#2EE58D;border:1px solid rgba(46,229,141,0.45);' : 'background:rgba(148,163,184,0.14);color:#94A3B8;'}">${w[1]}</span>
+      <h3>${w[0]}</h3>
+      <p>${w[2]}</p>
+    </div>`).join('');
+}
+
+function renderPlatform(plat){
+  const caps = plat.exclusive_capabilities || {};
+  document.getElementById('os-grid').innerHTML = ['windows','macos','linux'].map(k => `
+    <div class="card">
+      <span class="tag">${plat.os === k ? 'ACTIVE HOST OS' : 'PARITY TARGET'}</span>
+      <h3>${k.toUpperCase()} Edition</h3>
+      <p>${(caps[k] || []).map(c => '&bull; ' + c).join('<br>')}</p>
+    </div>`).join('');
+}
+
+// ---------------- 60 FPS 2.5D PLATFORMER ENGINE ----------------
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let curStageIdx = 0;
+// Held-key alias arbiter (ported from feat/bobs-bunny-3d-diorama):
+// tracks per-action sets so releasing ArrowLeft while holding KeyA keeps moving left,
+// filters OS key-repeat on jump/dash, and clears cleanly on window blur.
+const ACTION_BINDINGS = {
+  left: ['ArrowLeft', 'KeyA'],
+  right: ['ArrowRight', 'KeyD'],
+  jump: ['Space', 'KeyW', 'ArrowUp'],
+  down: ['ArrowDown', 'KeyS'],
+  dash: ['ShiftLeft', 'ShiftRight'],
+};
+const heldActions = {
+  left: new Set(),
+  right: new Set(),
+  jump: new Set(),
+  down: new Set(),
+  dash: new Set(),
+};
+let jumpBufferFrames = 0;
+let particles = [];
+
+let player, platforms, carrots, enemies, goalX, camX, runCarrots, combo, stageDone, boss;
+let activeWorldTab = 1;
+let gameMode = 'adventure'; // 'adventure' | 'boss_rush'
+let bossRushRound = 0; // 1..3
+let bossRushTransitionTicks = 0;
+let bossRushSplits = [];
+let world2Trams = [], world2Conveyors = [], world2Springs = [], world2ArcGates = [], world2HoloBridges = [], world2SteamVents = [];
+let voltVixen = null;
+let bossProjectiles = [];
+
+// === World 2: Neon Rooftops & Stages 10-11 60 Hz Deterministic Entities ===
+function aabbOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+class MovingTram {
+  constructor({ id, originX, originY, w = 136, h = 22, amplitudeX = 120, amplitudeY = 0, omega = 0.028, phase = 0 }) {
+    this.id = id; this.originX = originX; this.originY = originY;
+    this.x = originX; this.y = originY; this.w = w; this.h = h;
+    this.amplitudeX = amplitudeX; this.amplitudeY = amplitudeY;
+    this.omega = omega; this.phase = phase; this.dx = 0; this.dy = 0;
+  }
+  step60Hz(tick) {
+    const theta = tick * this.omega + this.phase;
+    const nextX = this.originX + Math.sin(theta) * this.amplitudeX;
+    const nextY = this.originY + Math.cos(theta) * this.amplitudeY;
+    this.dx = nextX - this.x; this.dy = nextY - this.y;
+    this.x = nextX; this.y = nextY;
+  }
+  render(ctx) {
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(sx, sy, this.w, this.h);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(sx + 4, sy, this.w - 8, 4);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(sx + 10, sy + 8, this.w - 20, 6);
+  }
+}
+
+class ConveyorBelt {
+  constructor({ id, x, y, w = 160, h = 20, beltSpeed = 1.6 }) {
+    this.id = id; this.x = x; this.y = y; this.w = w; this.h = h;
+    this.beltSpeed = beltSpeed; this.treadOffset = 0;
+  }
+  step60Hz(tick) {
+    this.treadOffset = ((tick * this.beltSpeed) % 16 + 16) % 16;
+  }
+  render(ctx) {
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(sx, sy, this.w, this.h);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.strokeRect(sx + 1, sy + 1, this.w - 2, this.h - 2);
+    ctx.fillStyle = '#fbbf24';
+    for (let tx = sx + this.treadOffset; tx < sx + this.w - 6; tx += 16) {
+      ctx.fillRect(Math.round(tx), sy + 3, 6, 4);
+    }
+  }
+}
+
+class SpringPad {
+  constructor({ id, x, y, w = 36, h = 16, launchVy = -15.5 }) {
+    this.id = id; this.x = x; this.y = y; this.w = w; this.h = h;
+    this.launchVy = launchVy; this.compressTicks = 0;
+  }
+  step60Hz() { if (this.compressTicks > 0) this.compressTicks -= 1; }
+  tryBounce(pl, sfxApi) {
+    if (pl.vy < 0) return false;
+    const prevBottom = pl.prevY + pl.h;
+    const currBottom = pl.y + pl.h;
+    const horizOverlap = pl.x + pl.w > this.x && pl.x < this.x + this.w;
+    if (horizOverlap && prevBottom <= this.y + 10 && currBottom >= this.y) {
+      pl.y = this.y - pl.h;
+      pl.vy = this.launchVy;
+      pl.onGround = false; pl.grounded = false; pl.groundEntityId = null;
+      pl.jumps = 0; pl.dashTimer = 0; pl.airDashUsed = false; pl.doubleJumpUsed = false;
+      pl.sx = 0.78; pl.sy = 1.26;
+      this.compressTicks = 10;
+      if (sfxApi && typeof sfxApi.jump === 'function') sfxApi.jump(true);
+      spawnBurst(this.x + this.w / 2, this.y, '#F43F5E', 10);
+      return true;
+    }
+    return false;
+  }
+  render(ctx) {
+    const sx = Math.round(this.x);
+    const squish = this.compressTicks > 0 ? 6 : 0;
+    const sy = Math.round(this.y + squish), sh = this.h - squish;
+    ctx.fillStyle = '#334155'; ctx.fillRect(sx + 4, sy + sh - 5, this.w - 8, 5);
+    ctx.fillStyle = '#f43f5e'; ctx.fillRect(sx, sy, this.w, 6);
+  }
+}
+
+class ArcGate {
+  constructor({ id, x, y, w = 18, h = 112, offTicks = 90, telegraphTicks = 30, activeTicks = 45, phaseOffset = 0 }) {
+    this.id = id; this.x = x; this.y = y; this.w = w; this.h = h;
+    this.offTicks = offTicks; this.telegraphTicks = telegraphTicks; this.activeTicks = activeTicks;
+    this.periodTicks = offTicks + telegraphTicks + activeTicks;
+    this.phaseOffset = phaseOffset; this.state = 'off';
+  }
+  step60Hz(tick) {
+    const cycle = ((tick + this.phaseOffset) % this.periodTicks + this.periodTicks) % this.periodTicks;
+    if (cycle < this.offTicks) this.state = 'off';
+    else if (cycle < this.offTicks + this.telegraphTicks) this.state = 'telegraph';
+    else this.state = 'active';
+  }
+  checkHazard(pl, onDamagePlayer) {
+    if (this.state !== 'active') return false;
+    const innerBox = { x: this.x + 3, y: this.y + 4, w: this.w - 6, h: this.h - 8 };
+    if (aabbOverlap(pl, innerBox)) {
+      if (typeof onDamagePlayer === 'function') onDamagePlayer(this);
+      return true;
+    }
+    return false;
+  }
+  render(ctx, tick) {
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(sx - 3, sy, this.w + 6, 10);
+    ctx.fillRect(sx - 3, sy + this.h - 10, this.w + 6, 10);
+    if (this.state === 'telegraph') {
+      ctx.fillStyle = tick % 4 < 2 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(250, 204, 21, 0.25)';
+      ctx.fillRect(sx + Math.floor(this.w / 2) - 1, sy + 10, 2, this.h - 20);
+    } else if (this.state === 'active') {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.fillRect(sx, sy + 10, this.w, this.h - 20);
+      ctx.fillStyle = '#e0f2fe';
+      const jitter = (tick % 3) - 1;
+      ctx.fillRect(sx + Math.floor(this.w / 2) - 2 + jitter, sy + 10, 4, this.h - 20);
+    }
+  }
+}
+
+class HoloBridge {
+  constructor({ id, x, y, w = 144, h = 18, solidTicks = 120, flickerTicks = 30, offTicks = 90, phaseOffset = 0 }) {
+    this.id = id; this.x = x; this.y = y; this.w = w; this.h = h;
+    this.solidTicks = solidTicks; this.flickerTicks = flickerTicks; this.offTicks = offTicks;
+    this.periodTicks = solidTicks + flickerTicks + offTicks;
+    this.phaseOffset = phaseOffset; this.phaseState = 'solid'; this.ticksRemainingInPhase = solidTicks;
+  }
+  step60Hz(tick) {
+    const cycle = ((tick + this.phaseOffset) % this.periodTicks + this.periodTicks) % this.periodTicks;
+    if (cycle < this.solidTicks) {
+      this.phaseState = 'solid'; this.ticksRemainingInPhase = this.solidTicks - cycle;
+    } else if (cycle < this.solidTicks + this.flickerTicks) {
+      this.phaseState = 'flicker'; this.ticksRemainingInPhase = this.solidTicks + this.flickerTicks - cycle;
+    } else {
+      this.phaseState = 'off'; this.ticksRemainingInPhase = this.periodTicks - cycle;
+    }
+  }
+  isSolid() { return this.phaseState !== 'off'; }
+  tryLand(pl) {
+    if (!this.isSolid() || pl.vy < 0) return false;
+    const prevBottom = pl.prevY + pl.h;
+    const currBottom = pl.y + pl.h;
+    const horizOverlap = pl.x + pl.w > this.x && pl.x < this.x + this.w;
+    if (horizOverlap && prevBottom <= this.y + 10 && currBottom >= this.y) {
+      pl.y = this.y - pl.h; pl.vy = 0; pl.onGround = true; pl.grounded = true; pl.groundEntityId = this.id;
+      return true;
+    }
+    return false;
+  }
+  render(ctx, tick) {
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    if (this.phaseState === 'off') {
+      ctx.save(); ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.setLineDash([6, 6]);
+      ctx.strokeRect(sx, sy, this.w, this.h); ctx.restore();
+      return;
+    }
+    const blinkOn = this.phaseState === 'solid' || tick % 4 < 2;
+    ctx.fillStyle = blinkOn ? 'rgba(56, 189, 248, 0.52)' : 'rgba(250, 204, 21, 0.35)';
+    ctx.fillRect(sx, sy, this.w, this.h);
+    ctx.fillStyle = this.phaseState === 'flicker' ? '#facc15' : '#bae6fd';
+    ctx.fillRect(sx + 2, sy, this.w - 4, 3);
+    const ratio = Math.max(0, Math.min(1, this.ticksRemainingInPhase / Math.max(1, this.solidTicks + this.flickerTicks)));
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(sx + 4, sy + this.h - 4, Math.round((this.w - 8) * ratio), 2);
+  }
+}
+
+class SteamVent {
+  constructor({ id, x, y, w = 54, nozzleH = 12, plumeH = 220, updraftAccel = -0.58, maxUpVy = -11.5, burstPeriodTicks = 180, burstActiveTicks = 120, phaseOffset = 0 }) {
+    this.id = id; this.x = x; this.y = y; this.w = w; this.nozzleH = nozzleH; this.plumeH = plumeH;
+    this.updraftAccel = updraftAccel; this.maxUpVy = maxUpVy;
+    this.burstPeriodTicks = Math.max(30, burstPeriodTicks);
+    this.burstActiveTicks = Math.min(this.burstPeriodTicks, Math.max(1, burstActiveTicks));
+    this.phaseOffset = phaseOffset; this.active = true;
+  }
+  step60Hz(tick) {
+    const cycle = ((tick + this.phaseOffset) % this.burstPeriodTicks + this.burstPeriodTicks) % this.burstPeriodTicks;
+    this.active = cycle < this.burstActiveTicks;
+  }
+  applyUpdraft(pl) {
+    if (!this.active) return false;
+    const plumeRect = { x: this.x + 4, y: this.y - this.plumeH, w: this.w - 8, h: this.plumeH };
+    if (aabbOverlap(pl, plumeRect)) {
+      pl.vy = Math.max(this.maxUpVy, pl.vy + this.updraftAccel);
+      pl.onGround = false; pl.grounded = false; pl.groundEntityId = null; pl.airDashUsed = false; pl.jumps = 0;
+      return true;
+    }
+    return false;
+  }
+  render(ctx, tick) {
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    ctx.fillStyle = '#334155'; ctx.fillRect(sx, sy, this.w, this.nozzleH);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx + 4, sy + 2, this.w - 8, 3);
+    if (!this.active) return;
+    const gradTop = sy - this.plumeH;
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.14)'; ctx.fillRect(sx + 4, gradTop, this.w - 8, this.plumeH);
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.42)';
+    for (let i = 0; i < 3; i++) {
+      const lx = sx + 10 + i * Math.floor((this.w - 20) / 2);
+      const wy = sy - ((tick * 5 + i * 37) % this.plumeH);
+      ctx.fillRect(lx, wy, 2, 14);
+    }
+  }
+}
+
+// === Stage 12 & Boss Rush R3: Volt Vixen & Sky-Juicer Zephyr (60 Hz FSM) ===
+const VOLT_VIXEN_PHASES = {
+  1: { name: 'Hover Barrage', hpThresholdRatio: 0.66, speedX: 2.4, sweepAmp: 170 },
+  2: { name: 'EMP Rail Sweep', hpThresholdRatio: 0.33, speedX: 3.5, sweepAmp: 230 },
+  3: { name: 'Overcharged Dive', hpThresholdRatio: 0.0, speedX: 4.8, sweepAmp: 270 },
+};
+
+class VoltVixenZephyrBoss {
+  constructor({ x, y, maxHp = 16, onHitStop, onSpawnHazard, onDefeat }) {
+    this.x = x; this.y = y; this.originX = x; this.baseY = y;
+    this.w = 92; this.h = 68; this.hp = maxHp; this.maxHp = maxHp;
+    this.phase = 1; this.state = 'hover_barrage';
+    this.stateTicks = 0; this.staggerTicks = 0; this.invulnTicks = 0;
+    this.facing = -1; this.railBeamActive = false;
+    this.onHitStop = onHitStop; this.onSpawnHazard = onSpawnHazard; this.onDefeat = onDefeat;
+  }
+  getPhaseFromHp() {
+    const ratio = this.hp / Math.max(1, this.maxHp);
+    if (ratio > VOLT_VIXEN_PHASES[1].hpThresholdRatio) return 1;
+    if (ratio > VOLT_VIXEN_PHASES[2].hpThresholdRatio) return 2;
+    return 3;
+  }
+  enterState(nextState, sfxApi) {
+    this.state = nextState; this.stateTicks = 0;
+    this.railBeamActive = nextState === 'rail_sweep';
+    if ((nextState === 'telegraph_rail' || nextState === 'dive_windup') && sfxApi && typeof sfxApi.bossWindup === 'function') {
+      sfxApi.bossWindup(this.phase);
+    }
+  }
+  applyDamage(amount, isHeavySlam, sfxApi) {
+    if (this.invulnTicks > 0 || this.state === 'defeated') return false;
+    this.hp = Math.max(0, this.hp - amount);
+    this.invulnTicks = 18;
+    if (this.hp <= 0) {
+      this.state = 'defeated'; this.railBeamActive = false;
+      if (typeof this.onHitStop === 'function') this.onHitStop(6);
+      if (typeof this.onDefeat === 'function') this.onDefeat(this);
+      return true;
+    }
+    const nextPhase = this.getPhaseFromHp();
+    if (nextPhase > this.phase) {
+      this.phase = nextPhase; this.staggerTicks = 72;
+      this.enterState('phase_shift', sfxApi);
+      if (typeof this.onHitStop === 'function') this.onHitStop(4);
+      if (sfxApi && typeof sfxApi.quakeSlam === 'function') sfxApi.quakeSlam();
+      addPopup(this.x + this.w / 2, this.y - 24, `! PHASE ${this.phase}: ${VOLT_VIXEN_PHASES[this.phase].name.toUpperCase()} !`, '#F43F5E');
+      return true;
+    }
+    if (isHeavySlam && this.state !== 'staggered') {
+      this.staggerTicks = 54; this.enterState('staggered', sfxApi);
+      if (typeof this.onHitStop === 'function') this.onHitStop(2);
+    }
+    return true;
+  }
+  step60Hz(tick, pl, sfxApi) {
+    if (this.state === 'defeated') return;
+    if (this.invulnTicks > 0) this.invulnTicks -= 1;
+    this.stateTicks += 1;
+    const cfg = VOLT_VIXEN_PHASES[this.phase] || VOLT_VIXEN_PHASES[1];
+    this.facing = pl.x + pl.w * 0.5 < this.x + this.w * 0.5 ? -1 : 1;
+
+    if (this.state === 'phase_shift' || this.state === 'staggered') {
+      this.y += (this.baseY + 26 - this.y) * 0.12;
+      this.staggerTicks -= 1;
+      if (this.staggerTicks <= 0) this.enterState('hover_barrage', sfxApi);
+      return;
+    }
+    if (this.state === 'hover_barrage') {
+      this.x = Math.max(120, Math.min(980, this.originX + Math.sin(tick * 0.025 * (cfg.speedX / 2.4)) * cfg.sweepAmp));
+      this.y = this.baseY + Math.cos(tick * 0.06) * 14;
+      const fireInterval = this.phase === 3 ? 42 : this.phase === 2 ? 54 : 68;
+      if (this.stateTicks % fireInterval === 0 && typeof this.onSpawnHazard === 'function') {
+        this.onSpawnHazard({ kind: 'volt_orb', x: this.x + (this.facing > 0 ? this.w : -14), y: this.y + this.h * 0.65, vx: this.facing * (4.2 + this.phase * 0.8), vy: 1.4, ttl: 160 });
+      }
+      if (this.stateTicks >= (this.phase === 3 ? 130 : 165)) {
+        this.enterState(this.phase >= 2 ? 'telegraph_rail' : 'dive_windup', sfxApi);
+      }
+      return;
+    }
+    if (this.state === 'telegraph_rail') {
+      this.y += (this.baseY + 10 - this.y) * 0.15;
+      if (this.stateTicks >= 36) this.enterState('rail_sweep', sfxApi);
+      return;
+    }
+    if (this.state === 'rail_sweep') {
+      this.x = Math.max(100, Math.min(1020, this.x + this.facing * (cfg.speedX * 1.65)));
+      this.y = this.baseY + 12;
+      if (this.stateTicks >= 48) this.enterState('dive_windup', sfxApi);
+      return;
+    }
+    if (this.state === 'dive_windup') {
+      this.y = Math.max(this.baseY - 38, this.y - 2.2);
+      if (this.stateTicks >= 30) this.enterState('dive_strike', sfxApi);
+      return;
+    }
+    if (this.state === 'dive_strike') {
+      this.x = Math.max(100, Math.min(1020, this.x + this.facing * (cfg.speedX * 2.1)));
+      this.y += 5.4;
+      if (this.y >= this.baseY + 56 || this.stateTicks >= 36) this.enterState('hover_barrage', sfxApi);
+    }
+  }
+  getRailBeamRect(stageWidth) {
+    if (!this.railBeamActive) return null;
+    const beamY = Math.round(this.y + this.h * 0.72);
+    return { x: 0, y: beamY - 6, w: stageWidth, h: 12 };
+  }
+  render(ctx, tick, stageWidth) {
+    if (this.state === 'defeated') return;
+    const sx = Math.round(this.x), sy = Math.round(this.y);
+    if (this.state === 'telegraph_rail') {
+      ctx.fillStyle = tick % 4 < 2 ? 'rgba(244,63,94,0.45)' : 'rgba(250,204,21,0.22)';
+      ctx.fillRect(0, Math.round(this.y + this.h * 0.72) - 4, stageWidth, 8);
+    }
+    if (this.railBeamActive) {
+      const r = this.getRailBeamRect(stageWidth);
+      ctx.fillStyle = 'rgba(244,63,94,0.55)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = '#FDE047'; ctx.fillRect(r.x, r.y + 4, r.w, 4);
+    }
+    if (this.state === 'telegraph_rail' || this.state === 'dive_windup') {
+      ctx.strokeStyle = tick % 4 < 2 ? '#f43f5e' : '#facc15'; ctx.lineWidth = 2;
+      ctx.strokeRect(sx - 4, sy - 4, this.w + 8, this.h + 8);
+    }
+    ctx.fillStyle = this.invulnTicks > 10 ? '#FFFFFF' : (this.phase === 3 ? '#7e22ce' : '#1e293b');
+    ctx.fillRect(sx, sy + 14, this.w, this.h - 14);
+    ctx.fillStyle = this.phase === 3 ? '#f43f5e' : '#38bdf8';
+    ctx.fillRect(sx + 18, sy, this.w - 36, 18);
+    ctx.fillStyle = this.phase === 3 ? '#fb7185' : '#facc15';
+    ctx.fillRect(sx + 8, sy + this.h - 6, 16, 8);
+    ctx.fillRect(sx + this.w - 24, sy + this.h - 6, 16, 8);
+    // Segmented HP & Stagger bar
+    const bw = 144, bx = sx + this.w / 2 - bw / 2, by = sy - 30;
+    ctx.fillStyle = 'rgba(10,14,26,0.88)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 20);
+    ctx.fillStyle = this.phase === 3 ? '#f43f5e' : '#38bdf8';
+    ctx.fillRect(bx, by, bw * (this.hp / Math.max(1, this.maxHp)), 9);
+    if (this.staggerTicks > 0) {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(bx, by + 11, bw * Math.min(1, this.staggerTicks / 72), 4);
+    }
+  }
+}
+
+function resizeCanvas(){
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(800, rect.width);
+  canvas.height = Math.max(420, rect.height);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function selectWorldTab(worldNum){
+  activeWorldTab = worldNum;
+  gameMode = 'adventure';
+  const w1 = document.getElementById('world1-btn');
+  const w2 = document.getElementById('world2-btn');
+  const br = document.getElementById('bossrush-btn');
+  if(w1) w1.classList.toggle('active', worldNum === 1);
+  if(w2) w2.classList.toggle('active', worldNum === 2);
+  if(br) br.classList.remove('active');
+  const firstIdx = STAGES.findIndex(s => s.world === worldNum);
+  if(firstIdx >= 0) curStageIdx = firstIdx;
+  buildStageChips();
+  resetStage();
+}
+
+function startBossRush(){
+  gameMode = 'boss_rush';
+  bossRushRound = 1;
+  bossRushTransitionTicks = 0;
+  bossRushSplits = [];
+  const w1 = document.getElementById('world1-btn');
+  const w2 = document.getElementById('world2-btn');
+  const br = document.getElementById('bossrush-btn');
+  if(w1) w1.classList.remove('active');
+  if(w2) w2.classList.remove('active');
+  if(br) br.classList.add('active');
+  curStageIdx = 5; // Boss arena framing
+  buildStageChips();
+  resetStage();
+}
+
+function buildStageChips(){
+  const ranks = (SAVE && SAVE.stage_ranks) || {};
+  const visible = STAGES.map((s, i) => ({ s, i })).filter(x => x.s.world === activeWorldTab);
+  document.getElementById('stage-chips').innerHTML = visible.map(({s, i})=>{
+    const rk = ranks[String(s.id)];
+    const rkTag = rk ? ` <span style="color:${rk==='S'?'#FACC15':(rk==='A'?'#2EE58D':'#93C5FD')}">[${rk}]</span>` : '';
+    const isAct = (gameMode === 'adventure' && i === curStageIdx);
+    return `<button class="stage-chip ${isAct?'active':''}" onclick="selectStage(${i})">${s.name}${rkTag}</button>`;
+  }).join('');
+}
+
+function selectStage(idx){
+  gameMode = 'adventure';
+  curStageIdx = idx;
+  activeWorldTab = STAGES[idx].world || 1;
+  const w1 = document.getElementById('world1-btn');
+  const w2 = document.getElementById('world2-btn');
+  const br = document.getElementById('bossrush-btn');
+  if(w1) w1.classList.toggle('active', activeWorldTab === 1);
+  if(w2) w2.classList.toggle('active', activeWorldTab === 2);
+  if(br) br.classList.remove('active');
+  buildStageChips();
+  resetStage();
+}
+
+function nextStage(){
+  if(gameMode === 'boss_rush'){ startBossRush(); return; }
+  selectStage((curStageIdx + 1) % STAGES.length);
+}
+
+// MacBook PR #1 + PR #2 + Unified Upgrade Systems:
+// Differentiated Heroes (60Hz deterministic modifiers), P2 Sidekick Drone Modes (Attack/Scout/Guard),
+// Deterministic Stage Ranks (S/A/B/C), Holo-Ghost Speedrun Rival, Catchable Dropped Shades,
+// Boss 3-Phase Telegraphs + 2-Tick Deterministic Hit-Stop, FixedStepGameClock (60Hz)!
+const HERO_MODIFIERS = {
+  bobs_bunny: {
+    name: "Bob's Bunny",
+    accel: 0.78, maxSpd: 6.3, burrowAccel: 0.9, burrowMaxSpd: 7.6,
+    jumpVel: -13.4, airJumpVel: -11.7, heliFallCap: 1.42, coyoteTicks: 18,
+    dashSpd: 13.8, dashTicks: 14, quakeRadius: 135, bossStunBonus: 0,
+    carrotBonus: 0, invulnTicks: 65, trailColor: '#FF9A2E',
+    dashLabel: 'WASABI DASH!', quip: "Ain't I a smooth stinker? Extended Helicopter Ears & Coyote!"
+  },
+  brick_badger: {
+    name: "Brick the Badger",
+    accel: 0.88, maxSpd: 5.85, burrowAccel: 0.96, burrowMaxSpd: 7.2,
+    jumpVel: -13.1, airJumpVel: -11.4, heliFallCap: 1.82, coyoteTicks: 15,
+    dashSpd: 12.8, dashTicks: 13, quakeRadius: 198, bossStunBonus: 18,
+    carrotBonus: 0, invulnTicks: 75, trailColor: '#A855F7',
+    dashLabel: 'BADGER BULLDOZE!', quip: "Brick the Badger! Wide Quake Slam & +18t Boss Stun!"
+  },
+  roxy_sparks: {
+    name: "Roxy Sparks",
+    accel: 0.94, maxSpd: 7.25, burrowAccel: 1.05, burrowMaxSpd: 8.4,
+    jumpVel: -13.7, airJumpVel: -12.1, heliFallCap: 1.68, coyoteTicks: 15,
+    dashSpd: 16.5, dashTicks: 18, quakeRadius: 130, bossStunBonus: 0,
+    carrotBonus: 0, invulnTicks: 65, trailColor: '#38BDF8',
+    dashLabel: 'TURBO SPARK DASH!', quip: "Roxy Sparks online! High agility & Turbo Spark Dash!"
+  },
+  golden_bobs: {
+    name: "24K Golden Bobs",
+    accel: 0.86, maxSpd: 6.75, burrowAccel: 0.98, burrowMaxSpd: 8.1,
+    jumpVel: -13.6, airJumpVel: -12.0, heliFallCap: 1.48, coyoteTicks: 17,
+    dashSpd: 15.2, dashTicks: 16, quakeRadius: 160, bossStunBonus: 8,
+    carrotBonus: 1, invulnTicks: 85, trailColor: '#FACC15',
+    dashLabel: '24K GOLDEN BLITZ!', quip: "24-Karat Golden Bobs! +1 Bonus Carrots & Golden Aura!"
+  }
+};
+const DRONE_MODES = ['attack', 'scout', 'guard'];
+const DRONE_MODE_META = {
+  attack: { label: 'ATTACK', color: '#38BDF8', desc: 'Zaps nearby Sneaky Foxes' },
+  scout: { label: 'SCOUT', color: '#2EE58D', desc: 'Collects nearby Carrots & Shards' },
+  guard: { label: 'GUARD', color: '#FACC15', desc: 'Rechargeable Swag Shield absorbs 1 hit' },
+};
+const RANK_ORDER = { C: 1, B: 2, A: 3, S: 4 };
+
+let selectedHero = 'bobs_bunny';
+let droneEnabled = true;
+let droneMode = 'attack';
+let drone = { x: 60, y: 180, zapCd: 0, beamTimer: 0, beamX: 0, beamY: 0, beamColor: '#38BDF8', shieldCd: 0, shieldReady: true };
+let holoGhost = { x: 90, y: 200, beatAwarded: false };
+let droppedShades = null;
+let popups = [];
+let shakeTimer = 0, shakeIntensity = 0;
+let camLeadX = 0, camOffsetY = 0;
+let hitStopTicks = 0;
+let stageTicks = 0;
+let totalStageCarrots = 1;
+
+function getHeroMod(){
+  return HERO_MODIFIERS[selectedHero] || HERO_MODIFIERS.bobs_bunny;
+}
+
+function selectHero(id){
+  selectedHero = HERO_MODIFIERS[id] ? id : 'bobs_bunny';
+  SAVE.selected_hero = selectedHero;
+  persistSave();
+  resetStage();
+}
+
+function updateDroneHud(){
+  const meta = DRONE_MODE_META[droneMode] || DRONE_MODE_META.attack;
+  const mb = document.getElementById('drone-mode-btn');
+  if(mb){
+    mb.textContent = `Mode: ${meta.label} (Q)`;
+    mb.style.borderColor = meta.color;
+    mb.style.color = meta.color;
+  }
+  const badge = document.getElementById('hud-drone-badge');
+  if(badge){
+    if(!droneEnabled){
+      badge.textContent = 'Drone: OFF';
+      badge.style.color = '#94A3B8';
+    } else if(droneMode === 'guard'){
+      badge.textContent = drone.shieldReady ? 'Drone: GUARD (SHIELD READY)' : `Drone: GUARD (${Math.ceil(drone.shieldCd/60)}s)`;
+      badge.style.color = drone.shieldReady ? '#FACC15' : '#A9B4D6';
+    } else {
+      badge.textContent = `Drone: ${meta.label}`;
+      badge.style.color = meta.color;
+    }
+  }
+}
+
+function toggleDrone(){
+  droneEnabled = !droneEnabled;
+  const b = document.getElementById('drone-btn');
+  if(b){ b.textContent = droneEnabled ? 'P2 Drone: ON' : 'P2 Drone: OFF'; b.classList.toggle('active', droneEnabled); }
+  updateDroneHud();
+}
+
+function cycleDroneMode(){
+  const idx = DRONE_MODES.indexOf(droneMode);
+  droneMode = DRONE_MODES[(idx + 1) % DRONE_MODES.length];
+  SAVE.drone_mode = droneMode;
+  const meta = DRONE_MODE_META[droneMode];
+  sfx(droneMode === 'attack' ? 680 : (droneMode === 'scout' ? 820 : 540), 0.1, 'triangle', 1.35);
+  if(player) addPopup(player.x + 20, player.y - 24, `DRONE: ${meta.label}!`, meta.color);
+  setQuip(`P2 Drone switched to ${meta.label} — ${meta.desc}!`);
+  updateDroneHud();
+  persistSave();
+}
+
+function computeStageRank(st, beatGhost, fullSwag, collectedCarrots, totalCarrots, clearSec){
+  const timePts = st.boss
+    ? (clearSec <= 24 ? 40 : (clearSec <= 38 ? 30 : 18))
+    : (beatGhost ? 40 : (clearSec <= 28 ? 28 : 16));
+  const swagPts = fullSwag ? 35 : 15;
+  const ratio = totalCarrots > 0 ? Math.min(1, collectedCarrots / totalCarrots) : 1;
+  const carrotPts = Math.round(ratio * 25);
+  const score = timePts + swagPts + carrotPts;
+  const rank = score >= 88 ? 'S' : (score >= 70 ? 'A' : (score >= 50 ? 'B' : 'C'));
+  return { rank, score, timePts, swagPts, carrotPts, clearSec: +clearSec.toFixed(2) };
+}
+
+function addPopup(x, y, text, color='#FACC15'){
+  popups.push({ x, y, text, color, life: 44 });
+}
+
+function triggerShake(frames=12, intensity=7){
+  shakeTimer = Math.max(shakeTimer, frames);
+  shakeIntensity = Math.max(shakeIntensity, intensity);
+}
+
+function spawnBossRushRound(roundNum, floorY){
+  boss = null; voltVixen = null; bossProjectiles = [];
+  world2Springs = [];
+  if(roundNum === 1){
+    document.getElementById('hud-stage').textContent = 'BOSS RUSH R1/3: Don Foxone';
+    boss = {
+      x: 880, y: floorY - 90, w: 116, h: 90, vx: -3.4, hp: 12, maxHp: 12,
+      kind: 'don_foxone', phase: 1, stun: 0, maxStun: 38, flash: 0,
+      telegraphTicks: 0, telegraphKind: '', chargeCd: 140, chargeTicks: 0
+    };
+    setQuip("Boss Rush Round 1/3 — Don Foxone's Steamroller (12 HP)!");
+  } else if(roundNum === 2){
+    document.getElementById('hud-stage').textContent = 'BOSS RUSH R2/3: Robo-Bouncer MK-II';
+    boss = {
+      x: 860, y: floorY - 96, w: 108, h: 96, vx: -3.8, hp: 14, maxHp: 14,
+      kind: 'robo_bouncer', shielded: true, phase: 1, stun: 0, maxStun: 44, flash: 0,
+      telegraphTicks: 0, telegraphKind: '', chargeCd: 115, chargeTicks: 0
+    };
+    setQuip("Boss Rush Round 2/3 — Robo-Bouncer MK-II (14 HP)! Quake Slam or Attack Drone breaks shield!");
+  } else {
+    document.getElementById('hud-stage').textContent = 'BOSS RUSH R3/3: Volt Vixen & Zephyr';
+    world2Springs.push(new SpringPad({ id: 'br-sp-1', x: 260, y: floorY - 16 }));
+    world2Springs.push(new SpringPad({ id: 'br-sp-2', x: 920, y: floorY - 16 }));
+    voltVixen = new VoltVixenZephyrBoss({
+      x: 680, y: floorY - 210, maxHp: 16,
+      onHitStop: (t) => { hitStopTicks = Math.max(hitStopTicks, t); },
+      onSpawnHazard: (h) => { bossProjectiles.push(h); },
+      onDefeat: () => { completeBossRush(); }
+    });
+    setQuip("Boss Rush FINAL Round 3/3 — Volt Vixen & Sky-Juicer Zephyr (16 HP)!");
+  }
+}
+
+function advanceBossRushRound(){
+  const floorY = canvas.height - 78;
+  bossRushSplits.push(+(stageTicks / 60).toFixed(2));
+  SAVE.carrots += 15; runCarrots += 15;
+  if(player.hp < 2){
+    droppedShades = { x: Math.max(120, player.x + 60), y: floorY - 110, vx: 0, vy: -4, ttl: 260 };
+    addPopup(player.x + 20, player.y - 26, 'GOLDEN SHADE REPAIR DROPPED!', '#FACC15');
+  }
+  bossRushRound += 1;
+  bossRushTransitionTicks = 180; // 3.0s at 60Hz
+  boss = null; voltVixen = null; bossProjectiles = [];
+  SFX.stageRankFanfare('A');
+  addPopup(player.x + 20, player.y - 44, `ROUND CLEAR! +15 CARROTS • NEXT IN 3s`, '#2EE58D');
+  setQuip(`Round ${bossRushRound - 1} cleared in ${bossRushSplits[bossRushSplits.length - 1]}s! Adjust Drone Mode (Q) before Round ${bossRushRound}!`);
+}
+
+function completeBossRush(){
+  stageDone = true;
+  const totalTicks = stageTicks;
+  const totalSec = +(totalTicks / 60).toFixed(2);
+  const fullSwag = player.hp >= 2 || player.golden;
+  const rank = (totalTicks <= 8100 && fullSwag) ? 'S' : (totalTicks <= 10800 ? 'A' : (totalTicks <= 14400 ? 'B' : 'C'));
+  if(!SAVE.boss_rush_records) SAVE.boss_rush_records = {};
+  const prev = SAVE.boss_rush_records[selectedHero];
+  if(!prev || (RANK_ORDER[rank] || 0) > (RANK_ORDER[prev.rank] || 0) || (rank === prev.rank && totalTicks < prev.best_ticks)){
+    SAVE.boss_rush_records[selectedHero] = { rank, best_ticks: totalTicks, full_swag: fullSwag };
+  }
+  SAVE.carrots += 120; SAVE.golden_shards = Math.min(10, (SAVE.golden_shards || 0) + 2);
+  SFX.stageRankFanfare(rank);
+  const rkEl = document.getElementById('ov-rank');
+  if(rkEl){
+    rkEl.textContent = `BOSS RUSH RANK ${rank}`;
+    rkEl.style.color = rank === 'S' ? '#FACC15' : (rank === 'A' ? '#2EE58D' : '#38BDF8');
+  }
+  document.getElementById('ov-title').textContent = 'BOSS RUSH COMPLETE!';
+  document.getElementById('ov-sub').textContent = `All 3 Bosses Defeated with ${getHeroMod().name}! +120 Carrots & +2 Golden Shards!`;
+  const bdEl = document.getElementById('ov-breakdown');
+  if(bdEl){
+    bdEl.textContent = `Total Time: ${totalSec.toFixed(2)}s (${totalTicks} ticks)  •  Swag: ${fullSwag ? 'FULL SWAG (2/2)' : '1/2'}  •  Splits: ${[...bossRushSplits, totalSec].map((s,i)=>`R${i+1}:${s}s`).join(' | ')}`;
+  }
+  document.getElementById('stage-overlay').classList.add('show');
+  persistSave();
+  fetch('/api/boss-rush/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hero: selectedHero, rank, best_ticks: totalTicks, full_swag: fullSwag }),
+  }).then(r => r.ok ? r.json() : null).then(d => {
+    if(d && d.save) SAVE = d.save;
+  }).catch(() => {});
+}
+
+function resetStage(){
+  resizeCanvas();
+  const st = STAGES[curStageIdx];
+  const mod = getHeroMod();
+  document.getElementById('stage-overlay').classList.remove('show');
+  document.getElementById('hud-stage').textContent = gameMode === 'boss_rush' ? 'BOSS RUSH R1/3: Don Foxone' : st.name;
+  stageDone = false; runCarrots = 0; combo = 1; camX = 0; particles = []; popups = [];
+  droppedShades = null; shakeTimer = 0; shakeIntensity = 0;
+  camLeadX = 0; camOffsetY = 0;
+  hitStopTicks = 0; stageTicks = 0;
+  world2Trams = []; world2Conveyors = []; world2Springs = []; world2ArcGates = []; world2HoloBridges = []; world2SteamVents = [];
+  voltVixen = null; bossProjectiles = [];
+  const floorY = canvas.height - 78;
+  player = {
+    x: 90, y: floorY - 56, prevY: floorY - 56, vx: 0, vy: 0, w: 40, h: 56,
+    onGround: false, grounded: false, wasGround: false, groundEntityId: null,
+    coyote: 0, jumps: 0, heli: false, airDashUsed: false, doubleJumpUsed: false,
+    burrow: false, quakeSlam: false, dashTimer: 0, invuln: 0, hp: 2, pancake: 0,
+    facing: 1, earSpin: 0, scarfPhase: 0, sx: 1, sy: 1,
+    golden: (curStageIdx === 4 || selectedHero === 'golden_bobs')
+  };
+  drone = { x: 55, y: floorY - 115, zapCd: 20, beamTimer: 0, beamX: 0, beamY: 0, beamColor: '#38BDF8', shieldCd: 0, shieldReady: true };
+  holoGhost = { x: 90, y: floorY - 56, beatAwarded: false };
+  platforms = []; carrots = []; enemies = []; boss = null;
+  const isBossArena = gameMode === 'boss_rush' || st.boss;
+  goalX = isBossArena ? 1400 : 2850;
+
+  // Ground segments + gaps + rooftop ledges
+  for(let gx = 0; gx < goalX + 500; gx += 340){
+    const gap = (!isBossArena && gx > 400 && gx < goalX - 300 && (gx/340)%3 === 2) ? 95 : 0;
+    platforms.push({ x: gx, y: floorY, w: 340 - gap, h: 120, kind: 'ground' });
+  }
+
+  if(gameMode === 'boss_rush'){
+    platforms.push({ x: 300, y: floorY - 115, w: 160, h: 18, kind: 'bounce' });
+    platforms.push({ x: 760, y: floorY - 115, w: 160, h: 18, kind: 'bounce' });
+    for(let i=0;i<8;i++) carrots.push({ x: 260 + i*105, y: floorY - 165, taken: false, golden: i%4===0 });
+    bossRushRound = 1; bossRushTransitionTicks = 0; bossRushSplits = [];
+    spawnBossRushRound(1, floorY);
+  } else if(!st.boss){
+    // World 1 (Stages 1-5) & World 2 (Stages 7-11) specialized layouts
+    for(let i=0;i<14;i++){
+      const px = 260 + i * 185;
+      const py = floorY - 85 - ((i * 53) % 130);
+      if(st.id === 7){
+        // Stage 7: Sunset Billboard Run — Conveyor Catwalks & Spring Launch Pads
+        if(i % 2 === 0) world2Conveyors.push(new ConveyorBelt({ id: `s7-belt-${i}`, x: px, y: py, w: 156, beltSpeed: i % 4 === 0 ? 1.6 : -1.6 }));
+        else platforms.push({ x: px, y: py, w: 125, h: 18, kind: 'ledge' });
+        if(i % 3 === 1) world2Springs.push(new SpringPad({ id: `s7-sp-${i}`, x: px + 24, y: floorY - 16 }));
+      } else if(st.id === 8){
+        // Stage 8: High-Voltage Relay — Timed Arc Gates
+        platforms.push({ x: px, y: py, w: 125, h: 18, kind: i % 3 === 0 ? 'bounce' : 'ledge' });
+        if(i % 2 === 0) world2ArcGates.push(new ArcGate({ id: `s8-arc-${i}`, x: px + 60, y: floorY - 112, phaseOffset: i * 35 }));
+      } else if(st.id === 9){
+        // Stage 9: Sky Tram Viaduct — Moving Sky Tram Cars
+        if(i % 2 === 0) world2Trams.push(new MovingTram({ id: `s9-tram-${i}`, originX: px, originY: py, amplitudeX: 95, omega: 0.028, phase: i * 0.9 }));
+        else platforms.push({ x: px, y: py, w: 120, h: 18, kind: 'ledge' });
+      } else if(st.id === 10){
+        // Stage 10: Hologram Alley — Phase-Shift Holo-Bridges + Spring Pads
+        world2HoloBridges.push(new HoloBridge({ id: `s10-holo-${i}`, x: px, y: py, phaseOffset: i * 45 }));
+        if(i % 4 === 0) world2Springs.push(new SpringPad({ id: `s10-sp-${i}`, x: px + 10, y: floorY - 16 }));
+      } else if(st.id === 11){
+        // Stage 11: Juicer Foundry Spire — Updraft Steam Columns + Conveyors
+        if(i % 2 === 0) world2SteamVents.push(new SteamVent({ id: `s11-vent-${i}`, x: px + 20, y: floorY - 12, plumeH: 225, phaseOffset: i * 40 }));
+        if(i % 3 === 0) world2Conveyors.push(new ConveyorBelt({ id: `s11-belt-${i}`, x: px, y: py - 35, w: 145, beltSpeed: 1.5 }));
+        else platforms.push({ x: px, y: py - 25, w: 120, h: 18, kind: 'ledge' });
+      } else {
+        platforms.push({ x: px, y: py, w: 125, h: 18, kind: i%3===0?'bounce':'ledge' });
+      }
+      carrots.push({ x: px + 40, y: py - 34, taken: false, golden: (i%5===4) });
+      carrots.push({ x: px + 80, y: py - 34, taken: false, golden: false });
+      if(i%2===1){
+        enemies.push({ x: px + 30, y: floorY - 40, minX: px - 60, maxX: px + 140, vx: 2.1 + (curStageIdx % 6)*0.25, alive: true, kind: i%4===1?'roller':'scout' });
+      }
+    }
+  } else if(st.bossType === 'volt_vixen'){
+    // Stage 12: Penthouse Helipad — Volt Vixen & Sky-Juicer Zephyr (3-Phase Boss + Spring Pads!)
+    platforms.push({ x: 340, y: floorY - 115, w: 150, h: 18, kind: 'ledge' });
+    platforms.push({ x: 740, y: floorY - 115, w: 150, h: 18, kind: 'ledge' });
+    world2Springs.push(new SpringPad({ id: 's12-sp-1', x: 240, y: floorY - 16 }));
+    world2Springs.push(new SpringPad({ id: 's12-sp-2', x: 960, y: floorY - 16 }));
+    voltVixen = new VoltVixenZephyrBoss({
+      x: 660, y: floorY - 210, maxHp: 16,
+      onHitStop: (t) => { hitStopTicks = Math.max(hitStopTicks, t); },
+      onSpawnHazard: (h) => { bossProjectiles.push(h); },
+      onDefeat: () => {
+        SAVE.carrots += 90; SAVE.golden_shards = Math.min(10, (SAVE.golden_shards||0) + 2);
+        finishStage("VOLT VIXEN & SKY-JUICER ZEPHYR DEFEATED! +90 Carrots & +2 Golden Shards!", true);
+      }
+    });
+    for(let i=0;i<10;i++) carrots.push({ x: 240 + i*95, y: floorY - 170, taken: false, golden: i%3===0 });
+  } else {
+    // Stage 6 Boss arena: Don Foxone's Steamroller Juicer (3-Phase Escalation + Telegraphs + 2-Tick Hit-Stop!)
+    platforms.push({ x: 320, y: floorY - 115, w: 160, h: 18, kind: 'bounce' });
+    platforms.push({ x: 760, y: floorY - 115, w: 160, h: 18, kind: 'bounce' });
+    boss = {
+      x: 880, y: floorY - 90, w: 116, h: 90, vx: -3.2, hp: 6, maxHp: 6,
+      kind: 'don_foxone', phase: 1, stun: 0, maxStun: 38, flash: 0,
+      telegraphTicks: 0, telegraphKind: '', chargeCd: 150, chargeTicks: 0
+    };
+    for(let i=0;i<10;i++) carrots.push({ x: 240 + i*95, y: floorY - 155, taken: false, golden: i%3===0 });
+  }
+  totalStageCarrots = carrots.reduce((acc, c) => acc + (c.golden ? 5 : 1), 0);
+  updateDroneHud();
+  if(gameMode !== 'boss_rush'){
+    setQuip(st.bossType === 'volt_vixen' ? "Volt Vixen! Use Spring Pads to leap EMP Sweeps & Quake Slam Zephyr!" : (st.boss ? "Don Foxone! Watch for phase telegraphs & stomp the roof!" : mod.quip));
+  }
+}
+
+function setQuip(t){ document.getElementById('hud-quip').textContent = '"' + t + '"'; }
+function spawnBurst(x, y, color, count=10){
+  for(let i=0;i<count;i++){
+    particles.push({ x, y, vx:(Math.random()-0.5)*7, vy:(Math.random()-0.8)*7, life: 28+Math.random()*18, color });
+  }
+}
+
+function executeJump(){
+  if(!player || stageDone) return false;
+  const mod = getHeroMod();
+  if(player.onGround || player.coyote > 0 || player.jumps < 2){
+    const isGroundJump = (player.onGround || player.coyote > 0) && player.jumps === 0;
+    player.vy = isGroundJump ? mod.jumpVel : mod.airJumpVel;
+    player.onGround = false;
+    player.coyote = 0;
+    player.jumps = isGroundJump ? 1 : Math.max(2, player.jumps + 1);
+    player.sx = 0.78; player.sy = 1.24; // Squash & stretch jump pop
+    jumpBufferFrames = 0;
+    SFX.jump(player.jumps > 1);
+    spawnBurst(player.x + player.w/2, player.y + player.h, mod.trailColor, 6);
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('keydown', e => {
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+    const playActive = document.getElementById('view-play')?.classList.contains('active');
+    if(playActive) e.preventDefault();
+  }
+  for(const [act, codes] of Object.entries(ACTION_BINDINGS)){
+    if(codes.includes(e.code)) heldActions[act].add(e.code);
+  }
+  if(e.repeat) return;
+  if(e.code === 'KeyR') resetStage();
+  if(e.code === 'KeyM') toggleMute();
+  if(e.code === 'KeyQ') cycleDroneMode();
+  if(ACTION_BINDINGS.jump.includes(e.code) && !stageDone){
+    if(!executeJump()){
+      jumpBufferFrames = 8;
+    }
+  }
+  if(ACTION_BINDINGS.dash.includes(e.code) && player && player.dashTimer <= 0){
+    const mod = getHeroMod();
+    player.dashTimer = mod.dashTicks;
+    player.vx = player.facing * mod.dashSpd;
+    player.sx = 1.28; player.sy = 0.82;
+    if(selectedHero === 'roxy_sparks') SFX.sparkDash();
+    else sfx(280, 0.14, 'sawtooth', 2.0);
+    setQuip(`${mod.name}: ${mod.dashLabel}`);
+    addPopup(player.x + 20, player.y - 12, mod.dashLabel, mod.trailColor);
+    spawnBurst(player.x + player.w/2, player.y + 24, mod.trailColor, 14);
+  }
+});
+window.addEventListener('keyup', e => {
+  for(const [act, codes] of Object.entries(ACTION_BINDINGS)){
+    if(codes.includes(e.code)) heldActions[act].delete(e.code);
+  }
+});
+window.addEventListener('blur', () => {
+  for(const set of Object.values(heldActions)) set.clear();
+  jumpBufferFrames = 0;
+});
+
+function hurtPlayer(){
+  if(player.invuln > 0) return;
+  const mod = getHeroMod();
+  // P2 Sidekick Drone GUARD mode rechargeable barrier absorbs 1 hit to protect FULL SWAG (2/2)!
+  if(droneEnabled && droneMode === 'guard' && drone.shieldReady){
+    drone.shieldReady = false;
+    drone.shieldCd = 300; // 5.0s recharge at 60Hz
+    player.invuln = Math.round(mod.invulnTicks * 0.85);
+    player.sx = 1.2; player.sy = 0.85;
+    triggerShake(8, 5);
+    sfx(540, 0.16, 'sine', 1.6);
+    spawnBurst(player.x + player.w/2, player.y + 24, '#FACC15', 16);
+    addPopup(player.x + 20, player.y - 22, 'GUARD SHIELD BLOCKED!', '#FACC15');
+    setQuip("P2 Guard Drone saved my shades — FULL SWAG intact!");
+    updateDroneHud();
+    return;
+  }
+  player.hp--; player.invuln = mod.invulnTicks; player.pancake = 28; combo = 1;
+  player.sx = 1.38; player.sy = 0.62;
+  triggerShake(12, 8);
+  sfx(150, 0.2, 'sawtooth', 0.5);
+  if(player.hp === 1){
+    // Canonical MacBook PR #1 Dropped Shades recovery mechanic!
+    droppedShades = { x: player.x + 12, y: player.y, vx: -player.facing * 4.5, vy: -8.5, ttl: 360 };
+    addPopup(player.x + 20, player.y - 18, 'SHADES DROPPED! CATCH THEM!', '#FACC15');
+    setQuip("Hey! My shades flew off — grab 'em back!");
+  } else if(player.hp <= 0){
+    resetStage();
+  }
+}
+
+function updateGame(){
+  if(!player || stageDone) return;
+  // Deterministic 2-tick hit-stop freeze on heavy boss impacts & phase transitions!
+  if(hitStopTicks > 0){
+    hitStopTicks--;
+    return;
+  }
+  stageTicks++;
+  const st = STAGES[curStageIdx];
+  const mod = getHeroMod();
+  const floorY = canvas.height - 78;
+
+  // Recover squash & stretch smoothly back to 1.0
+  player.sx += (1 - player.sx) * 0.2;
+  player.sy += (1 - player.sy) * 0.2;
+  player.scarfPhase += 0.16 + Math.abs(player.vx) * 0.03;
+  if(shakeTimer > 0) shakeTimer--;
+
+  const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+  let left = heldActions.left.size > 0 || (gp && gp.axes[0] < -0.35);
+  let right = heldActions.right.size > 0 || (gp && gp.axes[0] > 0.35);
+  let holdJump = heldActions.jump.size > 0 || (gp && gp.buttons[0] && gp.buttons[0].pressed);
+  let down = heldActions.down.size > 0 || (gp && gp.axes[1] > 0.5);
+
+  if(jumpBufferFrames > 0){
+    jumpBufferFrames--;
+    if(player.onGround || player.coyote > 0) executeJump();
+  }
+
+  // Mid-air Quake Slam ground pound (Brick the Badger has massive 198px radius & +18t boss stun!)
+  if(!player.onGround && down && player.vy > -2 && !player.quakeSlam){
+    player.quakeSlam = true;
+    player.vy = selectedHero === 'brick_badger' ? 18.2 : 16.5;
+    sfx(180, 0.14, 'square', 0.55);
+  }
+
+  player.burrow = down && player.onGround;
+  if(player.dashTimer > 0){
+    player.dashTimer--;
+    if(player.dashTimer % 3 === 0){
+      particles.push({ x: player.x + 18, y: player.y + 28, vx: -player.facing * 1.6, vy: (Math.random()-0.5)*1.2, life: 16, color: mod.trailColor });
+    }
+  } else {
+    const accel = player.burrow ? mod.burrowAccel : mod.accel;
+    const maxSpd = player.burrow ? mod.burrowMaxSpd : mod.maxSpd;
+    if(left && !right){ player.vx = Math.max(-maxSpd, player.vx - accel); player.facing = -1; }
+    else if(right && !left){ player.vx = Math.min(maxSpd, player.vx + accel); player.facing = 1; }
+    else player.vx *= 0.82;
+  }
+
+  if(player.onGround){
+    player.coyote = mod.coyoteTicks;
+    player.jumps = 0;
+  } else if(player.coyote > 0){
+    player.coyote--;
+  }
+
+  player.heli = !player.onGround && !player.quakeSlam && player.vy > 0 && holdJump;
+  if(player.heli){
+    player.vy = Math.min(player.vy + 0.14, st.wind ? -1.4 : mod.heliFallCap);
+    player.earSpin += 0.65;
+  } else if(player.coyote === 0 || player.vy < 0 || player.quakeSlam){
+    player.vy = Math.min(18, player.vy + st.grav);
+  }
+
+  if(player.invuln > 0) player.invuln--;
+  if(player.pancake > 0) player.pancake--;
+
+  player.wasGround = player.onGround;
+  player.prevY = player.y;
+
+  // Step World 2 kinematic platforms & apply deterministic carry velocity before terrain resolution
+  for(const tram of world2Trams) tram.step60Hz(stageTicks);
+  for(const belt of world2Conveyors) belt.step60Hz(stageTicks);
+  for(const pad of world2Springs) pad.step60Hz();
+  for(const gate of world2ArcGates) gate.step60Hz(stageTicks);
+  for(const hb of world2HoloBridges){
+    hb.step60Hz(stageTicks);
+    if(!hb.isSolid() && player.groundEntityId === hb.id){
+      player.onGround = false; player.grounded = false; player.groundEntityId = null;
+    }
+  }
+  for(const vent of world2SteamVents) vent.step60Hz(stageTicks);
+
+  if(player.onGround && player.groundEntityId){
+    const activeTram = world2Trams.find(t => t.id === player.groundEntityId);
+    if(activeTram){ player.x += activeTram.dx; player.y += activeTram.dy; }
+    const activeBelt = world2Conveyors.find(b => b.id === player.groundEntityId);
+    if(activeBelt){ player.x += activeBelt.beltSpeed; }
+  }
+
+  player.x = Math.max(10, player.x + player.vx);
+  player.y += player.vy;
+  player.onGround = false;
+  player.grounded = false;
+  player.groundEntityId = null;
+
+  for(const pl of platforms){
+    if(player.x + player.w > pl.x && player.x < pl.x + pl.w){
+      if(player.vy >= 0 && player.y + player.h >= pl.y && player.y + player.h <= pl.y + 28){
+        player.y = pl.y - player.h;
+        if(player.quakeSlam){
+          player.quakeSlam = false;
+          SFX.quakeSlam();
+          triggerShake(selectedHero === 'brick_badger' ? 14 : 10, selectedHero === 'brick_badger' ? 9 : 7);
+          player.sx = 1.38; player.sy = 0.64;
+          spawnBurst(player.x + player.w/2, pl.y, mod.trailColor, selectedHero === 'brick_badger' ? 22 : 16);
+          addPopup(player.x + 20, pl.y - 26, selectedHero === 'brick_badger' ? 'MEGA QUAKE SLAM!' : 'QUAKE SLAM!', mod.trailColor);
+          // Shockwave defeats nearby enemies within hero-calibrated radius!
+          for(const e of enemies){
+            if(e.alive && Math.hypot((e.x+20)-(player.x+20), (e.y+20)-pl.y) < mod.quakeRadius){
+              e.alive = false;
+              const gain = 4 + mod.carrotBonus;
+              runCarrots += gain; SAVE.carrots += gain; combo += 2;
+              spawnBurst(e.x+20, e.y+20, '#FF9A2E', 14);
+              addPopup(e.x+20, e.y, `BOOM! +${gain}`, '#2EE58D');
+            }
+          }
+          // Brick Quake Slam breaks Robo-Bouncer MK-II shield!
+          if(boss && boss.kind === 'robo_bouncer' && boss.shielded && Math.hypot((boss.x+boss.w/2)-(player.x+20), (boss.y+boss.h)-pl.y) < mod.quakeRadius + 60){
+            boss.shielded = false; boss.stun = 60; boss.maxStun = 60;
+            addPopup(boss.x + boss.w/2, boss.y - 22, 'SHIELD SHATTERED!', '#38BDF8');
+          }
+        }
+        if(pl.kind === 'bounce'){
+          player.vy = -15.8;
+          player.sx = 0.74; player.sy = 1.3;
+          sfx(480, 0.14, 'sine', 1.8);
+          spawnBurst(player.x + player.w/2, pl.y, '#2EE58D', 8);
+        } else {
+          if(!player.wasGround){ player.sx = 1.2; player.sy = 0.84; }
+          player.vy = 0;
+          player.onGround = true;
+          player.grounded = true;
+        }
+      }
+    }
+  }
+
+  // World 2 one-way landings (MovingTram, ConveyorBelt, HoloBridge), SteamVent updrafts, SpringPads & ArcGates
+  let inSteam = false;
+  for(const vent of world2SteamVents){
+    if(vent.applyUpdraft(player)) inSteam = true;
+  }
+  if(!inSteam && player.vy >= 0){
+    const prevBottom = player.prevY + player.h;
+    const currBottom = player.y + player.h;
+    for(const surf of [...world2Trams, ...world2Conveyors]){
+      if(player.x + player.w > surf.x && player.x < surf.x + surf.w && prevBottom <= surf.y + 10 && currBottom >= surf.y){
+        player.y = surf.y - player.h; player.vy = 0; player.onGround = true; player.grounded = true; player.groundEntityId = surf.id;
+        break;
+      }
+    }
+    if(!player.onGround){
+      for(const hb of world2HoloBridges){
+        if(hb.tryLand(player)) break;
+      }
+    }
+  }
+  for(const pad of world2Springs) pad.tryBounce(player, SFX);
+  for(const gate of world2ArcGates){
+    if(gate.checkHazard(player, () => hurtPlayer())) break;
+  }
+
+  // Pit recovery
+  if(player.y > canvas.height + 90){
+    player.x = Math.max(80, player.x - 200);
+    player.y = floorY - 140;
+    player.vy = -6;
+    player.quakeSlam = false;
+    player.hp = Math.max(1, player.hp - 1);
+    setQuip("Whoa! Good thing I packed extra bounce!");
+  }
+
+  // Catchable Dropped Shades physics & recovery!
+  if(droppedShades){
+    droppedShades.ttl--;
+    droppedShades.x += droppedShades.vx;
+    droppedShades.y += droppedShades.vy;
+    droppedShades.vy += 0.45;
+    if(droppedShades.y > floorY - 16){
+      droppedShades.y = floorY - 16;
+      droppedShades.vy = -Math.abs(droppedShades.vy) * 0.55;
+      droppedShades.vx *= 0.85;
+    }
+    if(droppedShades.ttl <= 0){
+      droppedShades = null;
+    } else if(droppedShades.ttl < 340 && Math.hypot((player.x+20)-droppedShades.x, (player.y+26)-droppedShades.y) < 38){
+      player.hp = 2;
+      droppedShades = null;
+      sfx(760, 0.16, 'sine', 1.5);
+      addPopup(player.x + 20, player.y - 16, 'SHADES RECOVERED!', '#2EE58D');
+      setQuip("Got my shades back — FULL SWAG!");
+    }
+  }
+
+  // Holo-Ghost Speedrun Rival (non-boss stages)
+  if(!st.boss){
+    holoGhost.x = Math.min(goalX + 40, holoGhost.x + 3.45 + curStageIdx * 0.18);
+    holoGhost.y = floorY - 64 + Math.sin(holoGhost.x * 0.03) * 28;
+  }
+
+  // P2 Co-Op Sidekick Drone — Selectable Modes: Attack, Scout, Guard!
+  if(droneEnabled){
+    const orbitAngle = stageTicks * 0.08;
+    const targetX = droneMode === 'guard'
+      ? player.x + 20 + Math.cos(orbitAngle) * 34
+      : (droneMode === 'scout' ? player.x + player.facing * 42 : player.x - player.facing * 44);
+    const targetY = droneMode === 'guard'
+      ? player.y + 18 + Math.sin(orbitAngle) * 22
+      : player.y - 36 + Math.sin(stageTicks * 0.11) * 8;
+    drone.x += (targetX - drone.x) * 0.14;
+    drone.y += (targetY - drone.y) * 0.14;
+    if(drone.beamTimer > 0) drone.beamTimer--;
+    if(drone.zapCd > 0) drone.zapCd--;
+    if(drone.shieldCd > 0){
+      drone.shieldCd--;
+      if(drone.shieldCd === 0){
+        drone.shieldReady = true;
+        if(droneMode === 'guard') addPopup(player.x + 20, player.y - 24, 'GUARD SHIELD READY!', '#FACC15');
+      }
+    }
+
+    if(droneMode === 'attack' && drone.zapCd <= 0){
+      const targetEnemy = enemies.find(e => e.alive && Math.hypot((e.x+20)-drone.x, (e.y+20)-drone.y) < 185);
+      if(targetEnemy){
+        targetEnemy.alive = false;
+        drone.zapCd = 140;
+        drone.beamTimer = 14;
+        drone.beamX = targetEnemy.x + 20;
+        drone.beamY = targetEnemy.y + 18;
+        drone.beamColor = '#38BDF8';
+        const gain = 2 + mod.carrotBonus;
+        runCarrots += gain; SAVE.carrots += gain; combo++;
+        sfx(720, 0.1, 'sawtooth', 1.7);
+        spawnBurst(drone.beamX, drone.beamY, '#38BDF8', 12);
+        addPopup(drone.beamX, drone.beamY - 14, `DRONE ZAP! +${gain}`, '#38BDF8');
+      }
+    } else if(droneMode === 'scout' && drone.zapCd <= 0){
+      const targetCarrot = carrots.find(c => !c.taken && Math.hypot(c.x - drone.x, c.y - drone.y) < 215);
+      if(targetCarrot){
+        targetCarrot.taken = true;
+        drone.zapCd = 28;
+        drone.beamTimer = 10;
+        drone.beamX = targetCarrot.x;
+        drone.beamY = targetCarrot.y;
+        drone.beamColor = '#2EE58D';
+        const gain = (targetCarrot.golden ? 5 : 1) + mod.carrotBonus;
+        runCarrots += gain; SAVE.carrots += gain; combo++;
+        if(targetCarrot.golden){
+          SAVE.golden_shards = Math.min(10, (SAVE.golden_shards||0) + 1);
+          addPopup(targetCarrot.x, targetCarrot.y - 12, 'SCOUT GOLDEN SHARD!', '#FACC15');
+        } else {
+          addPopup(targetCarrot.x, targetCarrot.y - 10, `SCOUT +${gain}`, '#2EE58D');
+        }
+        sfx(targetCarrot.golden ? 900 : 740, 0.08, 'sine', 1.35);
+        spawnBurst(targetCarrot.x, targetCarrot.y, '#2EE58D', 8);
+      }
+    }
+    if(stageTicks % 15 === 0) updateDroneHud();
+  }
+
+  // Carrots
+  for(const c of carrots){
+    if(!c.taken && Math.hypot((player.x+20)-c.x, (player.y+28)-c.y) < 36){
+      c.taken = true;
+      const gain = (c.golden ? 5 : 1) + mod.carrotBonus;
+      runCarrots += gain;
+      SAVE.carrots += gain;
+      if(c.golden){
+        SAVE.golden_shards = Math.min(10, (SAVE.golden_shards||0) + 1);
+        setQuip("GOLDEN CARROT SHARD!");
+        addPopup(c.x, c.y - 10, 'GOLDEN SHARD!', '#FACC15');
+      }
+      combo++;
+      SFX.carrotPickup(c.golden || selectedHero === 'golden_bobs');
+      spawnBurst(c.x, c.y, c.golden ? '#FACC15' : '#FF9A2E', 8);
+    }
+  }
+
+  // Enemies
+  for(const e of enemies){
+    if(!e.alive) continue;
+    e.x += e.vx;
+    if(e.x < e.minX || e.x > e.maxX) e.vx *= -1;
+    if(Math.abs((player.x+20)-(e.x+20)) < 32 && Math.abs((player.y+28)-(e.y+20)) < 38){
+      if(player.vy > 1 || player.dashTimer > 0 || player.burrow || player.golden || player.quakeSlam){
+        e.alive = false;
+        player.vy = -10.8;
+        const gain = 3 + mod.carrotBonus;
+        runCarrots += gain; SAVE.carrots += gain; combo += 2;
+        triggerShake(6, 4);
+        sfx(240, 0.14, 'square', 2.2);
+        spawnBurst(e.x+20, e.y+20, '#FF9A2E', 14);
+        addPopup(e.x+20, e.y - 8, `POW! +${gain}`, '#FF9A2E');
+        setQuip("Flattened into an accordion!");
+      } else {
+        hurtPlayer();
+        if(!player) return;
+      }
+    }
+  }
+
+  // Boss: Don Foxone's Steamroller (3-Phase Telegraphs + 2-Tick Deterministic Hit-Stop!)
+  if(boss && boss.hp > 0){
+    const targetPhase = boss.hp <= 2 ? 3 : (boss.hp <= 4 ? 2 : 1);
+    if(targetPhase > boss.phase){
+      boss.phase = targetPhase;
+      hitStopTicks = 2; // Deterministic 2-tick hit-stop on phase transition!
+      boss.telegraphTicks = 36;
+      boss.telegraphKind = 'phase';
+      boss.stun = 0;
+      const spd = boss.phase === 3 ? 5.8 : 4.5;
+      boss.vx = Math.sign((player.x - boss.x) || -1) * spd;
+      triggerShake(18, 10);
+      SFX.bossWindup(boss.phase);
+      addPopup(boss.x + boss.w/2, boss.y - 44, boss.phase === 3 ? '! PHASE 3 OVERDRIVE !' : '! PHASE 2 TURBO CHARGE !', '#EF4444');
+      setQuip(boss.phase === 3 ? "TELEGRAPH! Phase 3 Juicer Overdrive incoming!" : "TELEGRAPH! Phase 2 Turbo Steamroller revving up!");
+    }
+    if(boss.telegraphTicks > 0){
+      boss.telegraphTicks--;
+      if(boss.telegraphTicks === 0 && boss.telegraphKind === 'charge'){
+        boss.chargeTicks = 42;
+        const burstSpd = boss.phase === 3 ? 8.2 : 6.8;
+        boss.vx = Math.sign((player.x - boss.x) || -1) * burstSpd;
+        sfx(190, 0.2, 'sawtooth', 1.4);
+      }
+    } else if(boss.stun > 0){
+      boss.stun--;
+    } else {
+      if(boss.phase >= 2){
+        if(boss.chargeTicks > 0){
+          boss.chargeTicks--;
+          if(boss.chargeTicks === 0){
+            const baseSpd = boss.phase === 3 ? 5.8 : 4.5;
+            boss.vx = Math.sign(boss.vx || -1) * baseSpd;
+            boss.chargeCd = boss.phase === 3 ? 115 : 155;
+          }
+        } else if(boss.chargeCd > 0){
+          boss.chargeCd--;
+          if(boss.chargeCd === 0){
+            boss.telegraphTicks = 24;
+            boss.telegraphKind = 'charge';
+            boss.vx = Math.sign((player.x - boss.x) || -1) * Math.abs(boss.vx);
+            addPopup(boss.x + boss.w/2, boss.y - 36, '! CHARGE TELEGRAPH !', '#FACC15');
+            SFX.bossWindup(boss.phase);
+          }
+        }
+      }
+      boss.x += boss.vx;
+      if(boss.x < 110 || boss.x > 1040) boss.vx *= -1;
+    }
+    if(boss.flash > 0) boss.flash--;
+    if(player.x + player.w > boss.x && player.x < boss.x + boss.w && player.y + player.h > boss.y && player.y < boss.y + boss.h){
+      if(player.vy > 1 || player.dashTimer > 0 || player.quakeSlam){
+        const wasQuake = player.quakeSlam;
+        const stunDur = 38 + (wasQuake ? mod.bossStunBonus : 0);
+        boss.hp--; boss.flash = 18; boss.stun = stunDur; boss.maxStun = stunDur;
+        boss.telegraphTicks = 0; boss.chargeTicks = 0;
+        hitStopTicks = 2; // Deterministic 2-tick hit-stop on direct boss impact!
+        player.vy = -14.5; player.quakeSlam = false;
+        triggerShake(14, 9);
+        sfx(210, 0.18, 'square', 0.6);
+        spawnBurst(boss.x + boss.w/2, boss.y + 20, '#FACC15', 22);
+        addPopup(boss.x + boss.w/2, boss.y - 16, wasQuake && mod.bossStunBonus > 0 ? `MEGA BONK! (${boss.hp}/${boss.maxHp})` : `BONK! (${boss.hp}/${boss.maxHp})`, '#FACC15');
+        setQuip(boss.hp > 0 ? `BONK! Don Foxone stunned (${boss.hp}/${boss.maxHp} HP)!` : "Don Foxone's Steamroller is TOAST!");
+        if(boss.hp <= 0){
+          if(gameMode === 'boss_rush'){
+            advanceBossRushRound();
+          } else {
+            SAVE.carrots += 60; SAVE.golden_shards = Math.min(10, (SAVE.golden_shards||0) + 2);
+            finishStage("DON FOXONE DEFEATED! +60 Carrots & +2 Golden Shards!", true);
+          }
+        }
+      } else {
+        hurtPlayer();
+        if(!player) return;
+      }
+    }
+    // P2 Attack Drone chips Robo-Bouncer MK-II shield from behind!
+    if(droneEnabled && droneMode === 'attack' && drone.zapCd <= 0 && boss && boss.hp > 0 && boss.kind === 'robo_bouncer' && Math.hypot((boss.x+boss.w/2)-drone.x, (boss.y+boss.h/2)-drone.y) < 220){
+      boss.shielded = false; boss.hp = Math.max(1, boss.hp - 1); boss.flash = 14;
+      drone.zapCd = 150; drone.beamTimer = 14; drone.beamX = boss.x + boss.w/2; drone.beamY = boss.y + 30; drone.beamColor = '#38BDF8';
+      addPopup(boss.x + boss.w/2, boss.y - 18, 'DRONE BACK-ZAP!', '#38BDF8');
+    }
+  }
+
+  // Boss Rush inter-round 180-tick (3.0s) transition countdown
+  if(gameMode === 'boss_rush' && bossRushTransitionTicks > 0){
+    bossRushTransitionTicks--;
+    if(bossRushTransitionTicks === 0){
+      spawnBossRushRound(bossRushRound, floorY);
+    }
+  }
+
+  // Stage 12 & Boss Rush R3: Volt Vixen & Sky-Juicer Zephyr
+  if(voltVixen && voltVixen.state !== 'defeated'){
+    voltVixen.step60Hz(stageTicks, player, SFX);
+    // Attack drone chips Zephyr while hovering
+    if(droneEnabled && droneMode === 'attack' && drone.zapCd <= 0 && Math.hypot((voltVixen.x+voltVixen.w/2)-drone.x, (voltVixen.y+voltVixen.h/2)-drone.y) < 250){
+      voltVixen.applyDamage(1, false, SFX);
+      drone.zapCd = 165; drone.beamTimer = 14; drone.beamX = voltVixen.x + voltVixen.w/2; drone.beamY = voltVixen.y + 34; drone.beamColor = '#38BDF8';
+      addPopup(voltVixen.x + voltVixen.w/2, voltVixen.y - 14, 'DRONE CHIP -1', '#38BDF8');
+    }
+    const railRect = voltVixen.getRailBeamRect(goalX + 400);
+    if(railRect && aabbOverlap(player, railRect)){
+      hurtPlayer();
+      if(!player) return;
+    }
+    if(aabbOverlap(player, voltVixen)){
+      if(player.vy > 0.5 || player.dashTimer > 0 || player.quakeSlam){
+        const isHeavy = player.quakeSlam || player.dashTimer > 0;
+        if(voltVixen.applyDamage(isHeavy ? 2 : 1, isHeavy, SFX)){
+          player.vy = -13.8; player.quakeSlam = false;
+          triggerShake(12, 8);
+          spawnBurst(voltVixen.x + voltVixen.w/2, voltVixen.y + 24, '#38BDF8', 18);
+          addPopup(voltVixen.x + voltVixen.w/2, voltVixen.y - 18, isHeavy ? `ZEPHYR SLAM! (${voltVixen.hp}/${voltVixen.maxHp})` : `HIT! (${voltVixen.hp}/${voltVixen.maxHp})`, '#FACC15');
+        }
+      } else {
+        hurtPlayer();
+        if(!player) return;
+      }
+    }
+  }
+
+  // Boss projectiles (Volt Vixen volt_orb)
+  for(const pr of bossProjectiles){
+    pr.x += pr.vx; pr.y += pr.vy; pr.ttl--;
+    if(pr.y > floorY - 12){ pr.y = floorY - 12; pr.vy = -Math.abs(pr.vy) * 0.7; }
+    if(aabbOverlap(player, { x: pr.x - 8, y: pr.y - 8, w: 16, h: 16 })){
+      pr.ttl = 0; hurtPlayer(); if(!player) return;
+    }
+  }
+  bossProjectiles = bossProjectiles.filter(pr => pr.ttl > 0);
+
+  // Stage Clear Goal + Holo-Ghost Speedrun Check + Deterministic Rank!
+  if(gameMode === 'adventure' && !st.boss && player.x >= goalX){
+    const beatGhost = holoGhost.x < goalX;
+    const ghostBonus = beatGhost ? 50 : 0;
+    if(beatGhost) SAVE.ghost_beats = (SAVE.ghost_beats || 0) + 1;
+    SAVE.carrots += 25 + ghostBonus;
+    SAVE.golden_shards = Math.min(10, (SAVE.golden_shards||0) + 1);
+    finishStage(`Collected ${runCarrots} Carrots + 25 Clear Bonus${beatGhost ? ' + 50 HOLO-GHOST SPEEDRUN BONUS!' : ''} & 1 Golden Shard!`, beatGhost);
+  }
+
+  // Deterministic 60 Hz camera velocity look-ahead (±48px) & directional micro-shake
+  const targetLead = Math.max(-48, Math.min(48, player.vx * 7.5));
+  camLeadX += (targetLead - camLeadX) * 0.12;
+  const maxCamX = Math.max(0, goalX + 420 - canvas.width);
+  camX = Math.max(0, Math.min(maxCamX, player.x + camLeadX - canvas.width * 0.4));
+  camOffsetY = shakeTimer > 0 ? (shakeTimer % 2 === 0 ? 1 : -1) * shakeIntensity * 0.55 : 0;
+  particles.forEach(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life--; });
+  particles = particles.filter(pt => pt.life > 0);
+  popups.forEach(pp => { pp.y -= 1.1; pp.life--; });
+  popups = popups.filter(pp => pp.life > 0);
+
+  document.getElementById('hud-run-carrots').textContent = runCarrots;
+  document.getElementById('hud-combo').textContent = 'x' + combo;
+  document.getElementById('hud-time').textContent = (stageTicks / 60).toFixed(1) + 's';
+  document.getElementById('hud-health').textContent = player.golden ? '24K GOLDEN SWAG' : (player.hp >= 2 ? 'FULL SWAG (2/2)' : 'SCUFFED — CATCH SHADES! (1/2)');
+  document.getElementById('powerup-label').textContent = player.quakeSlam ? 'QUAKE SLAM!' : (player.heli ? 'Helicopter Ears!' : (player.burrow ? 'Burrow Blitz!' : (player.coyote > 0 && !player.onGround ? "Don't Look Down!" : mod.name)));
+}
+
+function finishStage(msg, beatGhost=false){
+  stageDone = true;
+  const st = STAGES[curStageIdx];
+  const clearSec = stageTicks / 60;
+  const fullSwag = player.hp >= 2 || player.golden;
+  const res = computeStageRank(st, beatGhost, fullSwag, runCarrots, totalStageCarrots, clearSec);
+  const stageKey = String(st.id);
+  if(!SAVE.stage_ranks) SAVE.stage_ranks = {};
+  if(!SAVE.best_times_sec) SAVE.best_times_sec = {};
+  const prevRank = SAVE.stage_ranks[stageKey];
+  if(!prevRank || (RANK_ORDER[res.rank] || 0) >= (RANK_ORDER[prevRank] || 0)){
+    SAVE.stage_ranks[stageKey] = res.rank;
+  }
+  const prevBest = SAVE.best_times_sec[stageKey];
+  if(prevBest === undefined || res.clearSec < prevBest){
+    SAVE.best_times_sec[stageKey] = res.clearSec;
+  }
+
+  SFX.stageRankFanfare(res.rank);
+  const rkEl = document.getElementById('ov-rank');
+  if(rkEl){
+    rkEl.textContent = `RANK ${res.rank}`;
+    rkEl.style.color = res.rank === 'S' ? '#FACC15' : (res.rank === 'A' ? '#2EE58D' : (res.rank === 'B' ? '#38BDF8' : '#CBD5E1'));
+  }
+  document.getElementById('ov-title').textContent = "STAGE CLEAR!";
+  document.getElementById('ov-sub').textContent = msg;
+  const bdEl = document.getElementById('ov-breakdown');
+  if(bdEl){
+    bdEl.textContent = `Score ${res.score}/100  •  Clear Time: ${res.clearSec.toFixed(2)}s (${st.boss ? 'Boss Pace' : (beatGhost ? 'Beat Holo-Ghost!' : 'Standard')})  •  Swag: ${fullSwag ? 'FULL SWAG (2/2)' : 'Scuffed'}  •  Carrots: ${runCarrots}/${totalStageCarrots}`;
+  }
+  document.getElementById('stage-overlay').classList.add('show');
+  buildStageChips();
+  persistSave();
+}
+
+function drawCanonicalHero(){
+  const px = player.x, py = player.burrow ? player.y + 24 : player.y;
+  const ph = player.pancake > 0 ? 18 : (player.burrow ? 30 : player.h);
+  const cx = px + player.w / 2, bottomY = py + ph;
+  const hoodieCol = selectedHero === 'brick_badger' ? '#7C3AED' : (selectedHero === 'roxy_sparks' ? '#0EA5E9' : ((CATALOG.find(x=>x.id===(SAVE.equipped||{}).hoodie)||{}).color || '#FF6B2C'));
+  const furCol = player.golden ? '#FDE68A' : (selectedHero === 'brick_badger' ? '#CBD5E1' : '#FFF8EB');
+
+  ctx.save();
+  ctx.translate(cx, bottomY);
+  ctx.scale(player.facing * player.sx, player.sy);
+  ctx.translate(-20, -ph);
+
+  // Flowing Animated Yellow Scarf (Canonical MacBook PR #1!)
+  ctx.fillStyle = player.golden ? '#38BDF8' : '#FACC15';
+  const wave = Math.sin(player.scarfPhase) * 6;
+  ctx.beginPath();
+  ctx.moveTo(8, ph * 0.44);
+  ctx.quadraticCurveTo(-8, ph * 0.48 + wave, -16, ph * 0.56 - wave * 0.5);
+  ctx.lineTo(-12, ph * 0.65 - wave * 0.5);
+  ctx.quadraticCurveTo(-4, ph * 0.58 + wave, 14, ph * 0.52);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tall Athletic Bunny Ears (or Helicopter Spin!)
+  ctx.fillStyle = furCol;
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 2;
+  if(player.heli){
+    const ew = 28 + Math.sin(player.earSpin) * 16;
+    ctx.fillRect(20 - ew, -10, ew * 2, 8);
+    ctx.strokeRect(20 - ew, -10, ew * 2, 8);
+  } else {
+    // Left & Right tall ears with warm inner ear
+    ctx.beginPath(); ctx.ellipse(12, -13, 5.5, 16, -0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(26, -13, 5.5, 16, 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FDBA74';
+    ctx.beginPath(); ctx.ellipse(12, -12, 2.5, 10, -0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(26, -12, 2.5, 10, 0.14, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Head (warm golden-cream fur + expressive blue eyes!)
+  ctx.fillStyle = furCol;
+  ctx.beginPath(); ctx.roundRect(6, -1, 28, ph * 0.46, 10); ctx.fill(); ctx.stroke();
+  // Leather Aviator Cap crown
+  ctx.fillStyle = '#5C3A21';
+  ctx.beginPath(); ctx.roundRect(5, -3, 30, 11, [9, 9, 2, 2]); ctx.fill();
+  // Expressive Blue Eyes
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(21, 9, 6, 7); ctx.fillRect(28, 9, 5, 7);
+  ctx.fillStyle = '#0284C7';
+  ctx.fillRect(23, 11, 3.5, 4.5); ctx.fillRect(29, 11, 3, 4.5);
+
+  // Yellow/Amber Aviator Goggles (on cap/eyes when Full Swag!)
+  if(player.hp >= 2 || player.golden){
+    ctx.fillStyle = '#1E293B'; ctx.fillRect(6, 2, 28, 9);
+    ctx.fillStyle = '#FACC15'; ctx.fillRect(9, 4, 9, 5.5); ctx.fillRect(22, 4, 9, 5.5);
+  }
+
+  // Orange-and-White Outerwear Jacket + Utility Belt
+  ctx.fillStyle = hoodieCol;
+  ctx.beginPath(); ctx.roundRect(5, ph * 0.43, 30, ph * 0.34, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(17, ph * 0.45, 7, ph * 0.3);
+  ctx.fillStyle = '#92400E'; // Utility belt
+  ctx.fillRect(5, ph * 0.72, 30, 5);
+  ctx.fillStyle = '#FACC15'; // Belt buckle
+  ctx.fillRect(17, ph * 0.71, 7, 7);
+
+  // Midnight-Navy Pants & White-and-Yellow Sneakers
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(8, ph * 0.77, 10, ph * 0.14);
+  ctx.fillRect(22, ph * 0.77, 10, ph * 0.14);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(7, ph * 0.89, 12, ph * 0.11);
+  ctx.fillRect(22, ph * 0.89, 13, ph * 0.11);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(7, ph * 0.96, 12, 3);
+  ctx.fillRect(22, ph * 0.96, 13, 3);
+
+  ctx.restore();
+}
+
+function drawGame(){
+  if(!player) return;
+  const st = STAGES[curStageIdx];
+  const W = canvas.width, H = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, st.sky1); grad.addColorStop(1, st.sky2);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  if(shakeTimer > 0){
+    ctx.translate((Math.random()-0.5)*shakeIntensity, camOffsetY);
+  }
+
+  // Parallax Carrot City 2.5D Diorama Skyline
+  ctx.save();
+  for(let i=0;i<16;i++){
+    const bx = ((i * 210) - camX * 0.25) % (W + 420);
+    const bh = 130 + (i*47)%160;
+    ctx.fillStyle = i%3===0 ? 'rgba(255,154,46,0.18)' : 'rgba(13,17,38,0.6)';
+    ctx.fillRect(bx, H - 78 - bh, 78, bh);
+    // Illuminated diorama skyline windows
+    ctx.fillStyle = 'rgba(250,204,21,0.22)';
+    for(let wy = 18; wy < bh - 24; wy += 24){
+      ctx.fillRect(bx + 12, H - 78 - bh + wy, 14, 10);
+      ctx.fillRect(bx + 46, H - 78 - bh + wy, 14, 10);
+    }
+    if(i%3===0){
+      ctx.fillStyle = 'rgba(46,229,141,0.42)';
+      ctx.beginPath(); ctx.ellipse(bx+39, H-78-bh-12, 24, 14, 0, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(-camX, 0);
+
+  // Bevelled 3D-extruded Diorama Platforms + World 2 Deterministic Entities
+  for(const pl of platforms){
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(pl.x + 5, pl.y + 6, pl.w, pl.h);
+    ctx.fillStyle = pl.kind === 'bounce' ? '#2EE58D' : st.ground;
+    ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+    ctx.fillStyle = pl.kind === 'bounce' ? '#FACC15' : 'rgba(255,154,46,0.75)';
+    ctx.fillRect(pl.x, pl.y, pl.w, 6);
+  }
+  for(const tram of world2Trams) tram.render(ctx);
+  for(const belt of world2Conveyors) belt.render(ctx);
+  for(const hb of world2HoloBridges) hb.render(ctx, stageTicks);
+  for(const vent of world2SteamVents) vent.render(ctx, stageTicks);
+  for(const pad of world2Springs) pad.render(ctx);
+  for(const gate of world2ArcGates) gate.render(ctx, stageTicks);
+
+  // Goal Portal
+  if(gameMode === 'adventure' && !st.boss){
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath(); ctx.arc(goalX + 24, H - 135, 36, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#2EE58D';
+    ctx.beginPath(); ctx.arc(goalX + 24, H - 135, 22, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Holo-Ghost Speedrun Rival
+  if(gameMode === 'adventure' && !st.boss){
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath(); ctx.roundRect(holoGhost.x, holoGhost.y, 34, 48, 8); ctx.fill();
+    ctx.fillRect(holoGhost.x + 6, holoGhost.y - 16, 7, 16);
+    ctx.fillRect(holoGhost.x + 20, holoGhost.y - 16, 7, 16);
+    ctx.font = 'bold 10px Segoe UI'; ctx.fillStyle = '#BAE6FD';
+    ctx.fillText('HOLO-GHOST', holoGhost.x - 12, holoGhost.y - 22);
+    ctx.restore();
+  }
+
+  // Carrots
+  const bob = Math.sin(Date.now()*0.006)*5;
+  for(const c of carrots){
+    if(c.taken) continue;
+    ctx.fillStyle = c.golden ? '#FACC15' : '#FF9A2E';
+    ctx.beginPath(); ctx.ellipse(c.x, c.y + bob, 9, 15, 0.25, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#2EE58D';
+    ctx.fillRect(c.x - 4, c.y + bob - 19, 8, 7);
+  }
+
+  // Catchable Dropped Shades
+  if(droppedShades){
+    ctx.save();
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(droppedShades.x - 14, droppedShades.y - 6, 28, 11);
+    ctx.fillStyle = Math.floor(Date.now()/120)%2 ? '#FACC15' : '#FF9A2E';
+    ctx.fillRect(droppedShades.x - 11, droppedShades.y - 4, 9, 7);
+    ctx.fillRect(droppedShades.x + 2, droppedShades.y - 4, 9, 7);
+    ctx.restore();
+  }
+
+  // Enemies (Sneaky Foxes)
+  for(const e of enemies){
+    if(!e.alive) continue;
+    ctx.fillStyle = e.kind === 'roller' ? '#EF4444' : '#EA580C';
+    ctx.beginPath(); ctx.roundRect(e.x, e.y, 40, 38, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(e.x+8, e.y+8, 8, 8); ctx.fillRect(e.x+24, e.y+8, 8, 8);
+    ctx.fillStyle = '#111'; ctx.fillRect(e.x+10, e.y+10, 4, 4); ctx.fillRect(e.x+26, e.y+10, 4, 4);
+  }
+
+  // Boss: Don Foxone's Steamroller + Telegraph Hazard Band + Segmented HP & Stun Bar!
+  if(boss && boss.hp > 0){
+    const jitterX = boss.telegraphTicks > 0 ? Math.sin(boss.telegraphTicks * 1.9) * 4 : 0;
+    // Telegraph ground charge lane & flashing exclamation chevron
+    if(boss.telegraphTicks > 0){
+      const dir = Math.sign(boss.vx || -1);
+      const laneX = dir > 0 ? boss.x + boss.w : boss.x - 280;
+      ctx.save();
+      ctx.globalAlpha = 0.22 + (boss.telegraphTicks % 6 < 3 ? 0.26 : 0.05);
+      ctx.fillStyle = boss.telegraphKind === 'phase' ? '#EF4444' : '#FACC15';
+      ctx.fillRect(laneX, boss.y + boss.h - 14, 280, 14);
+      ctx.globalAlpha = 1;
+      ctx.font = '900 18px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = boss.telegraphKind === 'phase' ? '#FCA5A5' : '#FDE047';
+      ctx.fillText(boss.telegraphKind === 'phase' ? `! PHASE ${boss.phase} OVERDRIVE !` : '! TURBO CHARGE !', boss.x + boss.w/2, boss.y - 54);
+      ctx.restore();
+    }
+    ctx.fillStyle = boss.flash > 0 ? '#FFFFFF' : (boss.telegraphTicks > 0 && boss.telegraphTicks % 6 < 3 ? '#F97316' : (boss.phase === 3 ? '#B91C1C' : '#DC2626'));
+    ctx.beginPath(); ctx.roundRect(boss.x + jitterX, boss.y, boss.w, boss.h, 10); ctx.fill();
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(boss.x + jitterX + 12, boss.y - 16, boss.w - 24, 14);
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(boss.x + jitterX + 26, boss.y + boss.h, 22, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(boss.x + jitterX + boss.w - 26, boss.y + boss.h, 22, 0, Math.PI*2); ctx.fill();
+    // Segmented Boss HP Bar above Steamroller
+    const bw = 132, bx = boss.x + boss.w/2 - bw/2, by = boss.y - 40;
+    ctx.fillStyle = 'rgba(10,14,26,0.85)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 22);
+    const segW = (bw - (boss.maxHp - 1) * 3) / boss.maxHp;
+    for(let s=0; s<boss.maxHp; s++){
+      ctx.fillStyle = s < boss.hp ? (boss.phase === 3 ? '#EF4444' : '#FACC15') : '#334155';
+      ctx.fillRect(bx + s * (segW + 3), by, segW, 9);
+    }
+    if(boss.stun > 0){
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(bx, by + 11, bw * (boss.stun / (boss.maxStun || 38)), 4);
+    }
+  }
+
+  // Volt Vixen & Sky-Juicer Zephyr + Volt Orb Projectiles
+  if(voltVixen && voltVixen.state !== 'defeated'){
+    voltVixen.render(ctx, stageTicks, goalX + 400);
+  }
+  for(const pr of bossProjectiles){
+    ctx.fillStyle = '#F43F5E';
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // P2 Co-Op Sidekick Drone & Mode Visuals (Attack / Scout / Guard Shield Ring!)
+  if(droneEnabled){
+    const dMeta = DRONE_MODE_META[droneMode] || DRONE_MODE_META.attack;
+    if(droneMode === 'guard' && drone.shieldReady){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250,204,21,0.75)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.x + player.w/2, player.y + player.h/2, 36 + Math.sin(stageTicks * 0.15) * 2.5, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if(drone.beamTimer > 0){
+      ctx.strokeStyle = drone.beamColor || dMeta.color; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(drone.x, drone.y); ctx.lineTo(drone.beamX, drone.beamY); ctx.stroke();
+    }
+    ctx.fillStyle = dMeta.color;
+    ctx.beginPath(); ctx.arc(drone.x, drone.y, 11, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0D1126';
+    ctx.beginPath(); ctx.arc(drone.x + player.facing * 4, drone.y, 4, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Draw Canonical Hero!
+  drawCanonicalHero();
+
+  // Particles & Floating Comic Callouts
+  for(const pt of particles){
+    ctx.fillStyle = pt.color;
+    ctx.globalAlpha = Math.max(0, pt.life / 40);
+    ctx.fillRect(pt.x, pt.y, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '900 14px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  for(const pp of popups){
+    ctx.globalAlpha = Math.min(1, pp.life / 20);
+    ctx.fillStyle = '#080B12';
+    ctx.fillText(pp.text, pp.x + 1.5, pp.y + 1.5);
+    ctx.fillStyle = pp.color;
+    ctx.fillText(pp.text, pp.x, pp.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  ctx.restore();
+}
+
+// Deterministic FixedStepGameClock (ported from MacBook PR #2 FixedStepGameClock.kt: 60Hz fixed step regardless of 60/120/144Hz display!)
+const FIXED_DT_MS = 1000 / 60;
+let _lastTs = performance.now();
+let _accumMs = 0;
+function loop(now){
+  const dt = Math.min(50, Math.max(0, (now || performance.now()) - _lastTs));
+  _lastTs = now || performance.now();
+  _accumMs += dt;
+  let steps = 0;
+  while(_accumMs >= FIXED_DT_MS && steps < 4){
+    updateGame();
+    _accumMs -= FIXED_DT_MS;
+    steps++;
+  }
+  drawGame();
+  requestAnimationFrame(loop);
+}
+
+// ---------------- FOX HUNT 1v3 MINI-MODE ----------------
+const fxCanvas = document.getElementById('foxCanvas');
+const fxCtx = fxCanvas.getContext('2d');
+let fhActive = false, fhTimer = 30, fhCarrots = 0, fhBobs = {x:80,y:260,vx:4.5,stun:0}, fhTraps = [], fhCoins = [];
+function startFoxHunt(){
+  fhActive = true; fhTimer = 30; fhCarrots = 0; fhTraps = [];
+  fhBobs = {x:80, y:260, vx:4.6, stun:0};
+  fhCoins = Array.from({length:15}, (_,i)=>({x:130 + (i*62)%920, y:265, taken:false}));
+  document.getElementById('fh-status').textContent = "MATCH LIVE — Drop traps to stop Bobs!";
+}
+function dropTrap(kind){
+  if(!fhActive) return;
+  fhTraps.push({ kind, x: fhBobs.x + (fhBobs.vx > 0 ? 110 : -110), y: kind==='anvil' ? 30 : 275, ttl: 160 });
+  sfx(300, 0.1, 'square', 0.7);
+}
+window.addEventListener('keydown', e => {
+  if(e.key==='1') dropTrap('anvil');
+  if(e.key==='2') dropTrap('grease');
+  if(e.key==='3') dropTrap('net');
+});
+setInterval(()=>{
+  if(!fhActive) return;
+  fhTimer = Math.max(0, +(fhTimer - 0.05).toFixed(1));
+  if(fhBobs.stun > 0){ fhBobs.stun--; }
+  else {
+    fhBobs.x += fhBobs.vx;
+    if(fhBobs.x < 40 || fhBobs.x > 1030) fhBobs.vx *= -1;
+  }
+  fhCoins.forEach(c => { if(!c.taken && Math.abs(c.x - fhBobs.x) < 26){ c.taken = true; fhCarrots++; } });
+  fhTraps.forEach(t => {
+    t.ttl--;
+    if(t.kind==='anvil' && t.y < 270) t.y += 12;
+    if(Math.abs(t.x - fhBobs.x) < 34 && Math.abs(t.y - fhBobs.y) < 38){
+      fhBobs.stun = 45; t.ttl = 0; sfx(180, 0.14, 'sawtooth', 0.5);
+    }
+  });
+  fhTraps = fhTraps.filter(t => t.ttl > 0);
+  if(fhCarrots >= 15){ fhActive = false; document.getElementById('fh-status').textContent = "Bobs Bunny Escaped with 15 Carrots!"; }
+  else if(fhTimer <= 0){ fhActive = false; SAVE.carrots += 35; persistSave(); document.getElementById('fh-status').textContent = "FOX SYNDICATE WINS! +35 Carrots!"; }
+
+  document.getElementById('fh-carrots').textContent = fhCarrots;
+  document.getElementById('fh-time').textContent = Math.ceil(fhTimer);
+  fxCtx.fillStyle = '#0A0E22'; fxCtx.fillRect(0,0,1100,360);
+  fxCtx.fillStyle = '#1E294D'; fxCtx.fillRect(0,305,1100,55);
+  fhCoins.forEach(c => { if(!c.taken){ fxCtx.fillStyle='#FF9A2E'; fxCtx.beginPath(); fxCtx.arc(c.x,c.y+12,9,0,Math.PI*2); fxCtx.fill(); } });
+  fhTraps.forEach(t => { fxCtx.fillStyle = t.kind==='anvil'?'#94A3B8':(t.kind==='grease'?'#A855F7':'#2EE58D'); fxCtx.fillRect(t.x-18,t.y-10,36,28); });
+  fxCtx.fillStyle = fhBobs.stun > 0 ? '#EF4444' : '#2EE58D';
+  fxCtx.fillRect(fhBobs.x-16, fhBobs.y-10, 32, 48);
+}, 50);
+
+// ---------------- OFFLINE WEBGL2 GLB + 26-BONE RIG STUDIO ----------------
+const S3D = {
+  inited: false, manifest: [], filter: 'all', selected: null,
+  clipName: 'idle', morphName: '', showRig: true, autoSpin: true,
+  yaw: 0.45, pitch: 0.25, zoom: 3.6, dragging: false, lastX: 0, lastY: 0,
+  gl: null, prog: null, gltf: null, bin: null, prims: [],
+  startTs: performance.now()
+};
+
+function mat4Mul(a,b){
+  const o = new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++)
+    o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o;
+}
+function mat4Persp(fov, asp, n, f){
+  const t = 1 / Math.tan(fov/2), nf = 1 / (n - f);
+  return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]);
+}
+function mat4LookAt(eye, ctr){
+  let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+  let zl = Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx = zz, xy = 0, xz = -zx;
+  let xl = Math.hypot(xx,xy,xz)||1; xx/=xl; xz/=xl;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0,  xy, yy, zy, 0,  xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function quatToMat4(q, tr){
+  const [x,y,z,w] = q;
+  const x2=x+x, y2=y+y, z2=z+z, xx=x*x2, xy=x*y2, xz=x*z2, yy=y*y2, yz=y*z2, zz=z*z2, wx=w*x2, wy=w*y2, wz=w*z2;
+  return new Float32Array([
+    1-(yy+zz), xy+wz, xz-wy, 0,
+    xy-wz, 1-(xx+zz), yz+wx, 0,
+    xz+wy, yz-wx, 1-(xx+yy), 0,
+    tr[0], tr[1], tr[2], 1
+  ]);
+}
+function nlerpQuat(a, b, t){
+  let dot = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+  const s = dot < 0 ? -1 : 1;
+  let q = [a[0]*(1-t)+b[0]*s*t, a[1]*(1-t)+b[1]*s*t, a[2]*(1-t)+b[2]*s*t, a[3]*(1-t)+b[3]*s*t];
+  const l = Math.hypot(q[0],q[1],q[2],q[3])||1;
+  return [q[0]/l, q[1]/l, q[2]/l, q[3]/l];
+}
+
+function readAccessorArray(gltf, bin, accIdx){
+  const acc = gltf.accessors[accIdx], bv = gltf.bufferViews[acc.bufferView];
+  const off = (bv.byteOffset||0) + (acc.byteOffset||0);
+  const compCount = acc.type === 'VEC4' ? 4 : acc.type === 'VEC3' ? 3 : acc.type === 'VEC2' ? 2 : acc.type === 'MAT4' ? 16 : 1;
+  const len = acc.count * compCount;
+  if(acc.componentType === 5126) return new Float32Array(bin, off, len);
+  if(acc.componentType === 5125) return new Uint32Array(bin, off, len);
+  if(acc.componentType === 5123) return new Uint16Array(bin, off, len);
+  if(acc.componentType === 5121) return new Uint8Array(bin, off, len);
+  return new Float32Array(len);
+}
+
+async function initStudio3D(){
+  if(!S3D.inited){
+    S3D.inited = true;
+    const c = document.getElementById('studio3dCanvas');
+    c.addEventListener('mousedown', e=>{ S3D.dragging=true; S3D.lastX=e.clientX; S3D.lastY=e.clientY; S3D.autoSpin=false; document.getElementById('s3d-spin-btn').textContent='Orbit: MANUAL'; });
+    window.addEventListener('mouseup', ()=>{ S3D.dragging=false; });
+    window.addEventListener('mousemove', e=>{
+      if(!S3D.dragging) return;
+      S3D.yaw += (e.clientX - S3D.lastX) * 0.01;
+      S3D.pitch = Math.max(-0.5, Math.min(1.15, S3D.pitch + (e.clientY - S3D.lastY) * 0.008));
+      S3D.lastX = e.clientX; S3D.lastY = e.clientY;
+    });
+    c.addEventListener('wheel', e=>{ e.preventDefault(); S3D.zoom = Math.max(1.8, Math.min(18, S3D.zoom + e.deltaY * 0.008)); }, {passive:false});
+    const res = await fetch('/api/models/manifest');
+    const data = await res.json();
+    S3D.manifest = data.models || [];
+    document.getElementById('s3d-stats').textContent = `Verified ${S3D.manifest.length} GLB Assets (${S3D.manifest.filter(m=>m.category!=='worlds').length} Rigged Characters & Villains, ${S3D.manifest.filter(m=>m.category==='worlds').length} 3D Worlds)`;
+    s3dRenderList();
+    if(S3D.manifest.length) s3dLoadModel(S3D.manifest[0]);
+    requestAnimationFrame(s3dFrame);
+  }
+}
+
+function s3dFilter(cat, btn){
+  S3D.filter = cat;
+  document.querySelectorAll('#view-studio3d [data-cat]').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  s3dRenderList();
+}
+function s3dSetClip(name){ S3D.clipName = name; S3D.startTs = performance.now(); }
+function s3dSetMorph(name, btn){
+  S3D.morphName = name || '';
+  document.querySelectorAll('#s3d-morph-bar [data-morph]').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+function s3dToggleRig(){ S3D.showRig = !S3D.showRig; document.getElementById('s3d-rig-btn').textContent = 'Rig Overlay: ' + (S3D.showRig ? 'ON' : 'OFF'); }
+function s3dToggleSpin(){ S3D.autoSpin = !S3D.autoSpin; document.getElementById('s3d-spin-btn').textContent = 'Orbit: ' + (S3D.autoSpin ? 'AUTO' : 'MANUAL'); }
+
+function s3dRenderList(){
+  const list = document.getElementById('s3d-list');
+  const items = S3D.filter === 'all' ? S3D.manifest : S3D.manifest.filter(m=>m.category === S3D.filter);
+  list.innerHTML = items.map(m=>{
+    const sel = S3D.selected && S3D.selected.url === m.url;
+    const badge = m.category === 'villains' ? '#F43F5E' : (m.category === 'worlds' ? '#2EE58D' : '#FF9A2E');
+    return `<button class="stage-chip ${sel ? 'active' : ''}" style="text-align:left;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;" onclick='s3dSelectByUrl(${JSON.stringify(m.url)})'>
+      <span><b style="color:${badge}">${m.category.slice(0,-1).toUpperCase()}</b> ${m.id}</span>
+      <span style="font-size:11px;color:var(--muted)">${m.joints ? m.joints + 'j ' : ''}${m.tris}t</span>
+    </button>`;
+  }).join('');
+}
+function s3dSelectByUrl(url){ const m = S3D.manifest.find(x=>x.url===url); if(m) s3dLoadModel(m); }
+
+async function s3dLoadModel(meta){
+  S3D.selected = meta;
+  S3D.zoom = meta.category === 'worlds' ? 12.5 : 3.2;
+  s3dRenderList();
+  document.getElementById('s3d-hud').innerHTML = `<b>${meta.id}</b> (${meta.category})<br>Vertices: <b>${meta.verts}</b> &bull; Tris: <b>${meta.tris}</b> &bull; Joints: <b>${meta.joints}</b> &bull; Sockets: <b>${(meta.sockets||[]).length}</b> &bull; Morphs: <b>${(meta.morphs||[]).length}</b> &bull; Clips: <b>${(meta.clips||[]).length}</b> (${meta.size_kb} KB)`;
+  const buf = await (await fetch(meta.url)).arrayBuffer();
+  const dv = new DataView(buf);
+  const jsonLen = dv.getUint32(12, true);
+  const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const binOff = 20 + jsonLen + 8;
+  const bin = buf.slice(binOff);
+  S3D.gltf = gltf; S3D.bin = bin;
+  S3D.prims = [];
+  const targetNames = gltf.meshes[0]?.extras?.targetNames || [];
+  for(const prim of (gltf.meshes[0]?.primitives || [])){
+    const pos = readAccessorArray(gltf, bin, prim.attributes.POSITION);
+    const nrm = readAccessorArray(gltf, bin, prim.attributes.NORMAL);
+    const idx = readAccessorArray(gltf, bin, prim.indices);
+    const jnt = prim.attributes.JOINTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.JOINTS_0) : null;
+    const wgt = prim.attributes.WEIGHTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.WEIGHTS_0) : null;
+    const targets = (prim.targets || []).map(t => t.POSITION !== undefined ? readAccessorArray(gltf, bin, t.POSITION) : null);
+    const mat = gltf.materials[prim.material || 0] || {};
+    const pbr = mat.pbrMetallicRoughness || {};
+    S3D.prims.push({ pos, nrm, idx, jnt, wgt, targets, targetNames, morphedPos: new Float32Array(pos.length), skinnedPos: new Float32Array(pos.length), skinnedNrm: new Float32Array(nrm.length), baseColor: pbr.baseColorFactor || [0.8,0.8,0.8,1], emissive: mat.emissiveFactor || [0,0,0] });
+  }
+}
+
+function s3dEnsureGL(canvas){
+  if(S3D.gl) return S3D.gl;
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  if(!gl) return null;
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, `attribute vec3 aPos; attribute vec3 aNrm; uniform mat4 uMVP; varying vec3 vN; void main(){ vN = aNrm; gl_Position = uMVP * vec4(aPos,1.0); }`);
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, `precision mediump float; varying vec3 vN; uniform vec3 uColor; uniform vec3 uEmissive; void main(){ vec3 N = normalize(vN); vec3 L = normalize(vec3(0.55,0.85,0.6)); vec3 L2 = normalize(vec3(-0.6,0.3,-0.6)); float d = max(dot(N,L),0.0)*0.85 + max(dot(N,L2),0.0)*0.25 + 0.28; float rim = pow(1.0 - abs(N.z), 2.5) * 0.25; gl_FragColor = vec4(uColor * d + uEmissive * 0.7 + vec3(0.22,0.58,0.95)*rim, 1.0); }`);
+  gl.compileShader(fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  S3D.gl = gl; S3D.prog = prog;
+  return gl;
+}
+
+function s3dFrame(now){
+  requestAnimationFrame(s3dFrame);
+  const view = document.getElementById('view-studio3d');
+  if(!view || !view.classList.contains('active') || !S3D.gltf) return;
+  const canvas = document.getElementById('studio3dCanvas');
+  const over = document.getElementById('studio3dBoneOverlay');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.max(400, Math.floor(rect.width)), h = Math.max(320, Math.floor(rect.height));
+  if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; over.width = w; over.height = h; }
+
+  if(S3D.autoSpin) S3D.yaw += 0.012;
+  const gl = s3dEnsureGL(canvas);
+  if(!gl) return;
+
+  const gltf = S3D.gltf, bin = S3D.bin, skins = gltf.skins || [];
+  let skinMats = null, worldJoints = null;
+  if(skins.length){
+    const skin = skins[0], joints = skin.joints;
+    const ibm = readAccessorArray(gltf, bin, skin.inverseBindMatrices);
+    const locals = joints.map(jIdx => ({ q: [0,0,0,1], t: (gltf.nodes[jIdx].translation || [0,0,0]).slice() }));
+    const anim = (gltf.animations || []).find(a=>a.name === S3D.clipName) || (gltf.animations || [])[0];
+    if(anim){
+      const tSec = ((now - S3D.startTs) / 1000) % 1.0;
+      for(const ch of anim.channels){
+        const jLocalIdx = joints.indexOf(ch.target.node);
+        if(jLocalIdx < 0) continue;
+        const samp = anim.samplers[ch.sampler];
+        const times = readAccessorArray(gltf, bin, samp.input);
+        const vals = readAccessorArray(gltf, bin, samp.output);
+        let k = 0; while(k < times.length - 2 && tSec > times[k+1]) k++;
+        const span = Math.max(1e-5, times[k+1] - times[k]);
+        const alpha = Math.max(0, Math.min(1, (tSec - times[k]) / span));
+        if(ch.target.path === 'rotation'){
+          const q0 = vals.subarray(k*4, k*4+4), q1 = vals.subarray((k+1)*4, (k+1)*4+4);
+          locals[jLocalIdx].q = nlerpQuat(q0, q1, alpha);
+        } else if(ch.target.path === 'translation'){
+          const p0 = vals.subarray(k*3, k*3+3), p1 = vals.subarray((k+1)*3, (k+1)*3+3);
+          locals[jLocalIdx].t = [p0[0]*(1-alpha)+p1[0]*alpha, p0[1]*(1-alpha)+p1[1]*alpha, p0[2]*(1-alpha)+p1[2]*alpha];
+        }
+      }
+    }
+    const worldM = new Array(joints.length);
+    const parentOf = new Array(joints.length).fill(-1);
+    for(let i=0;i<joints.length;i++){
+      for(const chIdx of (gltf.nodes[joints[i]].children || [])){
+        const cj = joints.indexOf(chIdx); if(cj >= 0) parentOf[cj] = i;
+      }
+    }
+    skinMats = new Array(joints.length);
+    worldJoints = new Array(joints.length);
+    for(let i=0;i<joints.length;i++){
+      const lm = quatToMat4(locals[i].q, locals[i].t);
+      worldM[i] = parentOf[i] >= 0 ? mat4Mul(worldM[parentOf[i]], lm) : lm;
+      skinMats[i] = mat4Mul(worldM[i], ibm.subarray(i*16, i*16+16));
+      worldJoints[i] = { x: worldM[i][12], y: worldM[i][13], z: worldM[i][14], p: parentOf[i] };
+    }
+  }
+
+  const centerY = (S3D.selected?.category === 'worlds') ? 1.5 : 1.0;
+  const eye = [Math.sin(S3D.yaw)*Math.cos(S3D.pitch)*S3D.zoom, centerY + Math.sin(S3D.pitch)*S3D.zoom, Math.cos(S3D.yaw)*Math.cos(S3D.pitch)*S3D.zoom];
+  const mvp = mat4Mul(mat4Persp(0.85, w/h, 0.1, 80.0), mat4LookAt(eye, [0, centerY, 0]));
+
+  gl.viewport(0,0,w,h);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.035, 0.05, 0.11, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(S3D.prog);
+  gl.uniformMatrix4fv(gl.getUniformLocation(S3D.prog, 'uMVP'), false, mvp);
+  const aPos = gl.getAttribLocation(S3D.prog, 'aPos'), aNrm = gl.getAttribLocation(S3D.prog, 'aNrm');
+  gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aNrm);
+
+  for(const p of S3D.prims){
+    let basePos = p.pos;
+    if(S3D.morphName && p.targetNames && p.targets && p.targets.length){
+      const mIdx = p.targetNames.indexOf(S3D.morphName);
+      const delta = mIdx >= 0 ? p.targets[mIdx] : null;
+      if(delta){
+        for(let i=0;i<basePos.length;i++) p.morphedPos[i] = p.pos[i] + delta[i];
+        basePos = p.morphedPos;
+      }
+    }
+    let posArr = basePos, nrmArr = p.nrm;
+    if(skinMats && p.jnt && p.wgt){
+      const vc = basePos.length / 3;
+      for(let v=0; v<vc; v++){
+        const px=basePos[v*3], py=basePos[v*3+1], pz=basePos[v*3+2], nx=p.nrm[v*3], ny=p.nrm[v*3+1], nz=p.nrm[v*3+2];
+        let ox=0, oy=0, oz=0, onx=0, ony=0, onz=0;
+        for(let k=0;k<4;k++){
+          const wgt = p.wgt[v*4+k]; if(wgt <= 0.0001) continue;
+          const m = skinMats[p.jnt[v*4+k]]; if(!m) continue;
+          ox += (m[0]*px + m[4]*py + m[8]*pz + m[12]) * wgt;
+          oy += (m[1]*px + m[5]*py + m[9]*pz + m[13]) * wgt;
+          oz += (m[2]*px + m[6]*py + m[10]*pz + m[14]) * wgt;
+          onx += (m[0]*nx + m[4]*ny + m[8]*nz) * wgt;
+          ony += (m[1]*nx + m[5]*ny + m[9]*nz) * wgt;
+          onz += (m[2]*nx + m[6]*ny + m[10]*nz) * wgt;
+        }
+        p.skinnedPos[v*3]=ox; p.skinnedPos[v*3+1]=oy; p.skinnedPos[v*3+2]=oz;
+        p.skinnedNrm[v*3]=onx; p.skinnedNrm[v*3+1]=ony; p.skinnedNrm[v*3+2]=onz;
+      }
+      posArr = p.skinnedPos; nrmArr = p.skinnedNrm;
+    }
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, nrmArr, gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(aNrm, 3, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    const idx16 = p.idx instanceof Uint32Array ? null : p.idx;
+    if(idx16){
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx16, gl.STATIC_DRAW);
+      gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uColor'), p.baseColor.slice(0,3));
+      gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uEmissive'), p.emissive);
+      gl.drawElements(gl.TRIANGLES, idx16.length, gl.UNSIGNED_SHORT, 0);
+    } else {
+      const ext = gl.getExtension('OES_element_index_uint') || (gl instanceof WebGL2RenderingContext);
+      if(ext){
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
+        gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uColor'), p.baseColor.slice(0,3));
+        gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uEmissive'), p.emissive);
+        gl.drawElements(gl.TRIANGLES, p.idx.length, gl.UNSIGNED_INT, 0);
+      }
+    }
+    gl.deleteBuffer(vb); gl.deleteBuffer(nb); gl.deleteBuffer(ib);
+  }
+
+  const octx = over.getContext('2d');
+  octx.clearRect(0, 0, w, h);
+  if(S3D.showRig && worldJoints){
+    const proj = (pt) => {
+      const cx = mvp[0]*pt.x + mvp[4]*pt.y + mvp[8]*pt.z + mvp[12];
+      const cy = mvp[1]*pt.x + mvp[5]*pt.y + mvp[9]*pt.z + mvp[13];
+      const cw = mvp[3]*pt.x + mvp[7]*pt.y + mvp[11]*pt.z + mvp[15];
+      if(cw <= 0.01) return null;
+      return [(cx/cw*0.5+0.5)*w, (1-(cy/cw*0.5+0.5))*h];
+    };
+    octx.strokeStyle = 'rgba(56, 189, 248, 0.85)'; octx.lineWidth = 2;
+    for(let i=0;i<worldJoints.length;i++){
+      const j = worldJoints[i], a = proj(j);
+      if(!a) continue;
+      if(j.p >= 0){
+        const b = proj(worldJoints[j.p]);
+        if(b){ octx.beginPath(); octx.moveTo(a[0],a[1]); octx.lineTo(b[0],b[1]); octx.stroke(); }
+      }
+      octx.fillStyle = i >= 23 ? '#FACC15' : '#2EE58D';
+      octx.beginPath(); octx.arc(a[0],a[1], i>=23?4.5:3.2, 0, Math.PI*2); octx.fill();
+    }
+  }
+}
+
+buildStageChips();
+initData();
+resetStage();
+loop();
+</script>
+</body>
+</html>
