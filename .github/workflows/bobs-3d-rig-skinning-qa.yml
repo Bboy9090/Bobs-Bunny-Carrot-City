@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   rig-asset-qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - name: Checkout candidate's exact Git SHA
