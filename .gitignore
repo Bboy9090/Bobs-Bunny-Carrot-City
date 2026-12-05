@@ -20,10 +20,24 @@ local.properties
 # Desktop packaging & local build artifacts (hygiene guard)
 .venv-desktop/
 dist_windows/
+dist_macos/
+dist_linux/
 desktop_suite/.pyi_work/
 desktop_suite/.pyi_spec/
+desktop_suite/.build_macos/
+desktop_suite/.spec_macos/
+desktop_suite/.build_linux/
+desktop_suite/.spec_linux/
 __pycache__/
 *.pyc
 *.pyo
 *.exe
 *.app/
+
+# Xcode generated workspace state
+**/xcuserdata/
+**/*.xcworkspace/contents.xcworkspacedata
+
+# 3D GLB QA harness dependencies
+tests/3d/node_modules/
+tests/3d/out/

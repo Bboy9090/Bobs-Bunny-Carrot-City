@@ -1,7 +1,9 @@
 package com.example.myapplication
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,11 +69,16 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
         onDispose { soundEngine.release() }
     }
 
+    BackHandler(enabled = destination !is AppDestination.Hub) {
+        destination = AppDestination.Hub
+    }
+
     when (val current = destination) {
         is AppDestination.Hub -> {
             HomeHubScreen(
                 profile = profile,
                 onSelectStage = { stage ->
+                    Log.i("BobsBunnyDiorama", "StagePlay navigation requested: " + stage.code)
                     soundEngine.playJump()
                     destination = AppDestination.StagePlay(stage)
                 },

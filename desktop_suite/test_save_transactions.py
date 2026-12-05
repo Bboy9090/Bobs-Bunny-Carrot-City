@@ -145,7 +145,7 @@ class SaveTransactionTests(unittest.TestCase):
         # and writes, with no change to the original on-disk bytes.
         captured = []
         with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
-            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+            app_engine.start_server(8765, self.path.parent, {"title": "QA", "version": "test"})
         client = captured[0].test_client()
         for method, route, payload in (
             ("get", "/api/save", None),
@@ -153,7 +153,10 @@ class SaveTransactionTests(unittest.TestCase):
             ("post", "/api/boss-rush/save", {"hero": "bobs_bunny", "rank": "A", "best_ticks": 1200}),
             ("get", "/api/boss-rush/leaderboard", None),
         ):
-            response = getattr(client, method)(route, json=payload) if payload is not None else getattr(client, method)(route)
+            kw = {"base_url": "http://127.0.0.1:8765"}
+            if payload is not None:
+                kw["json"] = payload
+            response = getattr(client, method)(route, **kw)
             self.assertEqual(response.status_code, 409, (method, route, response.data))
             self.assertEqual(response.json["code"], "SAVE_PROFILE_CORRUPT")
             self.assertFalse(response.json["ok"])
@@ -165,8 +168,8 @@ class SaveTransactionTests(unittest.TestCase):
 
         captured = []
         with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
-            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
-        response = captured[0].test_client().post("/api/save/export-corrupt")
+            app_engine.start_server(8765, self.path.parent, {"title": "QA", "version": "test"})
+        response = captured[0].test_client().post("/api/save/export-corrupt", base_url="http://127.0.0.1:8765")
 
         self.assertEqual(response.status_code, 200, response.data)
         self.assertTrue(response.json["ok"])
@@ -186,8 +189,8 @@ class SaveTransactionTests(unittest.TestCase):
         before = self.path.read_bytes()
         captured = []
         with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
-            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
-        response = captured[0].test_client().post("/api/save/export-corrupt")
+            app_engine.start_server(8765, self.path.parent, {"title": "QA", "version": "test"})
+        response = captured[0].test_client().post("/api/save/export-corrupt", base_url="http://127.0.0.1:8765")
 
         self.assertEqual(response.status_code, 409, response.data)
         self.assertEqual(response.json["code"], "SAVE_PROFILE_NOT_CORRUPT")
@@ -221,9 +224,9 @@ class SaveTransactionTests(unittest.TestCase):
             return original(fd)
         captured = []
         with patch.object(app_engine.Flask, "run", lambda app, **_kwargs: captured.append(app)):
-            app_engine.start_server(0, self.path.parent, {"title": "QA", "version": "test"})
+            app_engine.start_server(8765, self.path.parent, {"title": "QA", "version": "test"})
         with patch.object(app_engine.os, "fsync", side_effect=fail_directory):
-            result = captured[0].test_client().post("/api/save", json={"carrots": 101})
+            result = captured[0].test_client().post("/api/save", json={"carrots": 101}, base_url="http://127.0.0.1:8765")
         self.assertEqual(result.status_code, 503)
         self.assertEqual(result.json["code"], "SAVE_DURABILITY_UNCERTAIN")
         self.assertFalse(result.json["ok"])

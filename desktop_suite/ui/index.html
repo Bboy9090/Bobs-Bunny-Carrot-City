@@ -176,6 +176,7 @@
   </div>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showTab('play', this)">Play Adventure</button>
+    <button class="tab-btn" onclick="showTab('studio3d', this)">3D Universe &amp; Rigs</button>
     <button class="tab-btn" onclick="showTab('foxhunt', this)">Fox Hunt 1v3</button>
     <button class="tab-btn" onclick="showTab('swag', this)">Swag Shop</button>
     <button class="tab-btn" onclick="showTab('roadmap', this)">10 Worlds &amp; Statue</button>
@@ -242,6 +243,65 @@
           <button class="btn" onclick="nextStage()">Next Stage</button>
           <button class="btn alt" onclick="resetStage()">Replay</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D UNIVERSE & KAI-JAX MASTERY RIG STUDIO -->
+  <section id="view-studio3d" class="view" style="padding:16px;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--surface);border:1px solid rgba(255,154,46,0.28);border-radius:14px;padding:12px 16px;">
+      <div>
+        <h2 style="font-size:20px;color:var(--primary);margin-bottom:2px;">3D Universe &amp; Kai-Jax Mastery Rig Studio</h2>
+        <div id="s3d-stats" style="font-size:12px;color:var(--muted);">Loading 22 GLB assets from /api/models/manifest...</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="stage-chip active" data-cat="all" onclick="s3dFilter('all', this)">All (22)</button>
+        <button class="stage-chip" data-cat="characters" onclick="s3dFilter('characters', this)">Heroes (6)</button>
+        <button class="stage-chip" data-cat="villains" onclick="s3dFilter('villains', this)">Villains &amp; Bosses (6)</button>
+        <button class="stage-chip" data-cat="worlds" onclick="s3dFilter('worlds', this)">3D Worlds (10)</button>
+        <select id="s3d-clip" class="stage-chip" onchange="s3dSetClip(this.value)" title="Select Skeletal Animation Clip">
+          <option value="idle">Clip: idle</option>
+          <option value="breathing">Clip: breathing</option>
+          <option value="walk">Clip: walk</option>
+          <option value="run">Clip: run</option>
+          <option value="sprint">Clip: sprint</option>
+          <option value="jump">Clip: jump</option>
+          <option value="fall">Clip: fall</option>
+          <option value="landing">Clip: landing</option>
+          <option value="dodge">Clip: dodge</option>
+          <option value="attack_1">Clip: attack_1</option>
+          <option value="attack_2">Clip: attack_2</option>
+          <option value="attack_3">Clip: attack_3</option>
+          <option value="heavy_strike">Clip: heavy_strike</option>
+          <option value="parry">Clip: parry</option>
+          <option value="hit_reaction">Clip: hit_reaction</option>
+          <option value="roar">Clip: roar</option>
+          <option value="ability_cast">Clip: ability_cast</option>
+          <option value="victory">Clip: victory</option>
+          <option value="defeat">Clip: defeat</option>
+          <option value="fall_glide">Clip: fall_glide</option>
+          <option value="dash_slam">Clip: dash_slam</option>
+          <option value="hit_stagger">Clip: hit_stagger</option>
+        </select>
+        <div id="s3d-morph-bar" style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="stage-chip active" data-morph="" onclick="s3dSetMorph('', this)">Neutral</button>
+          <button class="stage-chip" data-morph="blink" onclick="s3dSetMorph('blink', this)">Blink</button>
+          <button class="stage-chip" data-morph="snarl" onclick="s3dSetMorph('snarl', this)">Snarl</button>
+          <button class="stage-chip" data-morph="roar" onclick="s3dSetMorph('roar', this)">Roar</button>
+          <button class="stage-chip" data-morph="pain" onclick="s3dSetMorph('pain', this)">Pain</button>
+          <button class="stage-chip" data-morph="focus" onclick="s3dSetMorph('focus', this)">Focus</button>
+        </div>
+        <button class="stage-chip active" id="s3d-rig-btn" onclick="s3dToggleRig()">Rig Overlay: ON</button>
+        <button class="stage-chip active" id="s3d-spin-btn" onclick="s3dToggleSpin()">Orbit: AUTO</button>
+      </div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:280px 1fr;gap:14px;min-height:420px;">
+      <div id="s3d-list" style="background:var(--surface);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="position:relative;background:radial-gradient(circle at 50% 42%, #182348 0%, #090d1f 75%);border:1px solid rgba(46,229,141,0.28);border-radius:14px;overflow:hidden;">
+        <canvas id="studio3dCanvas" style="width:100%;height:100%;display:block;cursor:grab;"></canvas>
+        <canvas id="studio3dBoneOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+        <div id="s3d-hud" style="position:absolute;top:12px;left:14px;background:rgba(13,17,38,0.82);border:1px solid rgba(255,154,46,0.35);border-radius:10px;padding:8px 12px;font-size:12px;pointer-events:none;"></div>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(13,17,38,0.8);border:1px solid rgba(255,255,255,0.12);border-radius:99px;padding:4px 12px;font-size:11px;color:var(--muted);pointer-events:none;">Drag to Orbit &bull; Scroll to Zoom &bull; Real-time glTF 2.0 Skinning + PBR Shading</div>
       </div>
     </div>
   </section>
@@ -509,6 +569,7 @@ function showTab(id, btn){
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   if(btn) btn.classList.add('active');
   if(id === 'play') resizeCanvas();
+  if(id === 'studio3d') initStudio3D();
 }
 
 async function initData(){
@@ -2360,6 +2421,310 @@ setInterval(()=>{
   fxCtx.fillStyle = fhBobs.stun > 0 ? '#EF4444' : '#2EE58D';
   fxCtx.fillRect(fhBobs.x-16, fhBobs.y-10, 32, 48);
 }, 50);
+
+// ---------------- OFFLINE WEBGL2 GLB + 26-BONE RIG STUDIO ----------------
+const S3D = {
+  inited: false, manifest: [], filter: 'all', selected: null,
+  clipName: 'idle', morphName: '', showRig: true, autoSpin: true,
+  yaw: 0.45, pitch: 0.25, zoom: 3.6, dragging: false, lastX: 0, lastY: 0,
+  gl: null, prog: null, gltf: null, bin: null, prims: [],
+  startTs: performance.now()
+};
+
+function mat4Mul(a,b){
+  const o = new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++)
+    o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o;
+}
+function mat4Persp(fov, asp, n, f){
+  const t = 1 / Math.tan(fov/2), nf = 1 / (n - f);
+  return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]);
+}
+function mat4LookAt(eye, ctr){
+  let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+  let zl = Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx = zz, xy = 0, xz = -zx;
+  let xl = Math.hypot(xx,xy,xz)||1; xx/=xl; xz/=xl;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0,  xy, yy, zy, 0,  xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function quatToMat4(q, tr){
+  const [x,y,z,w] = q;
+  const x2=x+x, y2=y+y, z2=z+z, xx=x*x2, xy=x*y2, xz=x*z2, yy=y*y2, yz=y*z2, zz=z*z2, wx=w*x2, wy=w*y2, wz=w*z2;
+  return new Float32Array([
+    1-(yy+zz), xy+wz, xz-wy, 0,
+    xy-wz, 1-(xx+zz), yz+wx, 0,
+    xz+wy, yz-wx, 1-(xx+yy), 0,
+    tr[0], tr[1], tr[2], 1
+  ]);
+}
+function nlerpQuat(a, b, t){
+  let dot = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+  const s = dot < 0 ? -1 : 1;
+  let q = [a[0]*(1-t)+b[0]*s*t, a[1]*(1-t)+b[1]*s*t, a[2]*(1-t)+b[2]*s*t, a[3]*(1-t)+b[3]*s*t];
+  const l = Math.hypot(q[0],q[1],q[2],q[3])||1;
+  return [q[0]/l, q[1]/l, q[2]/l, q[3]/l];
+}
+
+function readAccessorArray(gltf, bin, accIdx){
+  const acc = gltf.accessors[accIdx], bv = gltf.bufferViews[acc.bufferView];
+  const off = (bv.byteOffset||0) + (acc.byteOffset||0);
+  const compCount = acc.type === 'VEC4' ? 4 : acc.type === 'VEC3' ? 3 : acc.type === 'VEC2' ? 2 : acc.type === 'MAT4' ? 16 : 1;
+  const len = acc.count * compCount;
+  if(acc.componentType === 5126) return new Float32Array(bin, off, len);
+  if(acc.componentType === 5125) return new Uint32Array(bin, off, len);
+  if(acc.componentType === 5123) return new Uint16Array(bin, off, len);
+  if(acc.componentType === 5121) return new Uint8Array(bin, off, len);
+  return new Float32Array(len);
+}
+
+async function initStudio3D(){
+  if(!S3D.inited){
+    S3D.inited = true;
+    const c = document.getElementById('studio3dCanvas');
+    c.addEventListener('mousedown', e=>{ S3D.dragging=true; S3D.lastX=e.clientX; S3D.lastY=e.clientY; S3D.autoSpin=false; document.getElementById('s3d-spin-btn').textContent='Orbit: MANUAL'; });
+    window.addEventListener('mouseup', ()=>{ S3D.dragging=false; });
+    window.addEventListener('mousemove', e=>{
+      if(!S3D.dragging) return;
+      S3D.yaw += (e.clientX - S3D.lastX) * 0.01;
+      S3D.pitch = Math.max(-0.5, Math.min(1.15, S3D.pitch + (e.clientY - S3D.lastY) * 0.008));
+      S3D.lastX = e.clientX; S3D.lastY = e.clientY;
+    });
+    c.addEventListener('wheel', e=>{ e.preventDefault(); S3D.zoom = Math.max(1.8, Math.min(18, S3D.zoom + e.deltaY * 0.008)); }, {passive:false});
+    const res = await fetch('/api/models/manifest');
+    const data = await res.json();
+    S3D.manifest = data.models || [];
+    document.getElementById('s3d-stats').textContent = `Verified ${S3D.manifest.length} GLB Assets (${S3D.manifest.filter(m=>m.category!=='worlds').length} Rigged Characters & Villains, ${S3D.manifest.filter(m=>m.category==='worlds').length} 3D Worlds)`;
+    s3dRenderList();
+    if(S3D.manifest.length) s3dLoadModel(S3D.manifest[0]);
+    requestAnimationFrame(s3dFrame);
+  }
+}
+
+function s3dFilter(cat, btn){
+  S3D.filter = cat;
+  document.querySelectorAll('#view-studio3d [data-cat]').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  s3dRenderList();
+}
+function s3dSetClip(name){ S3D.clipName = name; S3D.startTs = performance.now(); }
+function s3dSetMorph(name, btn){
+  S3D.morphName = name || '';
+  document.querySelectorAll('#s3d-morph-bar [data-morph]').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+function s3dToggleRig(){ S3D.showRig = !S3D.showRig; document.getElementById('s3d-rig-btn').textContent = 'Rig Overlay: ' + (S3D.showRig ? 'ON' : 'OFF'); }
+function s3dToggleSpin(){ S3D.autoSpin = !S3D.autoSpin; document.getElementById('s3d-spin-btn').textContent = 'Orbit: ' + (S3D.autoSpin ? 'AUTO' : 'MANUAL'); }
+
+function s3dRenderList(){
+  const list = document.getElementById('s3d-list');
+  const items = S3D.filter === 'all' ? S3D.manifest : S3D.manifest.filter(m=>m.category === S3D.filter);
+  list.innerHTML = items.map(m=>{
+    const sel = S3D.selected && S3D.selected.url === m.url;
+    const badge = m.category === 'villains' ? '#F43F5E' : (m.category === 'worlds' ? '#2EE58D' : '#FF9A2E');
+    return `<button class="stage-chip ${sel ? 'active' : ''}" style="text-align:left;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;" onclick='s3dSelectByUrl(${JSON.stringify(m.url)})'>
+      <span><b style="color:${badge}">${m.category.slice(0,-1).toUpperCase()}</b> ${m.id}</span>
+      <span style="font-size:11px;color:var(--muted)">${m.joints ? m.joints + 'j ' : ''}${m.tris}t</span>
+    </button>`;
+  }).join('');
+}
+function s3dSelectByUrl(url){ const m = S3D.manifest.find(x=>x.url===url); if(m) s3dLoadModel(m); }
+
+async function s3dLoadModel(meta){
+  S3D.selected = meta;
+  S3D.zoom = meta.category === 'worlds' ? 12.5 : 3.2;
+  s3dRenderList();
+  document.getElementById('s3d-hud').innerHTML = `<b>${meta.id}</b> (${meta.category})<br>Vertices: <b>${meta.verts}</b> &bull; Tris: <b>${meta.tris}</b> &bull; Joints: <b>${meta.joints}</b> &bull; Sockets: <b>${(meta.sockets||[]).length}</b> &bull; Morphs: <b>${(meta.morphs||[]).length}</b> &bull; Clips: <b>${(meta.clips||[]).length}</b> (${meta.size_kb} KB)`;
+  const buf = await (await fetch(meta.url)).arrayBuffer();
+  const dv = new DataView(buf);
+  const jsonLen = dv.getUint32(12, true);
+  const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const binOff = 20 + jsonLen + 8;
+  const bin = buf.slice(binOff);
+  S3D.gltf = gltf; S3D.bin = bin;
+  S3D.prims = [];
+  const targetNames = gltf.meshes[0]?.extras?.targetNames || [];
+  for(const prim of (gltf.meshes[0]?.primitives || [])){
+    const pos = readAccessorArray(gltf, bin, prim.attributes.POSITION);
+    const nrm = readAccessorArray(gltf, bin, prim.attributes.NORMAL);
+    const idx = readAccessorArray(gltf, bin, prim.indices);
+    const jnt = prim.attributes.JOINTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.JOINTS_0) : null;
+    const wgt = prim.attributes.WEIGHTS_0 !== undefined ? readAccessorArray(gltf, bin, prim.attributes.WEIGHTS_0) : null;
+    const targets = (prim.targets || []).map(t => t.POSITION !== undefined ? readAccessorArray(gltf, bin, t.POSITION) : null);
+    const mat = gltf.materials[prim.material || 0] || {};
+    const pbr = mat.pbrMetallicRoughness || {};
+    S3D.prims.push({ pos, nrm, idx, jnt, wgt, targets, targetNames, morphedPos: new Float32Array(pos.length), skinnedPos: new Float32Array(pos.length), skinnedNrm: new Float32Array(nrm.length), baseColor: pbr.baseColorFactor || [0.8,0.8,0.8,1], emissive: mat.emissiveFactor || [0,0,0] });
+  }
+}
+
+function s3dEnsureGL(canvas){
+  if(S3D.gl) return S3D.gl;
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  if(!gl) return null;
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, `attribute vec3 aPos; attribute vec3 aNrm; uniform mat4 uMVP; varying vec3 vN; void main(){ vN = aNrm; gl_Position = uMVP * vec4(aPos,1.0); }`);
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, `precision mediump float; varying vec3 vN; uniform vec3 uColor; uniform vec3 uEmissive; void main(){ vec3 N = normalize(vN); vec3 L = normalize(vec3(0.55,0.85,0.6)); vec3 L2 = normalize(vec3(-0.6,0.3,-0.6)); float d = max(dot(N,L),0.0)*0.85 + max(dot(N,L2),0.0)*0.25 + 0.28; float rim = pow(1.0 - abs(N.z), 2.5) * 0.25; gl_FragColor = vec4(uColor * d + uEmissive * 0.7 + vec3(0.22,0.58,0.95)*rim, 1.0); }`);
+  gl.compileShader(fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  S3D.gl = gl; S3D.prog = prog;
+  return gl;
+}
+
+function s3dFrame(now){
+  requestAnimationFrame(s3dFrame);
+  const view = document.getElementById('view-studio3d');
+  if(!view || !view.classList.contains('active') || !S3D.gltf) return;
+  const canvas = document.getElementById('studio3dCanvas');
+  const over = document.getElementById('studio3dBoneOverlay');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.max(400, Math.floor(rect.width)), h = Math.max(320, Math.floor(rect.height));
+  if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; over.width = w; over.height = h; }
+
+  if(S3D.autoSpin) S3D.yaw += 0.012;
+  const gl = s3dEnsureGL(canvas);
+  if(!gl) return;
+
+  const gltf = S3D.gltf, bin = S3D.bin, skins = gltf.skins || [];
+  let skinMats = null, worldJoints = null;
+  if(skins.length){
+    const skin = skins[0], joints = skin.joints;
+    const ibm = readAccessorArray(gltf, bin, skin.inverseBindMatrices);
+    const locals = joints.map(jIdx => ({ q: [0,0,0,1], t: (gltf.nodes[jIdx].translation || [0,0,0]).slice() }));
+    const anim = (gltf.animations || []).find(a=>a.name === S3D.clipName) || (gltf.animations || [])[0];
+    if(anim){
+      const tSec = ((now - S3D.startTs) / 1000) % 1.0;
+      for(const ch of anim.channels){
+        const jLocalIdx = joints.indexOf(ch.target.node);
+        if(jLocalIdx < 0) continue;
+        const samp = anim.samplers[ch.sampler];
+        const times = readAccessorArray(gltf, bin, samp.input);
+        const vals = readAccessorArray(gltf, bin, samp.output);
+        let k = 0; while(k < times.length - 2 && tSec > times[k+1]) k++;
+        const span = Math.max(1e-5, times[k+1] - times[k]);
+        const alpha = Math.max(0, Math.min(1, (tSec - times[k]) / span));
+        if(ch.target.path === 'rotation'){
+          const q0 = vals.subarray(k*4, k*4+4), q1 = vals.subarray((k+1)*4, (k+1)*4+4);
+          locals[jLocalIdx].q = nlerpQuat(q0, q1, alpha);
+        } else if(ch.target.path === 'translation'){
+          const p0 = vals.subarray(k*3, k*3+3), p1 = vals.subarray((k+1)*3, (k+1)*3+3);
+          locals[jLocalIdx].t = [p0[0]*(1-alpha)+p1[0]*alpha, p0[1]*(1-alpha)+p1[1]*alpha, p0[2]*(1-alpha)+p1[2]*alpha];
+        }
+      }
+    }
+    const worldM = new Array(joints.length);
+    const parentOf = new Array(joints.length).fill(-1);
+    for(let i=0;i<joints.length;i++){
+      for(const chIdx of (gltf.nodes[joints[i]].children || [])){
+        const cj = joints.indexOf(chIdx); if(cj >= 0) parentOf[cj] = i;
+      }
+    }
+    skinMats = new Array(joints.length);
+    worldJoints = new Array(joints.length);
+    for(let i=0;i<joints.length;i++){
+      const lm = quatToMat4(locals[i].q, locals[i].t);
+      worldM[i] = parentOf[i] >= 0 ? mat4Mul(worldM[parentOf[i]], lm) : lm;
+      skinMats[i] = mat4Mul(worldM[i], ibm.subarray(i*16, i*16+16));
+      worldJoints[i] = { x: worldM[i][12], y: worldM[i][13], z: worldM[i][14], p: parentOf[i] };
+    }
+  }
+
+  const centerY = (S3D.selected?.category === 'worlds') ? 1.5 : 1.0;
+  const eye = [Math.sin(S3D.yaw)*Math.cos(S3D.pitch)*S3D.zoom, centerY + Math.sin(S3D.pitch)*S3D.zoom, Math.cos(S3D.yaw)*Math.cos(S3D.pitch)*S3D.zoom];
+  const mvp = mat4Mul(mat4Persp(0.85, w/h, 0.1, 80.0), mat4LookAt(eye, [0, centerY, 0]));
+
+  gl.viewport(0,0,w,h);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.035, 0.05, 0.11, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(S3D.prog);
+  gl.uniformMatrix4fv(gl.getUniformLocation(S3D.prog, 'uMVP'), false, mvp);
+  const aPos = gl.getAttribLocation(S3D.prog, 'aPos'), aNrm = gl.getAttribLocation(S3D.prog, 'aNrm');
+  gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aNrm);
+
+  for(const p of S3D.prims){
+    let basePos = p.pos;
+    if(S3D.morphName && p.targetNames && p.targets && p.targets.length){
+      const mIdx = p.targetNames.indexOf(S3D.morphName);
+      const delta = mIdx >= 0 ? p.targets[mIdx] : null;
+      if(delta){
+        for(let i=0;i<basePos.length;i++) p.morphedPos[i] = p.pos[i] + delta[i];
+        basePos = p.morphedPos;
+      }
+    }
+    let posArr = basePos, nrmArr = p.nrm;
+    if(skinMats && p.jnt && p.wgt){
+      const vc = basePos.length / 3;
+      for(let v=0; v<vc; v++){
+        const px=basePos[v*3], py=basePos[v*3+1], pz=basePos[v*3+2], nx=p.nrm[v*3], ny=p.nrm[v*3+1], nz=p.nrm[v*3+2];
+        let ox=0, oy=0, oz=0, onx=0, ony=0, onz=0;
+        for(let k=0;k<4;k++){
+          const wgt = p.wgt[v*4+k]; if(wgt <= 0.0001) continue;
+          const m = skinMats[p.jnt[v*4+k]]; if(!m) continue;
+          ox += (m[0]*px + m[4]*py + m[8]*pz + m[12]) * wgt;
+          oy += (m[1]*px + m[5]*py + m[9]*pz + m[13]) * wgt;
+          oz += (m[2]*px + m[6]*py + m[10]*pz + m[14]) * wgt;
+          onx += (m[0]*nx + m[4]*ny + m[8]*nz) * wgt;
+          ony += (m[1]*nx + m[5]*ny + m[9]*nz) * wgt;
+          onz += (m[2]*nx + m[6]*ny + m[10]*nz) * wgt;
+        }
+        p.skinnedPos[v*3]=ox; p.skinnedPos[v*3+1]=oy; p.skinnedPos[v*3+2]=oz;
+        p.skinnedNrm[v*3]=onx; p.skinnedNrm[v*3+1]=ony; p.skinnedNrm[v*3+2]=onz;
+      }
+      posArr = p.skinnedPos; nrmArr = p.skinnedNrm;
+    }
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, nrmArr, gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(aNrm, 3, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    const idx16 = p.idx instanceof Uint32Array ? null : p.idx;
+    if(idx16){
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx16, gl.STATIC_DRAW);
+      gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uColor'), p.baseColor.slice(0,3));
+      gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uEmissive'), p.emissive);
+      gl.drawElements(gl.TRIANGLES, idx16.length, gl.UNSIGNED_SHORT, 0);
+    } else {
+      const ext = gl.getExtension('OES_element_index_uint') || (gl instanceof WebGL2RenderingContext);
+      if(ext){
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
+        gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uColor'), p.baseColor.slice(0,3));
+        gl.uniform3fv(gl.getUniformLocation(S3D.prog, 'uEmissive'), p.emissive);
+        gl.drawElements(gl.TRIANGLES, p.idx.length, gl.UNSIGNED_INT, 0);
+      }
+    }
+    gl.deleteBuffer(vb); gl.deleteBuffer(nb); gl.deleteBuffer(ib);
+  }
+
+  const octx = over.getContext('2d');
+  octx.clearRect(0, 0, w, h);
+  if(S3D.showRig && worldJoints){
+    const proj = (pt) => {
+      const cx = mvp[0]*pt.x + mvp[4]*pt.y + mvp[8]*pt.z + mvp[12];
+      const cy = mvp[1]*pt.x + mvp[5]*pt.y + mvp[9]*pt.z + mvp[13];
+      const cw = mvp[3]*pt.x + mvp[7]*pt.y + mvp[11]*pt.z + mvp[15];
+      if(cw <= 0.01) return null;
+      return [(cx/cw*0.5+0.5)*w, (1-(cy/cw*0.5+0.5))*h];
+    };
+    octx.strokeStyle = 'rgba(56, 189, 248, 0.85)'; octx.lineWidth = 2;
+    for(let i=0;i<worldJoints.length;i++){
+      const j = worldJoints[i], a = proj(j);
+      if(!a) continue;
+      if(j.p >= 0){
+        const b = proj(worldJoints[j.p]);
+        if(b){ octx.beginPath(); octx.moveTo(a[0],a[1]); octx.lineTo(b[0],b[1]); octx.stroke(); }
+      }
+      octx.fillStyle = i >= 23 ? '#FACC15' : '#2EE58D';
+      octx.beginPath(); octx.arc(a[0],a[1], i>=23?4.5:3.2, 0, Math.PI*2); octx.fill();
+    }
+  }
+}
 
 buildStageChips();
 initData();
