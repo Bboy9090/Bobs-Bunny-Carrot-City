@@ -1,0 +1,140 @@
+name: Desktop Package Qualification
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'desktop_suite/**'
+      - 'assets/windows/**'
+      - 'assets/macos/**'
+      - 'store_packaging/macos/**'
+      - 'scripts/zies_gate.py'
+      - 'ZERO_ILLUSION_STANDARD.md'
+      - 'REALITY_AUDIT.md'
+      - '.github/workflows/desktop-package-qualification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-package-qualification-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  windows-package:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact proposed source
+        shell: pwsh
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git config --global core.longpaths true
+          git clone --no-checkout "https://github.com/$env:REPOSITORY.git" source
+          Set-Location source
+          git checkout --detach $env:COMMIT_SHA
+          if ((git rev-parse HEAD) -ne $env:COMMIT_SHA) { throw "Exact-head checkout failed" }
+
+      - name: Install packaging dependencies
+        working-directory: source
+        run: python -m pip install --upgrade pip pyinstaller pywebview flask psutil pillow
+
+      - name: ZIES gate and build real Windows executable
+        working-directory: source
+        shell: pwsh
+        env:
+          CI: 'true'
+        run: |
+          python scripts/zies_gate.py
+          python desktop_suite/build_windows_exe.py
+          $exe = Get-ChildItem dist_windows/*.exe | Select-Object -First 1
+          if (-not $exe -or $exe.Length -le 0) { throw "Windows executable missing or empty" }
+          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
+          $receipt = Get-ChildItem dist_windows/*_selftest.json | Select-Object -First 1
+          python -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('ok') is True, d; print('WINDOWS_PACKAGE_SELFTEST=PASS')" $receipt.FullName
+
+      - name: Retain Windows qualification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bobs-bunny-windows-package-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            source/dist_windows/*.exe
+            source/dist_windows/*_selftest.json
+          if-no-files-found: error
+          retention-days: 14
+
+  macos-package:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact proposed source
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${COMMIT_SHA}"
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+
+      - name: ZIES gate and build real macOS app
+        working-directory: source
+        run: |
+          python3 scripts/zies_gate.py
+          bash desktop_suite/build_macos_linux.sh
+          test -s dist_macos/BobsBunnyCarrotCity-macOS.zip
+          test -s dist_macos/BobsBunnyCarrotCity_selftest_macos.json
+          shasum -a 256 dist_macos/BobsBunnyCarrotCity-macOS.zip
+          python3 -c "import json; d=json.load(open('dist_macos/BobsBunnyCarrotCity_selftest_macos.json')); assert d.get('ok') is True, d; print('MACOS_PACKAGE_SELFTEST=PASS')"
+
+      - name: Retain macOS qualification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bobs-bunny-macos-package-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            source/dist_macos/BobsBunnyCarrotCity-macOS.zip
+            source/dist_macos/BobsBunnyCarrotCity_selftest_macos.json
+          if-no-files-found: error
+          retention-days: 14
+
+  linux-package:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact proposed source
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${COMMIT_SHA}"
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+
+      - name: Install Linux GUI packaging prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-gi gir1.2-webkit2-4.1 libcairo2-dev libgirepository1.0-dev
+
+      - name: ZIES gate and build real Linux executable
+        working-directory: source
+        run: |
+          python3 scripts/zies_gate.py
+          bash desktop_suite/build_macos_linux.sh
+          test -s dist_linux/BobsBunnyCarrotCity-Linux-x86_64.tar.gz
+          test -s dist_linux/BobsBunnyCarrotCity_selftest_linux.json
+          sha256sum dist_linux/BobsBunnyCarrotCity-Linux-x86_64.tar.gz
+          python3 -c "import json; d=json.load(open('dist_linux/BobsBunnyCarrotCity_selftest_linux.json')); assert d.get('ok') is True, d; print('LINUX_PACKAGE_SELFTEST=PASS')"
+
+      - name: Retain Linux qualification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bobs-bunny-linux-package-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            source/dist_linux/BobsBunnyCarrotCity-Linux-x86_64.tar.gz
+            source/dist_linux/BobsBunnyCarrotCity_selftest_linux.json
+          if-no-files-found: error
+          retention-days: 14
