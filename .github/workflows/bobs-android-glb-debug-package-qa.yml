@@ -50,16 +50,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Android API 37 platform if unavailable
+      - name: Verify Android API 37.0 platform (versioned SDK package)
         shell: bash
         run: |
           set -euo pipefail
-          : "${ANDROID_HOME:=$ANDROID_SDK_ROOT}"
-          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root missing}}"
+          # API 37's real SDK package/path is versioned android-37.0.
+          # Do not substitute API 36 or alter compileSdk to conceal failures.
+          if [ ! -f "$SDK/platforms/android-37.0/android.jar" ]; then
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0"
           fi
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -f "$SDK/platforms/android-37.0/android.jar"
+          echo "ANDROID_COMPILE_PLATFORM=android-37.0"
 
       - name: Execute JVM tests and build actual debug APK
         shell: bash
