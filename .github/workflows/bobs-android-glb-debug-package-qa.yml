@@ -1,0 +1,126 @@
+name: Bob's Bunny Android GLB Debug Package Qualification
+
+on:
+  push:
+    branches:
+      - feat/bobs-android-glb-qa-20261204
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bobs-glb-debug-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-glb-package:
+    name: Exact SHA source / JVM / packaged bytes (NOT GLES playback)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record immutable source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "EXACT_SOURCE_SHA=$GITHUB_SHA"
+
+      - name: Verify all 22 source GLBs and strict binary validators
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets/models
+          sha256sum --check SHA256SUMS
+          test "$(find . -type f -name '*.glb' | wc -l)" -eq 22
+          cd ../..
+          python3 tools/validate_bobs_bunny_glbs.py assets/models/characters
+          python3 tools/validate_bobs_bunny_glbs.py assets/models/villains
+          python3 tools/validate_bobs_bunny_glbs.py --worlds assets/models/worlds
+
+      - name: Configure Java and Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android API 37 platform if unavailable
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:=$ANDROID_SDK_ROOT}"
+          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          fi
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+
+      - name: Execute JVM tests and build actual debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --console=plain
+
+      - name: Independently inspect exact built APK asset bytes and hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+          import zipfile
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path(".")
+          apks = list(root.glob("app/build/outputs/apk/debug/*.apk"))
+          if len(apks) != 1:
+              raise SystemExit(f"Expected one debug APK; found {len(apks)}")
+          apk = apks[0]
+          manifest = (root / "assets/models/SHA256SUMS").read_text().splitlines()
+          entries = [line.split(maxsplit=1) for line in manifest]
+          if len(entries) != 22 or len({path for _, path in entries}) != 22:
+              raise SystemExit("Manifest must contain 22 unique GLBs")
+          with zipfile.ZipFile(apk) as z:
+              bundled = {n for n in z.namelist() if n.startswith("assets/models/") and n.endswith(".glb")}
+              expected = {"assets/models/" + p for _, p in entries}
+              if bundled != expected:
+                  raise SystemExit(f"Packaged GLB paths mismatch: missing={expected-bundled}, extra={bundled-expected}")
+              for digest, path in entries:
+                  src = (root / "assets/models" / path).read_bytes()
+                  packaged = z.read("assets/models/" + path)
+                  if src != packaged or hashlib.sha256(packaged).hexdigest() != digest:
+                      raise SystemExit(f"Packaged bytes/hash mismatch: {path}")
+              if z.read("assets/models/SHA256SUMS") != (root / "assets/models/SHA256SUMS").read_bytes():
+                  raise SystemExit("Packaged SHA256SUMS differs from source")
+          suites = list(root.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          if not suites:
+              raise SystemExit("No JUnit XML found")
+          cases = failures = errors = skips = 0
+          for file in suites:
+              s = ET.parse(file).getroot()
+              cases += int(s.attrib.get("tests", 0))
+              failures += int(s.attrib.get("failures", 0))
+              errors += int(s.attrib.get("errors", 0))
+              skips += int(s.attrib.get("skipped", 0))
+          if cases < 1 or failures or errors or skips:
+              raise SystemExit(f"JVM tests not clean: {cases=} {failures=} {errors=} {skips=}")
+          print("EXACT_APK_SHA256=" + hashlib.sha256(apk.read_bytes()).hexdigest())
+          print(f"PACKAGED_GLB_BYTES_VERIFIED=22/22 JVM_TESTS={cases} FAILURES=0 SKIPS=0")
+          PY
+
+      - name: State what this workflow did not prove
+        if: always()
+        shell: bash
+        run: |
+          echo "ANDROID_INSTRUMENTATION_VERIFIED_BY_THIS_WORKFLOW=false"
+          echo "NATIVE_GLES_GLB_SKINNING_VERIFIED=false"
+          echo "NATIVE_ANIMATION_PLAYBACK_VERIFIED=false"
+          echo "USER_APPROVAL_OF_RIG_ART_VERIFIED=false"
+          echo "RELEASE_BUILD_VERIFIED=false"
