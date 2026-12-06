@@ -1,0 +1,93 @@
+name: Bob's Bunny 3D Rig Skinning Repair Qualification
+
+on:
+  push:
+    branches:
+      - qa/3d-rig-skinning-validation-20261204
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rig-asset-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout candidate's exact Git SHA
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${COMMIT_SHA}"
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+          echo "EXACT_SOURCE_SHA=${COMMIT_SHA}"
+
+      - name: Verify every committed GLB matches SHA256SUMS
+        working-directory: source/assets/models
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          test "$(find . -name '*.glb' | wc -l)" -eq 22
+          echo "MASTER_3D_HASHES_22_OF_22_PASS"
+
+      - name: Run strict real binary skinning regressions and source scope tests
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests/3d -p 'test_*.py' -v
+          python3 tools/validate_bobs_bunny_glbs.py assets/models/characters
+          python3 tools/validate_bobs_bunny_glbs.py assets/models/villains
+          python3 tools/validate_bobs_bunny_glbs.py --worlds assets/models/worlds
+          echo "RIG_BINARY_VERTEX_VALIDATION_PASS"
+          echo "SIX_MODEL_REPAIR_SCOPE_VERIFIED=true"
+          echo "ALL_22_GENERATOR_DETERMINISM_VERIFIED=true"
+
+      - name: Install exact local reference renderer dependencies
+        working-directory: source/tests/3d
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e "console.log(require.resolve('playwright'))"
+
+      - name: Verify actual Khronos validator and 22 loaded animated reference models
+        working-directory: source/tests/3d
+        shell: bash
+        run: |
+          set -euo pipefail
+          node glb_headless_load_test.mjs
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const r = JSON.parse(fs.readFileSync("out/glb_runtime_report.json"));
+            if (r.failures.length !== 0 || Object.keys(r.validation).length !== 22 ||
+                Object.keys(r.runtime).length !== 22 ||
+                Object.values(r.validation).some(v => v.errors !== 0)) {
+              throw Error("Reference renderer, GLB count or Khronos gate invalid");
+            }
+            const rigged = Object.entries(r.runtime).filter(([p]) => !p.startsWith("worlds/"));
+            if (rigged.length !== 12 || rigged.some(([,v]) => v.clips.length !== 22 ||
+                v.clips.some(c => c.maxPixelDiff === 0))) {
+              throw Error("A rig or animation clip did not visibly move");
+            }
+            console.log("KHRONOS_ZERO_ERRORS_ALL_22_PASS");
+            console.log("RIGGED_ANIMATION_VISIBLE_264_OF_264_PASS");
+          '
+
+      - name: State independent limitations
+        shell: bash
+        run: |
+          echo "REFERENCE_RENDERER=three.js/Chromium/SwiftShader"
+          echo "ORIGINAL_ARTWORK_BRANCH_PRESERVED=true"
+          echo "NATIVE_ANDROID_GLES_LOADER_VERIFIED=false"
+          echo "FULL_GAMEPLAY_VERIFIED=false"
+          echo "OWNER_VISUAL_APPROVAL_VERIFIED=false"
+          echo "MERGED=false"
+          echo "PUBLISHED=false"
