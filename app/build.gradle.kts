@@ -34,6 +34,10 @@ android {
     buildFeatures {
         compose = true
     }
+    // QA-only: embed the repaired master GLBs and their SHA-256 manifest in
+    // DEBUG APKs. Release packaging stays unchanged pending art approval
+    // and an independently qualified native skinned-mesh renderer.
+    sourceSets.getByName("debug").assets.srcDir("$rootDir/assets")
 }
 
 dependencies {
