@@ -23,7 +23,7 @@ adb shell wm density > "$output_dir/display-density-$label.txt" || true
 # Run visual qualification alone first. The matrix gives each viewport a fresh
 # emulator so the second-size result is not contaminated by another launch.
 ./gradlew connectedDebugAndroidTest --console=plain \
-  '-Pandroid.testInstrumentationRunnerArguments.class=com.example.myapplication.ExampleInstrumentedTest#w1One_visualCaptureWaitsForFirst3dDraw'
+  '-Pandroid.testInstrumentationRunnerArguments.class=com.bluephoenixstudios.bobsbunnycarrotcity.ExampleInstrumentedTest#w1One_visualCaptureWaitsForFirst3dDraw'
 visual_status=$?
 if adb pull /sdcard/Download/bobs_w1_1_visual_qa.png "$output_dir/w1-1-$label.png"; then
   file "$output_dir/w1-1-$label.png" | tee "$output_dir/image-info.txt"

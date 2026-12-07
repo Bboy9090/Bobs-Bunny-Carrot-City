@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myapplication"
+    namespace = "com.bluephoenixstudios.bobsbunnycarrotcity"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.myapplication"
+        applicationId = "com.bluephoenixstudios.bobsbunnycarrotcity"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -34,10 +34,8 @@ android {
     buildFeatures {
         compose = true
     }
-    // QA-only: embed the repaired master GLBs and their SHA-256 manifest in
-    // DEBUG APKs. Release packaging stays unchanged pending art approval
-    // and an independently qualified native skinned-mesh renderer.
-    sourceSets.getByName("debug").assets.srcDir("$rootDir/assets")
+    // Package the repaired master GLBs and their SHA-256 manifest in all variants (including release).
+    sourceSets.getByName("main").assets.srcDir("$rootDir/assets")
 }
 
 dependencies {
