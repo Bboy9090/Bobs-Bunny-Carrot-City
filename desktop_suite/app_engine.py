@@ -1,11 +1,17 @@
 """Bob's Bunny: Carrot City — Hardened Cross-OS Save & Swag Backend (Mixed with MacBook PR #6 Save Hardening)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
 import struct
 import tempfile
+import threading
+import time
+import uuid
+from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 import platform_exclusive
@@ -23,6 +29,61 @@ VALID_RANKS = {"S", "A", "B", "C"}
 RANK_ORDER = {"S": 4, "A": 3, "B": 2, "C": 1}
 ALLOWED_STAGE_IDS = set(range(1, 13))  # Stages 1..6 (World 1) + Stages 7..12 (World 2)
 MAX_STAGE_ID = 12
+
+# File replacement alone is atomic, but a read-modify-write is not.
+# Both threads and separate desktop processes may point at the same save path.
+_SAVE_TRANSACTION_LOCK = threading.RLock()
+
+
+@contextmanager
+def cross_process_save_lock():
+    """Serialize save transactions across processes sharing one data directory.
+
+    The lock file is intentionally persistent: deleting it while a process holds
+    it would allow a second process to lock a different inode. This is a local
+    filesystem lock, not a network/distributed datastore transaction.
+    """
+    lock_path = _save_path().with_suffix(".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+            # msvcrt locks an existing one-byte range from the current position.
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            deadline = time.monotonic() + 15.0
+            while True:
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Timed out waiting for save profile file lock")
+                    time.sleep(0.025)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def synchronized_save_transaction(function):
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with _SAVE_TRANSACTION_LOCK:
+            with cross_process_save_lock():
+                return function(*args, **kwargs)
+    return wrapped
 
 DEFAULT_SAVE = {
     "carrots": 0,
@@ -119,6 +180,7 @@ def build_boss_rush_leaderboard(records: dict) -> list[dict]:
     return rows
 
 
+@synchronized_save_transaction
 def record_boss_rush_run(raw_payload: dict) -> tuple[bool, dict | str]:
     """Validate and atomically persist a Boss Rush completion record with NaN/bounds clamping."""
     if not isinstance(raw_payload, dict):
@@ -226,29 +288,117 @@ def sanitize_save(raw: dict) -> dict:
     return out
 
 
+class SaveCorruptionError(ValueError):
+    """An existing save cannot be trusted; never replace it with defaults."""
+
+
 def load_save() -> dict:
     p = _save_path()
-    if p.exists():
-        try:
-            return sanitize_save(json.loads(p.read_text(encoding="utf-8")))
-        except Exception:
-            pass
-    return sanitize_save(DEFAULT_SAVE)
+    try:
+        serialized = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return sanitize_save(DEFAULT_SAVE)
+    except (OSError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is unreadable") from exc
+    try:
+        raw = json.loads(serialized)
+    except (ValueError, UnicodeError) as exc:
+        raise SaveCorruptionError("Existing save profile is malformed") from exc
+    if not isinstance(raw, dict):
+        raise SaveCorruptionError("Existing save profile must be a JSON object")
+    return sanitize_save(raw)
+
+
+class SaveDurabilityUncertainError(OSError):
+    """Replacement occurred, but directory durability was not confirmed."""
+
+
+def export_corrupt_save_evidence() -> dict:
+    """Copy a corrupt save byte-for-byte without modifying or repairing it."""
+    source = _save_path()
+    if not source.exists() or not source.is_file():
+        raise FileNotFoundError("Save profile does not exist")
+
+    try:
+        load_save()
+    except SaveCorruptionError:
+        pass
+    else:
+        raise ValueError("Existing save profile is valid; corrupt-save export refused")
+
+    original = source.read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+    export_dir = source.parent / "recovery_exports"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(export_dir, 0o700)
+
+    target = export_dir / f"save_profile.corrupt.{uuid.uuid4().hex}.bin"
+    with target.open("xb") as handle:
+        handle.write(original)
+        handle.flush()
+        os.fsync(handle.fileno())
+    if os.name == "posix":
+        os.chmod(target, 0o600)
+
+    copied = target.read_bytes()
+    if copied != original:
+        target.unlink(missing_ok=True)
+        raise OSError("Corrupt-save evidence verification failed: byte mismatch")
+    copied_digest = hashlib.sha256(copied).hexdigest()
+    if copied_digest != digest:
+        target.unlink(missing_ok=True)
+        raise OSError("Corrupt-save evidence verification failed: SHA-256 mismatch")
+
+    try:
+        _sync_save_directory(export_dir)
+    except OSError as exc:
+        raise SaveDurabilityUncertainError(
+            "Corrupt-save evidence was copied, but export-directory durability could not be confirmed"
+        ) from exc
+
+    return {
+        "ok": True,
+        "export_path": str(target),
+        "sha256": digest,
+        "bytes": len(original),
+        "original_preserved": source.read_bytes() == original,
+        "repaired": False,
+    }
+
+def _sync_save_directory(directory: Path) -> None:
+    # POSIX directory fsync persists the rename on supported filesystems.
+    # Windows retains atomic replacement; directory durability is not certified.
+    if os.name != "posix":
+        return
+    fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def write_save(data: dict) -> dict:
     clean = sanitize_save(data)
     p = _save_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    # Atomic write prevents save corruption on power loss/crash
+    # Atomic replacement avoids exposing partially written JSON.
     fd, tmp_name = tempfile.mkstemp(prefix="bunny_save_", suffix=".tmp", dir=str(p.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(clean, f, indent=2)
+            # Ensure the new JSON reaches the filesystem before exposing it.
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp_name, p)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
         raise
+    try:
+        _sync_save_directory(p.parent)
+    except OSError as exc:
+        # The rename already happened; do not suggest rollback or blindly retry.
+        raise SaveDurabilityUncertainError("Save replaced; directory sync failed") from exc
     return clean
 
 
@@ -304,6 +454,62 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     ui_dir = bundle_root / "ui"
     assets_dir = bundle_root / "assets"
     models_dir = _resolve_models_dir(bundle_root)
+    canonical_local_origin = f"http://127.0.0.1:{port}"
+    canonical_host = f"127.0.0.1:{port}"
+
+    @app.before_request
+    def guard_browser_origin_on_local_api():
+        # A localhost binding does NOT make browser writes same-origin:
+        # an unrelated web page can send a simple text/plain no-cors POST.
+        # Only the locally served app's exact origin may write through a
+        # browser. A missing Origin is retained for native/non-browser
+        # callers and does not constitute authentication of local processes.
+        if not request.path.startswith("/api/"):
+            return None
+        if request.host != canonical_host:
+            return jsonify({
+                "ok": False, "code": "INVALID_LOCAL_HOST",
+                "error": "API requests must use the app's exact local host.",
+            }), 403
+        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return None
+        origin = request.headers.get("Origin")
+        if origin is not None and origin != canonical_local_origin:
+            return jsonify({
+                "ok": False, "code": "CROSS_ORIGIN_WRITE_BLOCKED",
+                "error": "Cross-origin writes to the local game profile are forbidden.",
+            }), 403
+        site = request.headers.get("Sec-Fetch-Site")
+        if site is not None and site not in {"same-origin", "none"}:
+            return jsonify({
+                "ok": False, "code": "CROSS_ORIGIN_WRITE_BLOCKED",
+                "error": "Browser write must originate from the local game interface.",
+            }), 403
+        # A simple cross-origin form/no-cors POST must not use get_json(force=True)
+        # to bypass the application/json preflight protection.
+        if request.path in {"/api/save", "/api/swag/buy", "/api/boss-rush/save"} and not request.is_json:
+            return jsonify({
+                "ok": False, "code": "JSON_CONTENT_TYPE_REQUIRED",
+                "error": "This game API accepts only application/json write payloads.",
+            }), 415
+        return None
+
+    @app.errorhandler(SaveCorruptionError)
+    def corrupt_profile(_error):
+        # Do not silently reset the profile or return a successful default save.
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_PROFILE_CORRUPT",
+            "error": "The saved profile could not be read. Original data was preserved.",
+        }), 409
+
+    @app.errorhandler(SaveDurabilityUncertainError)
+    def uncertain_save(_error):
+        return jsonify({
+            "ok": False,
+            "code": "SAVE_DURABILITY_UNCERTAIN",
+            "error": "Save replacement occurred, but durability could not be confirmed. Reload the profile before retrying.",
+        }), 503
 
     @app.route("/")
     def index():
@@ -347,7 +553,27 @@ def start_server(port: int, bundle_root: Path, meta: dict):
     def get_platform():
         return jsonify(platform_exclusive.get_system_overview())
 
+    @app.route("/api/save/export-corrupt", methods=["POST"])
+    @synchronized_save_transaction
+    def export_corrupt_save_route():
+        try:
+            result = export_corrupt_save_evidence()
+        except FileNotFoundError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_MISSING",
+                "error": "No save profile exists to export.",
+            }), 404
+        except ValueError:
+            return jsonify({
+                "ok": False,
+                "code": "SAVE_PROFILE_NOT_CORRUPT",
+                "error": "The current save profile is valid; corrupt-save evidence export was refused.",
+            }), 409
+        return jsonify(result)
+
     @app.route("/api/save", methods=["GET", "POST"])
+    @synchronized_save_transaction
     def save_route():
         if request.method == "GET":
             return jsonify({"save": load_save(), "catalog": SWAG_CATALOG})
@@ -360,6 +586,7 @@ def start_server(port: int, bundle_root: Path, meta: dict):
         return jsonify({"ok": True, "save": saved})
 
     @app.route("/api/swag/buy", methods=["POST"])
+    @synchronized_save_transaction
     def buy_swag():
         body = request.get_json(force=True, silent=True) or {}
         item_id = body.get("id")
