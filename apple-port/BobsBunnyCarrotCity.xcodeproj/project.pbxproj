@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        B0B500000000000000000010 /* GLTFKit2 in Frameworks */ = {isa = PBXBuildFile; productRef = B0B500000000000000000011 /* GLTFKit2 */; };
+        B0B500000000000000000012 /* GLTFKit2 in Frameworks */ = {isa = PBXBuildFile; productRef = B0B500000000000000000013 /* GLTFKit2 */; };
+		B0B500000000000000000001 /* models in Resources */ = {isa = PBXBuildFile; fileRef = B0B500000000000000000003 /* models */; };
+		B0B500000000000000000002 /* models in Resources */ = {isa = PBXBuildFile; fileRef = B0B500000000000000000003 /* models */; };
 		1C4B2E402BB41EC7E7B2B3F7 /* BobsBunnyCarrotCityAppleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A737E0441E1BF8EFECC8673 /* BobsBunnyCarrotCityAppleApp.swift */; };
 		3B88A14A7DA40E9F56D3C6AD /* CarrotStyleComboEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 993B9AF489540C2C33E12D4C /* CarrotStyleComboEngine.swift */; };
 		5D898E7B0862934877CE88F7 /* CarrotStyleComboEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 993B9AF489540C2C33E12D4C /* CarrotStyleComboEngine.swift */; };
@@ -17,6 +21,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B0B500000000000000000003 /* models */ = {isa = PBXFileReference; lastKnownFileType = folder; name = models; path = ../assets/models; sourceTree = "<group>"; };
 		2A737E0441E1BF8EFECC8673 /* BobsBunnyCarrotCityAppleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobsBunnyCarrotCityAppleApp.swift; sourceTree = "<group>"; };
 		340856B45C1498822CBADA5C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		37D21507E446D3235A33E9E8 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
@@ -24,6 +29,11 @@
 		649E876D05BE25E9F81AB069 /* BobsBunnyCarrotCity_macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BobsBunnyCarrotCity_macOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		993B9AF489540C2C33E12D4C /* CarrotStyleComboEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrotStyleComboEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        B0B500000000000000000014 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B0B500000000000000000010 /* GLTFKit2 in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+        B0B500000000000000000015 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B0B500000000000000000012 /* GLTFKit2 in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		8C6321C1D709CA403D8D3088 = {
@@ -34,6 +44,7 @@
 				993B9AF489540C2C33E12D4C /* CarrotStyleComboEngine.swift */,
 				340856B45C1498822CBADA5C /* PrivacyInfo.xcprivacy */,
 				D1EDBEFFD2417B8DDF6F9569 /* Products */,
+				B0B500000000000000000003 /* models */,
 			);
 			sourceTree = "<group>";
 		};
@@ -54,7 +65,8 @@
 			buildConfigurationList = 6A3048AFF9DB56D134A4E37C /* Build configuration list for PBXNativeTarget "BobsBunnyCarrotCity_macOS" */;
 			buildPhases = (
 				2CD28B83EFD9591A6642D96B /* Sources */,
-				7D5396F4933AF5606B0F08C7 /* Resources */,
+				B0B500000000000000000014 /* Frameworks */,
+                7D5396F4933AF5606B0F08C7 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -62,6 +74,7 @@
 			);
 			name = BobsBunnyCarrotCity_macOS;
 			packageProductDependencies = (
+                B0B500000000000000000011 /* GLTFKit2 */,
 			);
 			productName = BobsBunnyCarrotCity_macOS;
 			productReference = 649E876D05BE25E9F81AB069 /* BobsBunnyCarrotCity_macOS.app */;
@@ -72,7 +85,8 @@
 			buildConfigurationList = 57905F7EB14E417A3D7DAB59 /* Build configuration list for PBXNativeTarget "BobsBunnyCarrotCity_iOS" */;
 			buildPhases = (
 				C09B7565F428F1EB31C9D619 /* Sources */,
-				C872DEC5B426463D0B98E24E /* Resources */,
+				B0B500000000000000000015 /* Frameworks */,
+                C872DEC5B426463D0B98E24E /* Resources */,
 			);
 			buildRules = (
 			);
@@ -80,6 +94,7 @@
 			);
 			name = BobsBunnyCarrotCity_iOS;
 			packageProductDependencies = (
+                B0B500000000000000000013 /* GLTFKit2 */,
 			);
 			productName = BobsBunnyCarrotCity_iOS;
 			productReference = 419F5B3F30B91677CFF7D002 /* BobsBunnyCarrotCity_iOS.app */;
@@ -103,7 +118,8 @@
 				Base,
 				en,
 			);
-			mainGroup = 8C6321C1D709CA403D8D3088;
+			packageReferences = (B0B500000000000000000016 /* GLTFKit2 */,);
+            mainGroup = 8C6321C1D709CA403D8D3088;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D1EDBEFFD2417B8DDF6F9569 /* Products */;
@@ -123,6 +139,7 @@
 			files = (
 				977BB168F462FE2C7F386608 /* AppIcon.icns in Resources */,
 				EEB84F981622ED9B5263C2CD /* PrivacyInfo.xcprivacy in Resources */,
+				B0B500000000000000000002 /* models in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +148,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E34CEE588E8BD53BC29409C3 /* PrivacyInfo.xcprivacy in Resources */,
+				B0B500000000000000000001 /* models in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,6 +402,15 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+/* Begin XCRemoteSwiftPackageReference section */
+        B0B500000000000000000016 /* GLTFKit2 */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/warrenm/GLTFKit2.git"; requirement = {kind = exactVersion; version = 0.5.15; }; };
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+        B0B500000000000000000011 /* GLTFKit2 */ = {isa = XCSwiftPackageProductDependency; package = B0B500000000000000000016 /* GLTFKit2 */; productName = GLTFKit2; };
+        B0B500000000000000000013 /* GLTFKit2 */ = {isa = XCSwiftPackageProductDependency; package = B0B500000000000000000016 /* GLTFKit2 */; productName = GLTFKit2; };
+/* End XCSwiftPackageProductDependency section */
+
 	};
 	rootObject = ED990E0CAC46FA53FF36C57C /* Project object */;
 }

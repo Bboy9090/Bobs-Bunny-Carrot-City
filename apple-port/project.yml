@@ -4,14 +4,23 @@ options:
   deploymentTarget:
     iOS: "17.0"
     macOS: "13.0"
+packages:
+  GLTFKit2:
+    url: https://github.com/warrenm/GLTFKit2.git
+    exactVersion: 0.5.15
 targets:
   BobsBunnyCarrotCity_iOS:
     type: application
     platform: iOS
+    dependencies:
+      - package: GLTFKit2
     sources:
       - path: CarrotStyleComboEngine.swift
       - path: BobsBunnyCarrotCityAppleApp.swift
       - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../assets/models
+        type: folder
         buildPhase: resources
     settings:
       base:
@@ -23,10 +32,15 @@ targets:
   BobsBunnyCarrotCity_macOS:
     type: application
     platform: macOS
+    dependencies:
+      - package: GLTFKit2
     sources:
       - path: CarrotStyleComboEngine.swift
       - path: BobsBunnyCarrotCityAppleApp.swift
       - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../assets/models
+        type: folder
         buildPhase: resources
       - path: AppIcon.icns
         buildPhase: resources

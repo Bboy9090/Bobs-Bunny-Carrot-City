@@ -2,11 +2,13 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `c2017121` (verified 2026-12-07 after merging `#27`)
-- **Open Feature/Fix PRs:** `0` (prior to adding this protocol doc)
-- **Playable Build Status:**
-  - `main` includes `#23` + `#27` (`fix/ios-bundle-executable-and-android-release`), fixing `apple-port/Info.plist` `CFBundleExecutable` for iOS Simulator/TestFlight, aligning `com.bluephoenixstudios.bobsbunnycarrotcity`, and wiring Android release assets (`Android CI/Unit Tests` + `Product identity source` passing).
-  - Features 22 repaired `.glb` character/boss rigs, 10 worlds, `CarrotStyleComboEngine`, and `24K Carrot Crown Finale`.
+- **Blessed `main` SHA:** `09fb887f` (verified after merging `#23`, `#27`, and `#28`)
+- **Active Feature/Fix PR:** `feat/native-3d-gameplay-qualification` (iOS Simulator build/launch smoke + Swift combo engine + 3D GLB skinning/reproducibility qualification)
+- **Verified Runtime & Asset Qualification (2026-12-08):**
+  - `python3 tests/test_product_identity.py`: `7/7` passed.
+  - `python3 -m unittest tests/3d/test_generator_reproducibility.py tests/3d/test_rig_skinning.py -v`: `8/8` passed (10 world `.glb`s + 12 character/villain rigged `.glb`s rebuild identically and pass skinning/weight validation). Note: `test_skinning_scope.py` needs git ancestor `6da177c5f` (excluded on shallow clones) and `glb_headless_load_test.mjs` needs `playwright`.
+  - `swiftc` + `verify_apple_port.swift`: passed (`PASS: Bob's Bunny: Carrot City Apple Swift Engine & 20-Stage Catalog Verified`).
+  - `xcodebuild` (`BobsBunnyCarrotCity_iOS`, Xcode 26.5 / iPhoneSimulator 26.5) + `xcrun simctl install`/`launch` on iPhone 17 Simulator (`33E584FA-6DA8-402C-8498-3CDB838F3CBD`): built, installed, launched, and rendered non-blank `1206x2622` UI. Note: `apple-port/` currently renders a SwiftUI 2D stage view rather than the 22 `.glb` meshes; Android Gradle runs in GitHub CI (no local JVM); physical hardware is `NOT TESTED`.
 
 ## Canon & Visual Lock (Do Not Regress)
 
@@ -15,5 +17,4 @@
 
 ## Next Single Priority Task
 
-1. Cut and runtime-smoke the TestFlight iOS archive and Google Play Internal `.aab` build directly from `origin/main`.
-2. Any device-smoke fixes go into **one** PR branch off fresh `origin/main`.
+1. Wire native 3D SceneKit/WebView/Filament rendering for the 22 `.glb` rigs in `apple-port/` / Android runtime and test on physical iOS/Android hardware (TestFlight + Play Internal `.aab`) off fresh `origin/main`.
