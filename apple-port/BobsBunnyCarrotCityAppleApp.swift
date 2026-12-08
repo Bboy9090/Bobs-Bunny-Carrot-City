@@ -393,6 +393,10 @@ private struct CarrotCityHeroStage: View {
         animations = source.animations
         play("idle", repeatCount: .greatestFiniteMagnitude)
         moveCharacter()
+        #if DEBUG
+        let receipt = "CARROT_CITY_RIG_LOADED hero=\(hero.rawValue) clips=\(animations.count)\n"
+        FileHandle.standardOutput.write(Data(receipt.utf8))
+        #endif
     }
 
     private func moveCharacter() {
@@ -411,10 +415,10 @@ private struct CarrotCityHeroStage: View {
         animation.repeatCount = repeatCount
         if name == "jump" {
             root.animationPlayer(forKey: "idle")?.paused = true
-            animation.animationDidStop = { _, _, finished in
+            animation.animationDidStop = { [weak root] _, _, finished in
                 if finished {
                     DispatchQueue.main.async {
-                        root.animationPlayer(forKey: "idle")?.paused = false
+                        root?.animationPlayer(forKey: "idle")?.paused = false
                     }
                 }
             }

@@ -26,3 +26,32 @@ jobs:
         run: |
           bash apple-port/verify_bundled_models.sh \
             "$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
+      - name: Confirm bundled Bob rig initializes in the running iOS app
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          devices = [d for runtime, entries in reversed(list(runtimes.items()))
+                     if ".iOS-" in runtime for d in entries
+                     if d["isAvailable"] and d["name"].startswith("iPhone")]
+          if not devices:
+              sys.exit("No iPhone Simulator is available")
+          print(next((d for d in devices if d["state"] == "Booted"), devices[0])["udid"])
+          ')"
+          xcrun simctl bootstatus "$device" -b
+          app="$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
+          xcrun simctl install "$device" "$app"
+          output="$RUNNER_TEMP/bunny-runtime.txt"
+          xcrun simctl launch --stdout="$output" --stderr="$RUNNER_TEMP/bunny-errors.txt" \
+            "$device" com.bluephoenixstudios.bobsbunnycarrotcity
+          for attempt in {1..40}; do
+            if grep -q 'CARROT_CITY_RIG_LOADED hero=hero_bobs clips=22' "$output"; then
+              grep 'CARROT_CITY_RIG_LOADED' "$output"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$output" "$RUNNER_TEMP/bunny-errors.txt"
+          echo "Bob's bundled skinned 3D rig did not initialize"
+          exit 1
