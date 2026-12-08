@@ -43,9 +43,13 @@ jobs:
           app="$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
           xcrun simctl install "$device" "$app"
           bundle_id=com.bluephoenixstudios.bobsbunnycarrotcity
+          evidence="$RUNNER_TEMP/bunny-visual-qa"
+          mkdir -p "$evidence"
+          git rev-parse HEAD > "$evidence/BUILD-SHA.txt"
+          printf 'Simulator UDID: %s\n' "$device" >> "$evidence/BUILD-SHA.txt"
           for hero in hero_bobs hero_brick_badger hero_roxy_fox hero_golden_bobs hero_empress_bunzilla hero_don_foxone; do
-            output="$RUNNER_TEMP/$hero-runtime.txt"
-            errors="$RUNNER_TEMP/$hero-errors.txt"
+            output="$evidence/$hero-runtime.txt"
+            errors="$evidence/$hero-errors.txt"
             hop=0
             if [[ "$hero" == hero_bobs ]]; then hop=1; fi
             SIMCTL_CHILD_CARROT_CITY_QA_HERO="$hero" SIMCTL_CHILD_CARROT_CITY_QA_HOP="$hop" \
@@ -66,5 +70,15 @@ jobs:
               echo "Simulator QA failed for $hero"
               exit 1
             fi
+            xcrun simctl io "$device" screenshot "$evidence/$hero.png"
+            test -s "$evidence/$hero.png"
             cat "$output"
           done
+      - name: Upload exact-head Simulator captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunny-ios-visual-qa-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bunny-visual-qa/
+          retention-days: 14
+          if-no-files-found: ignore
