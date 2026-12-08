@@ -6,6 +6,8 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>Bob's Bunny: Carrot City</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.bluephoenixstudios.bobsbunnycarrotcity</string>
 	<key>CFBundleName</key>
