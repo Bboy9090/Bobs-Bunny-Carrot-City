@@ -26,7 +26,7 @@ jobs:
         run: |
           bash apple-port/verify_bundled_models.sh \
             "$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
-      - name: Confirm bundled Bob rig initializes in the running iOS app
+      - name: Launch all six hero rigs and exercise Bob’s Hop Boost
         run: |
           set -euo pipefail
           device="$(xcrun simctl list devices available -j | python3 -c '
@@ -42,16 +42,29 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           app="$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
           xcrun simctl install "$device" "$app"
-          output="$RUNNER_TEMP/bunny-runtime.txt"
-          xcrun simctl launch --stdout="$output" --stderr="$RUNNER_TEMP/bunny-errors.txt" \
-            "$device" com.bluephoenixstudios.bobsbunnycarrotcity
-          for attempt in {1..40}; do
-            if grep -q 'CARROT_CITY_RIG_LOADED hero=hero_bobs clips=22' "$output"; then
-              grep 'CARROT_CITY_RIG_LOADED' "$output"
-              exit 0
+          bundle_id=com.bluephoenixstudios.bobsbunnycarrotcity
+          for hero in hero_bobs hero_brick_badger hero_roxy_fox hero_golden_bobs hero_empress_bunzilla hero_don_foxone; do
+            output="$RUNNER_TEMP/$hero-runtime.txt"
+            errors="$RUNNER_TEMP/$hero-errors.txt"
+            hop=0
+            if [[ "$hero" == hero_bobs ]]; then hop=1; fi
+            SIMCTL_CHILD_CARROT_CITY_QA_HERO="$hero" SIMCTL_CHILD_CARROT_CITY_QA_HOP="$hop" \
+              xcrun simctl launch --terminate-running-process --stdout="$output" --stderr="$errors" \
+              "$device" "$bundle_id"
+            passed=0
+            for attempt in {1..40}; do
+              if grep -q "CARROT_CITY_RIG_LOADED hero=$hero clips=22" "$output"; then
+                if [[ "$hop" == 0 ]] || grep -q "CARROT_CITY_HOP_COMPLETED hero=$hero" "$output"; then
+                  passed=1
+                  break
+                fi
+              fi
+              sleep 1
+            done
+            if [[ "$passed" != 1 ]]; then
+              cat "$output" "$errors"
+              echo "Simulator QA failed for $hero"
+              exit 1
             fi
-            sleep 1
+            cat "$output"
           done
-          cat "$output" "$RUNNER_TEMP/bunny-errors.txt"
-          echo "Bob's bundled skinned 3D rig did not initialize"
-          exit 1

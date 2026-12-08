@@ -31,7 +31,7 @@ struct BobsBunnyAppleRootView: View {
     @AppStorage("bb_peak_rank_v1") private var savedPeakRank: String = "D"
     @AppStorage("bb_sfx_muted_v1") private var sfxMuted: Bool = false
 
-    @State private var selectedHero: PlayableHero = .bobsBunny
+    @State private var selectedHero: PlayableHero = BobsBunnyAppleRootView.initialHero
     @State private var selectedStage: CarrotStageDescriptor = CarrotCityCatalog.stages[0]
     @State private var styleEngine = CarrotStyleComboEngine()
     @State private var swagMeter: Double = 0.55
@@ -41,6 +41,24 @@ struct BobsBunnyAppleRootView: View {
     @State private var styleScoreDisplay: Int = 0
     @State private var styleRankCodeDisplay: String = "D"
     @State private var styleRankTitleDisplay: String = "Warmup Hop"
+
+    private static var initialHero: PlayableHero {
+        #if DEBUG
+        if let value = ProcessInfo.processInfo.environment["CARROT_CITY_QA_HERO"],
+           let hero = PlayableHero(rawValue: value) {
+            return hero
+        }
+        #endif
+        return .bobsBunny
+    }
+
+    private func hopBoost() {
+        swagMeter = min(1.0, swagMeter + 0.12)
+        stageProgress = min(0.86, stageProgress + 0.06)
+        runnerBobPhase += 1.2
+        CarrotSoundFX.play(muted: sfxMuted)
+        syncState("Turbo hop boost engaged! Swag \(Int(swagMeter * 100))%.")
+    }
 
     private var finaleReady: Bool {
         styleEngine.canTriggerFinale(swagMeter: swagMeter)
@@ -118,6 +136,17 @@ struct BobsBunnyAppleRootView: View {
                 .id(selectedHero)
                 .frame(height: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
+                #if DEBUG
+                .task {
+                    guard ProcessInfo.processInfo.environment["CARROT_CITY_QA_HOP"] == "1" else { return }
+                    do {
+                        try await Task.sleep(nanoseconds: 3_000_000_000)
+                        hopBoost()
+                    } catch {
+                        // The stage was removed before the QA action could run.
+                    }
+                }
+                #endif
 
             HStack(spacing: 12) {
                 Text("SWAG \(Int(swagMeter * 100))% • \(styleRankTitleDisplay)")
@@ -125,13 +154,7 @@ struct BobsBunnyAppleRootView: View {
                     .foregroundStyle(.white.opacity(0.9))
                 ProgressView(value: swagMeter)
                     .tint(finaleReady ? .yellow : .cyan)
-                Button("Hop Boost (Space)") {
-                    swagMeter = min(1.0, swagMeter + 0.12)
-                    stageProgress = min(0.86, stageProgress + 0.06)
-                    runnerBobPhase += 1.2
-                    CarrotSoundFX.play(muted: sfxMuted)
-                    syncState("Turbo hop boost engaged! Swag \(Int(swagMeter * 100))%.")
-                }
+                Button("Hop Boost (Space)", action: hopBoost)
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.space, modifiers: [])
                 .accessibilityLabel("Hop boost forward")
@@ -414,11 +437,16 @@ private struct CarrotCityHeroStage: View {
         animation.usesSceneTimeBase = false
         animation.repeatCount = repeatCount
         if name == "jump" {
+            let heroID = hero.rawValue
             root.animationPlayer(forKey: "idle")?.paused = true
             animation.animationDidStop = { [weak root] _, _, finished in
                 if finished {
                     DispatchQueue.main.async {
                         root?.animationPlayer(forKey: "idle")?.paused = false
+                        #if DEBUG
+                        let receipt = "CARROT_CITY_HOP_COMPLETED hero=\(heroID)\n"
+                        FileHandle.standardOutput.write(Data(receipt.utf8))
+                        #endif
                     }
                 }
             }
