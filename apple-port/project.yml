@@ -13,6 +13,9 @@ targets:
       - path: BobsBunnyCarrotCityAppleApp.swift
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: ../assets/models
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bluephoenixstudios.bobsbunnycarrotcity
@@ -27,6 +30,9 @@ targets:
       - path: CarrotStyleComboEngine.swift
       - path: BobsBunnyCarrotCityAppleApp.swift
       - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../assets/models
+        type: folder
         buildPhase: resources
       - path: AppIcon.icns
         buildPhase: resources

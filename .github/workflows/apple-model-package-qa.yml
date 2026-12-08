@@ -1,0 +1,28 @@
+name: Apple Model Package QA
+
+on:
+  pull_request:
+    paths:
+      - 'apple-port/**'
+      - 'assets/models/**'
+      - '.github/workflows/apple-model-package-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ios-package:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iOS Simulator application
+        run: |
+          xcodebuild -project apple-port/BobsBunnyCarrotCity.xcodeproj \
+            -scheme BobsBunnyCarrotCity_iOS -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/bunny-build" CODE_SIGNING_ALLOWED=NO build
+      - name: Compare packaged GLBs with approved source hashes
+        run: |
+          bash apple-port/verify_bundled_models.sh \
+            "$RUNNER_TEMP/bunny-build/Build/Products/Debug-iphonesimulator/BobsBunnyCarrotCity_iOS.app"
