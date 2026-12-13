@@ -28,6 +28,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.android.filament.EntityManager
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
 import com.google.android.filament.Skybox
 import com.google.android.filament.View as FilamentView
 import com.google.android.filament.utils.ModelViewer
@@ -145,7 +148,14 @@ private class FilamentTextureHost(
         runCatching {
             FilamentRuntime.ensureInitialized()
             val viewer = ModelViewer(this)
-            viewer.scene.skybox = Skybox.Builder().color(0.06f, 0.09f, 0.18f, 1.0f).build(viewer.engine)
+            FilamentLightingHelper.installCartoonPbrLighting(
+                engine = viewer.engine,
+                scene = viewer.scene,
+                view = viewer.view,
+                skyR = 0.08f,
+                skyG = 0.14f,
+                skyB = 0.28f
+            )
             viewer.view.blendMode = FilamentView.BlendMode.OPAQUE
             val bytes = context.assets.open(assetPath).use { it.readBytes() }
             viewer.loadModelGlb(ByteBuffer.wrap(bytes))

@@ -59,7 +59,7 @@ fun NextGenVerticalSliceScreen(
     val cityEngine = remember { CarrotCityHubEngine() }
     val courtEngine = remember { CosmicCourtEngine() }
     var sceneMode by remember { mutableStateOf(VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE) }
-    var showGlbInset by remember { mutableStateOf(true) }
+    var showGlbInset by remember { mutableStateOf(false) }
     var courtMatchRecorded by remember { mutableStateOf(false) }
 
     // 60 FPS simulation loop

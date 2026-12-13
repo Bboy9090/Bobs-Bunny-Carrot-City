@@ -1,31 +1,59 @@
 package com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d
 
-import android.opengl.GLES30
-import android.opengl.GLSurfaceView
+import android.content.Context
 import android.opengl.Matrix
+import android.util.Log
+import android.view.Choreographer
+import android.view.Surface
+import android.view.TextureView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
-import com.bluephoenixstudios.bobsbunnycarrotcity.game.CityDistrict
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtTeam
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
-import kotlin.math.abs
+import com.google.android.filament.Camera
+import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.Renderer
+import com.google.android.filament.Scene
+import com.google.android.filament.SwapChain
+import com.google.android.filament.View as FilamentView
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.UiHelper
+import com.google.android.filament.gltfio.AssetLoader
+import com.google.android.filament.gltfio.FilamentAsset
+import com.google.android.filament.gltfio.ResourceLoader
+import com.google.android.filament.gltfio.UbershaderProvider
+import com.google.android.filament.utils.Utils
+import java.nio.ByteBuffer
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 
 enum class VerticalSliceSceneMode {
     CARROT_CITY_OPEN_ZONE,
     COSMIC_COURT_2V2
+}
+
+private object NextGenFilamentInit {
+    @Volatile
+    private var done = false
+
+    @Synchronized
+    fun ensure() {
+        if (!done) {
+            Utils.init()
+            done = true
+        }
+    }
 }
 
 @Composable
@@ -35,287 +63,415 @@ fun NextGen3DWorldView(
     courtEngine: CosmicCourtEngine,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val renderer = remember(cityEngine, courtEngine) {
-        NextGen3DWorldRenderer(cityEngine, courtEngine)
-    }
-    renderer.sceneMode = sceneMode
+    var hostRef: NextGenFilamentHost? = remember { null }
 
-    val glView = remember(renderer) {
-        GLSurfaceView(context).apply {
-            setEGLContextClientVersion(3)
-            setRenderer(renderer)
-            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, glView) {
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> glView.onResume()
-                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                Lifecycle.Event.ON_RESUME -> hostRef?.start()
+                Lifecycle.Event.ON_PAUSE -> hostRef?.stop()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            glView.onPause()
+            hostRef?.destroy()
         }
     }
 
     AndroidView(
-        factory = { glView },
+        factory = { ctx ->
+            NextGenFilamentHost(ctx, cityEngine, courtEngine, sceneMode).also {
+                hostRef = it
+                it.start()
+            }
+        },
+        update = { it.setSceneMode(sceneMode) },
         modifier = modifier.fillMaxSize()
     )
 }
 
-private class NextGen3DWorldRenderer(
+private class LoadedActor(
+    val asset: FilamentAsset,
+    val baseScale: Float,
+    val minYOffset: Float
+)
+
+private class NextGenFilamentHost(
+    context: Context,
     private val cityEngine: CarrotCityHubEngine,
-    private val courtEngine: CosmicCourtEngine
-) : GLSurfaceView.Renderer {
+    private val courtEngine: CosmicCourtEngine,
+    initialMode: VerticalSliceSceneMode
+) : TextureView(context) {
 
     @Volatile
-    var sceneMode: VerticalSliceSceneMode = VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE
+    private var mode: VerticalSliceSceneMode = initialMode
+    private var activeSceneApplied: VerticalSliceSceneMode? = null
+    private var running = false
+    private val startTimeNanos = System.nanoTime()
 
-    private lateinit var shader: DioramaShader
-    private lateinit var box: Mesh3D
-    private lateinit var sphere: Mesh3D
-    private lateinit var cylinder: Mesh3D
-    private lateinit var cone: Mesh3D
+    private val engine: Engine
+    private val renderer: Renderer
+    private val scene: Scene
+    private val filamentView: FilamentView
+    private val camera: Camera
+    private val uiHelper: UiHelper
+    private val assetLoader: AssetLoader
+    private val resourceLoader: ResourceLoader
+    private var swapChain: SwapChain? = null
+    private val lightEntities: List<Int>
 
-    private val projMatrix = FloatArray(16)
-    private val viewMatrix = FloatArray(16)
-    private val vpMatrix = FloatArray(16)
-    private val modelMatrix = FloatArray(16)
-    private val mvpMatrix = FloatArray(16)
+    // City assets
+    private var cityWorld: LoadedActor? = null
+    private var cityBob: LoadedActor? = null
+    private var cityPartner: LoadedActor? = null
+    private val cityEnemies = mutableListOf<LoadedActor>()
+    private val cityCarrots = mutableListOf<LoadedActor>()
+    private var cityPortal: LoadedActor? = null
 
-    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        GLES30.glEnable(GLES30.GL_DEPTH_TEST)
-        GLES30.glEnable(GLES30.GL_CULL_FACE)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+    // Cosmic Court assets
+    private var courtArena: LoadedActor? = null
+    private var courtBall: LoadedActor? = null
+    private val courtPlayers = mutableListOf<LoadedActor>()
 
-        shader = DioramaShader()
-        box = MeshPrimitives.createBox()
-        sphere = MeshPrimitives.createSphere()
-        cylinder = MeshPrimitives.createCylinder()
-        cone = MeshPrimitives.createCone()
-    }
+    private val tempMat = FloatArray(16)
 
-    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        GLES30.glViewport(0, 0, width, height)
-        val aspect = width.toFloat() / height.coerceAtLeast(1).toFloat()
-        Matrix.perspectiveM(projMatrix, 0, 48f, aspect, 0.5f, 120f)
-    }
-
-    override fun onDrawFrame(gl: GL10?) {
-        when (sceneMode) {
-            VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE -> drawCarrotCityScene()
-            VerticalSliceSceneMode.COSMIC_COURT_2V2 -> drawCosmicCourtScene()
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!running) return
+            val elapsedSec = (frameTimeNanos - startTimeNanos) / 1_000_000_000.0f
+            syncSceneMembership()
+            updateSceneTransformsAndAnimations(elapsedSec)
+            val sc = swapChain
+            if (sc != null && uiHelper.isReadyToRender && renderer.beginFrame(sc, frameTimeNanos)) {
+                renderer.render(filamentView)
+                renderer.endFrame()
+            }
+            Choreographer.getInstance().postFrameCallback(this)
         }
     }
 
-    private fun drawMesh(
-        mesh: Mesh3D,
-        x: Float, y: Float, z: Float,
-        sx: Float, sy: Float, sz: Float,
-        r: Float, g: Float, b: Float, a: Float = 1f,
-        rotX: Float = 0f, rotY: Float = 0f, rotZ: Float = 0f
-    ) {
-        Matrix.setIdentityM(modelMatrix, 0)
-        Matrix.translateM(modelMatrix, 0, x, y, z)
-        if (rotY != 0f) Matrix.rotateM(modelMatrix, 0, rotY, 0f, 1f, 0f)
-        if (rotZ != 0f) Matrix.rotateM(modelMatrix, 0, rotZ, 0f, 0f, 1f)
-        if (rotX != 0f) Matrix.rotateM(modelMatrix, 0, rotX, 1f, 0f, 0f)
-        Matrix.scaleM(modelMatrix, 0, sx, sy, sz)
+    init {
+        NextGenFilamentInit.ensure()
+        isOpaque = false
+        engine = Engine.create()
+        renderer = engine.createRenderer()
+        scene = engine.createScene()
+        filamentView = engine.createView()
+        camera = engine.createCamera(engine.entityManager.create())
 
-        Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
-        GLES30.glUniformMatrix4fv(shader.mvpLoc, 1, false, mvpMatrix, 0)
-        GLES30.glUniformMatrix4fv(shader.modelLoc, 1, false, modelMatrix, 0)
-        GLES30.glUniform4f(shader.colorLoc, r, g, b, a)
-        mesh.draw(shader.posLoc, shader.normLoc)
+        filamentView.scene = scene
+        filamentView.camera = camera
+        lightEntities = FilamentLightingHelper.installCartoonPbrLighting(engine, scene, filamentView)
+
+        assetLoader = AssetLoader(engine, UbershaderProvider(engine), EntityManager.get())
+        resourceLoader = ResourceLoader(engine)
+
+        loadAllAssets(context)
+
+        uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply {
+            renderCallback = object : UiHelper.RendererCallback {
+                override fun onNativeWindowChanged(surface: Surface) {
+                    swapChain?.let { engine.destroySwapChain(it) }
+                    swapChain = engine.createSwapChain(surface)
+                }
+
+                override fun onDetachedFromSurface() {
+                    swapChain?.let { engine.destroySwapChain(it) }
+                    swapChain = null
+                }
+
+                override fun onResized(width: Int, height: Int) {
+                    filamentView.viewport = Viewport(0, 0, width, height)
+                    val aspect = width.toDouble() / max(1, height).toDouble()
+                    camera.setProjection(45.0, aspect, 0.25, 220.0, Camera.Fov.VERTICAL)
+                }
+            }
+            attachTo(this@NextGenFilamentHost)
+        }
     }
 
-    private fun drawCarrotCityScene() {
-        GLES30.glClearColor(0.24f, 0.58f, 0.92f, 1f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
-        GLES30.glUseProgram(shader.programId)
-        GLES30.glUniform3f(shader.lightDirLoc, 0.4f, 0.85f, 0.5f)
+    private fun loadGlbBuffer(
+        buffer: ByteBuffer,
+        targetHeight: Float? = null,
+        targetSpan: Float? = null,
+        groundAtZero: Boolean = false
+    ): LoadedActor? {
+        return runCatching {
+            val asset = assetLoader.createAsset(buffer) ?: return null
+            resourceLoader.loadResources(asset)
+            asset.releaseSourceData()
+            val box = asset.boundingBox
+            val half = box.halfExtent
+            val center = box.center
+            val h = (half[1] * 2f).coerceAtLeast(0.01f)
+            val span = max(half[0] * 2f, half[2] * 2f).coerceAtLeast(0.01f)
+            val scale = when {
+                targetHeight != null -> targetHeight / h
+                targetSpan != null -> targetSpan / span
+                else -> 1.0f
+            }
+            val minY = if (groundAtZero) 0f else (center[1] - half[1]) * scale
+            LoadedActor(asset, scale, -minY)
+        }.onFailure {
+            Log.e("NextGen3DWorldView", "Failed loading GLB asset", it)
+        }.getOrNull()
+    }
 
-        val yawRad = Math.toRadians(cityEngine.cameraYawDeg.toDouble())
-        val pitchRad = Math.toRadians(cityEngine.cameraPitchDeg.toDouble())
-        val camDist = 13.5f
-        val camX = cityEngine.playerX - (sin(yawRad) * cos(pitchRad)).toFloat() * camDist
-        val camY = cityEngine.playerY + 1.6f + sin(pitchRad).toFloat() * camDist
-        val camZ = cityEngine.playerZ + (cos(yawRad) * cos(pitchRad)).toFloat() * camDist
-
-        Matrix.setLookAtM(
-            viewMatrix, 0,
-            camX, camY, camZ,
-            cityEngine.playerX, cityEngine.playerY + 1.1f, cityEngine.playerZ,
-            0f, 1f, 0f
+    private fun loadAssetFromAssets(
+        context: Context,
+        path: String,
+        targetHeight: Float? = null,
+        targetSpan: Float? = null,
+        groundAtZero: Boolean = false
+    ): LoadedActor? {
+        val bytes = runCatching { context.assets.open(path).use { it.readBytes() } }.getOrNull() ?: return null
+        return loadGlbBuffer(
+            ByteBuffer.wrap(bytes),
+            targetHeight = targetHeight,
+            targetSpan = targetSpan,
+            groundAtZero = groundAtZero
         )
-        Matrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
+    }
 
-        val t = cityEngine.frameTick * 0.05f
-
-        // Open-Zone Carrot City Ground & District Plaza
-        drawMesh(box, 0f, -0.35f, 0f, 54f, 0.7f, 42f, 0.24f, 0.65f, 0.30f)
-        drawMesh(box, 0f, -0.02f, 0f, 16f, 0.08f, 12f, 0.88f, 0.82f, 0.68f)
-
-        // Street Basketball Court landmark in Sports Complex district
-        val cx = CityDistrict.SPORTS_COMPLEX.centerX
-        val cz = CityDistrict.SPORTS_COMPLEX.centerZ
-        drawMesh(box, cx, 0.02f, cz, 8.5f, 0.08f, 5.5f, 0.86f, 0.52f, 0.22f)
-        drawMesh(cylinder, cx + 3.6f, 1.5f, cz, 0.16f, 3.0f, 0.16f, 0.2f, 0.2f, 0.25f)
-        drawMesh(box, cx + 3.4f, 2.9f, cz, 0.12f, 0.9f, 1.3f, 1f, 1f, 1f)
-        drawMesh(cylinder, cx + 3.0f, 2.65f, cz, 0.55f, 0.08f, 0.55f, 1.0f, 0.42f, 0.0f)
-
-        // City Buildings & Golden Compass Observatory
-        val buildings = listOf(
-            Triple(-16f, -12f, 6.5f), Triple(-8f, -14f, 8.2f),
-            Triple(2f, -15f, 9.5f), Triple(12f, -13f, 7.8f),
-            Triple(18f, -4f, 6.2f), Triple(-18f, 8f, 5.8f)
-        )
-        for ((bx, bz, bh) in buildings) {
-            drawMesh(box, bx, bh * 0.5f, bz, 4.2f, bh, 4.2f, 0.25f, 0.34f, 0.56f)
-            drawMesh(cone, bx, bh + 0.8f, bz, 4.6f, 1.6f, 4.6f, 1.0f, 0.50f, 0.10f, rotY = 45f)
+    private fun loadAllAssets(context: Context) {
+        // Carrot City Open-Zone assets
+        cityWorld = loadAssetFromAssets(context, "models/worlds/world_01_new_carrot_city.glb", targetSpan = 56f, groundAtZero = true)
+        cityBob = loadAssetFromAssets(context, "models/characters/bobs_bunny.glb", targetHeight = 2.0f)
+        cityPartner = loadAssetFromAssets(context, "models/characters/roxy_sparks.glb", targetHeight = 1.95f)
+        listOf(
+            "models/villains/sly_scout_fox.glb",
+            "models/villains/wrench_fox.glb",
+            "models/villains/don_foxone.glb"
+        ).forEach { path ->
+            loadAssetFromAssets(context, path, targetHeight = 2.05f)?.let { cityEnemies += it }
         }
+        repeat(cityEngine.collectibles.size) {
+            loadGlbBuffer(FilamentProceduralGlb.createCarrotCollectibleGlb())?.let { cityCarrots += it }
+        }
+        cityPortal = loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb())
 
-        // NPCs
-        for (npc in cityEngine.npcs) {
-            drawMesh(cylinder, npc.x, 0.65f, npc.z, 0.55f, 1.3f, 0.55f, 0.18f, 0.80f, 0.52f)
-            drawMesh(sphere, npc.x, 1.5f, npc.z, 0.52f, 0.52f, 0.52f, 0.98f, 0.85f, 0.65f)
-            if (!npc.rewardClaimed) {
-                drawMesh(sphere, npc.x, 2.35f + sin(t * 2f) * 0.12f, npc.z, 0.26f, 0.26f, 0.26f, 1f, 0.84f, 0f)
+        // Cosmic Court 2v2 assets
+        courtArena = loadGlbBuffer(FilamentProceduralGlb.createCosmicCourtArenaGlb())
+        courtBall = loadGlbBuffer(FilamentProceduralGlb.createBasketballGlb())
+        listOf(
+            "models/characters/bobs_bunny.glb",
+            "models/characters/roxy_sparks.glb",
+            "models/villains/sly_scout_fox.glb",
+            "models/villains/wrench_fox.glb"
+        ).forEach { path ->
+            loadAssetFromAssets(context, path, targetHeight = 2.05f)?.let { courtPlayers += it }
+        }
+    }
+
+    fun setSceneMode(next: VerticalSliceSceneMode) {
+        mode = next
+    }
+
+    fun start() {
+        if (!running) {
+            running = true
+            Choreographer.getInstance().postFrameCallback(frameCallback)
+        }
+    }
+
+    fun stop() {
+        running = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+    }
+
+    fun destroy() {
+        stop()
+        uiHelper.detach()
+        swapChain?.let { engine.destroySwapChain(it) }
+        swapChain = null
+        allLoadedActors().forEach {
+            scene.removeEntities(it.asset.entities)
+            assetLoader.destroyAsset(it.asset)
+        }
+        lightEntities.forEach {
+            scene.removeEntity(it)
+            engine.destroyEntity(it)
+        }
+        assetLoader.destroy()
+        resourceLoader.destroy()
+        engine.destroyRenderer(renderer)
+        engine.destroyView(filamentView)
+        engine.destroyScene(scene)
+        engine.destroyCameraComponent(camera.entity)
+        engine.destroy()
+    }
+
+    private fun allLoadedActors(): List<LoadedActor> = buildList {
+        cityWorld?.let { add(it) }
+        cityBob?.let { add(it) }
+        cityPartner?.let { add(it) }
+        addAll(cityEnemies)
+        addAll(cityCarrots)
+        cityPortal?.let { add(it) }
+        courtArena?.let { add(it) }
+        courtBall?.let { add(it) }
+        addAll(courtPlayers)
+    }
+
+    private fun syncSceneMembership() {
+        if (activeSceneApplied == mode) return
+        allLoadedActors().forEach { scene.removeEntities(it.asset.entities) }
+        when (mode) {
+            VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE -> {
+                cityWorld?.let { scene.addEntities(it.asset.entities) }
+                cityBob?.let { scene.addEntities(it.asset.entities) }
+                cityPartner?.let { scene.addEntities(it.asset.entities) }
+                cityEnemies.forEach { scene.addEntities(it.asset.entities) }
+                cityCarrots.forEach { scene.addEntities(it.asset.entities) }
+                cityPortal?.let { scene.addEntities(it.asset.entities) }
+            }
+            VerticalSliceSceneMode.COSMIC_COURT_2V2 -> {
+                courtArena?.let { scene.addEntities(it.asset.entities) }
+                courtBall?.let { scene.addEntities(it.asset.entities) }
+                courtPlayers.forEach { scene.addEntities(it.asset.entities) }
             }
         }
+        activeSceneApplied = mode
+    }
 
-        // Collectibles
-        for ((idx, c) in cityEngine.collectibles.withIndex()) {
-            if (c.collected) continue
-            val spin = (t * 95f + idx * 30f) % 360f
-            val r = 1.0f
-            val g = if (c.isGoldenShard) 0.84f else 0.45f
-            val b = if (c.isGoldenShard) 0.0f else 0.05f
-            drawMesh(cone, c.x, c.y + 0.35f + sin(t * 2f + idx) * 0.1f, c.z, 0.3f, 0.55f, 0.3f, r, g, b, rotX = 180f, rotY = spin)
+    private fun updateSceneTransformsAndAnimations(elapsedSec: Float) {
+        when (mode) {
+            VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE -> updateCityScene(elapsedSec)
+            VerticalSliceSceneMode.COSMIC_COURT_2V2 -> updateCourtScene(elapsedSec)
+        }
+    }
+
+    private fun updateCityScene(elapsedSec: Float) {
+        val camYaw = Math.toRadians(cityEngine.cameraYawDeg.toDouble()).toFloat()
+        val camPitch = Math.toRadians(cityEngine.cameraPitchDeg.toDouble()).toFloat()
+        val dist = 13.5f
+        val eyeX = cityEngine.playerX - sin(camYaw) * cos(camPitch) * dist
+        val eyeY = (cityEngine.playerY + 2.6f + sin(camPitch) * dist).coerceAtLeast(3.0f)
+        val eyeZ = cityEngine.playerZ + cos(camYaw) * cos(camPitch) * dist
+        camera.lookAt(
+            eyeX.toDouble(), eyeY.toDouble(), eyeZ.toDouble(),
+            cityEngine.playerX.toDouble(), (cityEngine.playerY + 1.2f).toDouble(), cityEngine.playerZ.toDouble(),
+            0.0, 1.0, 0.0
+        )
+
+        cityWorld?.let { placeActor(it, 0f, -0.05f, -12f, 0f, scaleMult = 1.0f) }
+
+        cityBob?.let { actor ->
+            val bobClip = when {
+                cityEngine.isBurrowing -> 4
+                cityEngine.playerY > 0.25f -> 11
+                cityEngine.isSliding -> 8
+                else -> 10
+            }
+            val scaleY = if (cityEngine.isBurrowing) 0.45f else 1.0f
+            val yawRad = Math.toRadians(cityEngine.facingYawDeg.toDouble()).toFloat()
+            placeActor(actor, cityEngine.playerX, cityEngine.playerY, cityEngine.playerZ, yawRad, scaleY = scaleY)
+            animateActor(actor, bobClip, elapsedSec)
         }
 
-        // Enemies
-        for (e in cityEngine.enemies) {
-            if (e.defeated) continue
-            if (e.flattenedTimer > 0f) {
-                drawMesh(cylinder, e.x, 0.12f, e.z, 0.9f, 0.22f, 0.9f, 1f, 0.45f, 0f)
+        cityPartner?.let { actor ->
+            val yaw = atan2(
+                (cityEngine.playerX - cityEngine.partnerX).toDouble(),
+                (cityEngine.playerZ - cityEngine.partnerZ).toDouble()
+            ).toFloat()
+            placeActor(actor, cityEngine.partnerX, cityEngine.partnerY, cityEngine.partnerZ, yaw)
+            animateActor(actor, 10, elapsedSec + 0.35f)
+        }
+
+        cityEngine.enemies.forEachIndexed { idx, enemy ->
+            val actor = cityEnemies.getOrNull(idx) ?: return@forEachIndexed
+            if (enemy.defeated) {
+                placeActor(actor, enemy.x, -8f, enemy.z, 0f, scaleMult = 0.01f)
             } else {
-                drawMesh(cylinder, e.x, e.y + 0.55f, e.z, 0.55f, 1.1f, 0.55f, 0.88f, 0.30f, 0.05f)
-                drawMesh(sphere, e.x, e.y + 1.25f, e.z, 0.50f, 0.48f, 0.50f, 0.96f, 0.48f, 0.08f)
+                val yaw = atan2(
+                    (cityEngine.playerX - enemy.x).toDouble(),
+                    (cityEngine.playerZ - enemy.z).toDouble()
+                ).toFloat()
+                placeActor(actor, enemy.x, 0f, enemy.z, yaw)
+                animateActor(actor, 12, elapsedSec + idx * 0.4f)
             }
         }
 
-        // Partner Character (Roxy Sparks / Brick Badger)
-        drawArticulatedCharacter(
-            x = cityEngine.partnerX,
-            y = cityEngine.partnerY,
-            z = cityEngine.partnerZ,
-            yawDeg = cityEngine.facingYawDeg,
-            isRunning = cityEngine.partnerAssistTimer > 0f,
-            isBurrowing = false,
-            jacketR = 0.0f, jacketG = 0.78f, jacketB = 0.92f,
-            t = t
-        )
-
-        // Canonical Bob (or switched active hero)
-        drawArticulatedCharacter(
-            x = cityEngine.playerX,
-            y = cityEngine.playerY,
-            z = cityEngine.playerZ,
-            yawDeg = cityEngine.facingYawDeg,
-            isRunning = abs(cityEngine.playerVx) > 0.3f || abs(cityEngine.playerVz) > 0.3f,
-            isBurrowing = cityEngine.isBurrowing,
-            jacketR = 1.0f, jacketG = 0.43f, jacketB = 0.0f,
-            t = t
-        )
-    }
-
-    private fun drawCosmicCourtScene() {
-        GLES30.glClearColor(0.08f, 0.10f, 0.24f, 1f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
-        GLES30.glUseProgram(shader.programId)
-        GLES30.glUniform3f(shader.lightDirLoc, 0.2f, 0.95f, 0.4f)
-
-        val camX = (courtEngine.ballX * 0.45f).coerceIn(-6f, 6f)
-        Matrix.setLookAtM(
-            viewMatrix, 0,
-            camX, 11.5f, 17.5f,
-            camX, 0.8f, 0f,
-            0f, 1f, 0f
-        )
-        Matrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
-
-        // Hardwood + Neon Street Court Floor
-        drawMesh(box, 0f, -0.25f, 0f, 29f, 0.5f, 16f, 0.82f, 0.54f, 0.26f)
-        drawMesh(cylinder, 0f, 0.02f, 0f, 3.6f, 0.04f, 3.6f, 0.12f, 0.28f, 0.56f)
-
-        // Left & Right Hoops / Backboards
-        for (side in listOf(-1f, 1f)) {
-            val hx = side * CosmicCourtEngine.HOME_TARGET_HOOP_X
-            drawMesh(cylinder, hx + side * 0.8f, 1.8f, 0f, 0.22f, 3.6f, 0.22f, 0.22f, 0.26f, 0.32f)
-            drawMesh(box, hx + side * 0.35f, 3.45f, 0f, 0.12f, 1.3f, 2.0f, 0.95f, 0.97f, 1.0f)
-            drawMesh(cylinder, hx, CosmicCourtEngine.HOOP_Y, 0f, 0.72f, 0.08f, 0.72f, 1.0f, 0.42f, 0.0f)
+        cityEngine.collectibles.forEachIndexed { idx, col ->
+            val actor = cityCarrots.getOrNull(idx) ?: return@forEachIndexed
+            if (col.collected) {
+                placeActor(actor, col.x, -8f, col.z, 0f, scaleMult = 0.01f)
+            } else {
+                val hoverY = 0.7f + sin(elapsedSec * 3.2f + idx) * 0.18f
+                placeActor(actor, col.x, hoverY, col.z, elapsedSec * 1.8f + idx)
+            }
         }
 
-        // 4 Players (2v2)
-        val t = courtEngine.timeRemainingSeconds
-        for (p in courtEngine.players) {
-            val isRenegade = p.team == CourtTeam.RENEGADES
-            drawArticulatedCharacter(
-                x = p.x,
-                y = p.y,
-                z = p.z,
-                yawDeg = if (isRenegade) 90f else -90f,
-                isRunning = abs(p.vx) > 0.2f,
-                isBurrowing = false,
-                jacketR = if (isRenegade) 1.0f else 0.55f,
-                jacketG = if (isRenegade) 0.43f else 0.15f,
-                jacketB = if (isRenegade) 0.0f else 0.85f,
-                t = t
+        cityPortal?.let {
+            placeActor(it, 14.5f, 0.02f, 8.5f, elapsedSec * 0.7f)
+        }
+    }
+
+    private fun updateCourtScene(elapsedSec: Float) {
+        val focusX = (courtEngine.ballX * 0.35f).coerceIn(-6f, 6f)
+        camera.lookAt(
+            focusX.toDouble(), 10.5, 19.5,
+            focusX.toDouble(), 1.6, 0.0,
+            0.0, 1.0, 0.0
+        )
+
+        courtArena?.let { placeActor(it, 0f, 0f, 0f, 0f) }
+        courtBall?.let {
+            placeActor(
+                it,
+                courtEngine.ballX,
+                courtEngine.ballY.coerceAtLeast(0.25f),
+                courtEngine.ballZ,
+                elapsedSec * 4.5f
             )
         }
 
-        // Real 3D Basketball
-        drawMesh(sphere, courtEngine.ballX, courtEngine.ballY, courtEngine.ballZ, 0.46f, 0.46f, 0.46f, 1.0f, 0.46f, 0.04f)
+        val teamOrder = courtEngine.players.sortedBy { if (it.team == CourtTeam.RENEGADES) 0 else 1 }
+        teamOrder.forEachIndexed { idx, p ->
+            val actor = courtPlayers.getOrNull(idx) ?: return@forEachIndexed
+            val yaw = atan2(
+                (courtEngine.ballX - p.x).toDouble(),
+                (courtEngine.ballZ - p.z).toDouble()
+            ).toFloat()
+            placeActor(actor, p.x, p.y, p.z, yaw)
+            val clip = when {
+                p.y > 0.25f -> 11
+                courtEngine.ballOwnerId == p.id -> 16
+                else -> 10
+            }
+            animateActor(actor, clip, elapsedSec + idx * 0.25f)
+        }
     }
 
-    private fun drawArticulatedCharacter(
-        x: Float, y: Float, z: Float,
-        yawDeg: Float,
-        isRunning: Boolean,
-        isBurrowing: Boolean,
-        jacketR: Float, jacketG: Float, jacketB: Float,
-        t: Float
+    private fun placeActor(
+        actor: LoadedActor,
+        x: Float,
+        y: Float,
+        z: Float,
+        yawRad: Float,
+        scaleMult: Float = 1.0f,
+        scaleY: Float = 1.0f
     ) {
-        drawMesh(cylinder, x, 0.02f, z, 0.7f, 0.03f, 0.7f, 0.04f, 0.04f, 0.08f, 0.45f)
-        if (isBurrowing) {
-            drawMesh(sphere, x, y + 0.22f, z, 0.9f, 0.44f, 0.9f, 0.36f, 0.24f, 0.16f)
-            drawMesh(cylinder, x - 0.12f, y + 0.58f, z, 0.11f, 0.42f, 0.09f, 0.96f, 0.84f, 0.55f)
-            drawMesh(cylinder, x + 0.12f, y + 0.58f, z, 0.11f, 0.42f, 0.09f, 0.96f, 0.84f, 0.55f)
-            return
-        }
-        val stride = if (isRunning) sin(t * 9f) * 28f else 0f
-        // Navy pants + White/Yellow shoes
-        drawMesh(cylinder, x - 0.13f, y + 0.34f, z, 0.15f, 0.48f, 0.15f, 0.09f, 0.13f, 0.25f, rotX = stride, rotY = yawDeg)
-        drawMesh(cylinder, x + 0.13f, y + 0.34f, z, 0.15f, 0.48f, 0.15f, 0.09f, 0.13f, 0.25f, rotX = -stride, rotY = yawDeg)
-        drawMesh(box, x - 0.13f, y + 0.08f, z + 0.05f, 0.18f, 0.14f, 0.28f, 1f, 1f, 1f, rotY = yawDeg)
-        drawMesh(box, x + 0.13f, y + 0.08f, z + 0.05f, 0.18f, 0.14f, 0.28f, 1f, 0.84f, 0f, rotY = yawDeg)
-        // Torso + Yellow Scarf
-        drawMesh(cylinder, x, y + 0.86f, z, 0.44f, 0.52f, 0.34f, jacketR, jacketG, jacketB, rotY = yawDeg)
-        drawMesh(cylinder, x, y + 1.14f, z, 0.36f, 0.12f, 0.34f, 1.0f, 0.84f, 0.0f, rotY = yawDeg)
-        // Head + Aviator Cap + Yellow Goggles + Ears
-        drawMesh(sphere, x, y + 1.38f, z, 0.46f, 0.44f, 0.44f, 0.96f, 0.84f, 0.55f, rotY = yawDeg)
-        drawMesh(sphere, x, y + 1.48f, z, 0.48f, 0.28f, 0.46f, 0.36f, 0.25f, 0.22f, rotY = yawDeg)
-        drawMesh(cylinder, x - 0.11f, y + 1.84f, z, 0.11f, 0.52f, 0.09f, 0.96f, 0.84f, 0.55f, rotZ = 8f)
-        drawMesh(cylinder, x + 0.11f, y + 1.84f, z, 0.11f, 0.52f, 0.09f, 0.96f, 0.84f, 0.55f, rotZ = -8f)
+        val tm = engine.transformManager
+        val inst = tm.getInstance(actor.asset.root)
+        if (inst == 0) return
+        Matrix.setIdentityM(tempMat, 0)
+        Matrix.translateM(tempMat, 0, x, y + actor.minYOffset * scaleMult * scaleY, z)
+        Matrix.rotateM(tempMat, 0, Math.toDegrees(yawRad.toDouble()).toFloat(), 0f, 1f, 0f)
+        val s = actor.baseScale * scaleMult
+        Matrix.scaleM(tempMat, 0, s, s * scaleY, s)
+        tm.setTransform(inst, tempMat)
+    }
+
+    private fun animateActor(actor: LoadedActor, clipIndex: Int, elapsedSec: Float) {
+        val animator = actor.asset.instance.animator
+        if (animator.animationCount <= 0) return
+        val idx = clipIndex.coerceIn(0, animator.animationCount - 1)
+        val dur = animator.getAnimationDuration(idx).coerceAtLeast(0.1f)
+        animator.applyAnimation(idx, elapsedSec % dur)
+        animator.updateBoneMatrices()
     }
 }
