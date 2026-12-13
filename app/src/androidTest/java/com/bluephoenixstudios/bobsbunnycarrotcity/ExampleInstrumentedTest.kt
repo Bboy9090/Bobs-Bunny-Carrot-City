@@ -453,4 +453,35 @@ class ExampleInstrumentedTest {
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         composeRule.onNodeWithText("BOBS BUNNY: CARROT CITY", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun nextGenVerticalSlice_cityToCosmicCourtAndSaveWorks() {
+        composeRule.onNodeWithText("3D City", substring = true).performClick()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.mainClock.advanceTimeBy(300)
+
+        composeRule.onNodeWithText("Downtown Carrot City", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Cam ▶").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithText("Combo").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithText("Assist").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithText("Switch").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+
+        // Enter 2v2 Street Court
+        composeRule.onNodeWithText("Street Court", substring = true).performClick()
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.onNodeWithText("COSMIC COURT 2V2", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Pass").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithText("Shoot").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+
+        composeRule.onNodeWithText("Save & Hub").performClick()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.onNodeWithText("BOBS BUNNY: CARROT CITY", substring = true).assertIsDisplayed()
+    }
 }

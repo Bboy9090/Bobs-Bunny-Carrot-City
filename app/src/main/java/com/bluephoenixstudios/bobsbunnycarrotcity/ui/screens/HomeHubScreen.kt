@@ -54,7 +54,8 @@ fun HomeHubScreen(
     onOpenCartoonStudio: () -> Unit,
     onOpenSwagShop: () -> Unit,
     onOpenMultiplayer: () -> Unit,
-    onOpenMasterRoadmap: () -> Unit
+    onOpenMasterRoadmap: () -> Unit,
+    onOpenNextGen3DCity: () -> Unit = {}
 ) {
     // True = 2.5D Overworld Cartoon Road Map (Default), False = Stage Grid Roster
     var isWorldMapView by remember { mutableStateOf(true) }
@@ -177,6 +178,14 @@ fun HomeHubScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700))
             ) {
                 Text("🗺️ Plan", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            }
+            Button(
+                onClick = onOpenNextGen3DCity,
+                modifier = Modifier.weight(1.15f).heightIn(min = 34.dp),
+                contentPadding = compactBtnPad,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1744))
+            ) {
+                Text("🏀 3D City", color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
             }
         }
 

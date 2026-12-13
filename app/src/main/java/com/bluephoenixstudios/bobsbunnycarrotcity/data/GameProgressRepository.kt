@@ -31,7 +31,12 @@ data class PlayerProfileState(
     val equippedKicksId: String = "kicks_high_tops",
     val equippedTrailId: String = "trail_stardust",
     val equippedBadgeId: String = "badge_coyote_plus",
-    val multiplayerWins: Int = 0
+    val multiplayerWins: Int = 0,
+    val cosmicCourtUnlocked: Boolean = false,
+    val cosmicCourtWins: Int = 0,
+    val cosmicCourtLosses: Int = 0,
+    val teamworkLevel: Int = 1,
+    val npcTalkedIds: Set<String> = emptySet()
 ) {
     val selectedHero: PlayableHero
         get() = PlayableHero.entries.firstOrNull { it.id == selectedHeroId } ?: PlayableHero.BOBS_BUNNY
@@ -110,7 +115,12 @@ class GameProgressRepository(context: Context) {
             equippedKicksId = prefs.getString("eq_kicks", "kicks_high_tops") ?: "kicks_high_tops",
             equippedTrailId = prefs.getString("eq_trail", "trail_stardust") ?: "trail_stardust",
             equippedBadgeId = prefs.getString("eq_badge", "badge_coyote_plus") ?: "badge_coyote_plus",
-            multiplayerWins = mpWins
+            multiplayerWins = mpWins,
+            cosmicCourtUnlocked = prefs.getBoolean("cosmic_court_unlocked", false),
+            cosmicCourtWins = prefs.getInt("cosmic_court_wins", 0),
+            cosmicCourtLosses = prefs.getInt("cosmic_court_losses", 0),
+            teamworkLevel = prefs.getInt("teamwork_level", 1).coerceAtLeast(1),
+            npcTalkedIds = prefs.getStringSet("npc_talked_ids", emptySet())?.toSet() ?: emptySet()
         )
     }
 
@@ -131,6 +141,11 @@ class GameProgressRepository(context: Context) {
             putString("eq_kicks", newState.equippedKicksId)
             putString("eq_trail", newState.equippedTrailId)
             putString("eq_badge", newState.equippedBadgeId)
+            putBoolean("cosmic_court_unlocked", newState.cosmicCourtUnlocked)
+            putInt("cosmic_court_wins", newState.cosmicCourtWins)
+            putInt("cosmic_court_losses", newState.cosmicCourtLosses)
+            putInt("teamwork_level", newState.teamworkLevel)
+            putStringSet("npc_talked_ids", newState.npcTalkedIds)
             newState.stageStars.forEach { (stageId, starCount) ->
                 putInt("stage_stars_$stageId", starCount)
             }
@@ -226,5 +241,38 @@ class GameProgressRepository(context: Context) {
         }
         saveState(updated)
         return true
+    }
+
+    fun recordCityProgress(
+        carrotsEarned: Int,
+        shardsEarned: Int,
+        talkedNpcIds: Set<String>,
+        teamworkLevelGain: Int = 0
+    ) {
+        val current = _state.value
+        val mergedNpcs = current.npcTalkedIds + talkedNpcIds
+        saveState(
+            current.copy(
+                totalCarrots = (current.totalCarrots + carrotsEarned).coerceAtLeast(0),
+                goldenShards = (current.goldenShards + shardsEarned).coerceAtLeast(0),
+                npcTalkedIds = mergedNpcs,
+                teamworkLevel = (current.teamworkLevel + teamworkLevelGain).coerceAtLeast(1),
+                cosmicCourtUnlocked = current.cosmicCourtUnlocked || mergedNpcs.isNotEmpty()
+            )
+        )
+    }
+
+    fun recordCosmicCourtMatch(won: Boolean, carrotsEarned: Int, shardsEarned: Int = 0) {
+        val current = _state.value
+        saveState(
+            current.copy(
+                totalCarrots = (current.totalCarrots + carrotsEarned).coerceAtLeast(0),
+                goldenShards = (current.goldenShards + shardsEarned).coerceAtLeast(0),
+                cosmicCourtUnlocked = true,
+                cosmicCourtWins = current.cosmicCourtWins + if (won) 1 else 0,
+                cosmicCourtLosses = current.cosmicCourtLosses + if (!won) 1 else 0,
+                teamworkLevel = current.teamworkLevel + if (won) 1 else 0
+            )
+        )
     }
 }
