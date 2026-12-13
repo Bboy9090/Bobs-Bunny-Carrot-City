@@ -26,6 +26,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.CartoonStudioScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.GamePlayScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.HomeHubScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.MasterRoadmapScreen
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.NextGenVerticalSliceScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.SwagShopScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.theme.MyApplicationTheme
 
@@ -37,6 +38,7 @@ private sealed interface AppDestination {
     data object SwagShop : AppDestination
     data object Multiplayer : AppDestination
     data object MasterRoadmap : AppDestination
+    data object NextGen3DCity : AppDestination
 }
 
 class MainActivity : ComponentActivity() {
@@ -101,6 +103,10 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
                 onOpenMasterRoadmap = {
                     soundEngine.playCarrotPickup(isGolden = true)
                     destination = AppDestination.MasterRoadmap
+                },
+                onOpenNextGen3DCity = {
+                    soundEngine.playVictoryFanfare()
+                    destination = AppDestination.NextGen3DCity
                 }
             )
         }
@@ -188,6 +194,19 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
             MasterRoadmapScreen(
                 profile = profile,
                 onBack = { destination = AppDestination.Hub }
+            )
+        }
+        is AppDestination.NextGen3DCity -> {
+            NextGenVerticalSliceScreen(
+                profile = profile,
+                soundEngine = soundEngine,
+                onSaveCityProgress = { carrots, shards, talkedNpcs ->
+                    repository.recordCityProgress(carrots, shards, talkedNpcs)
+                },
+                onSaveCourtMatch = { won, carrots, shards ->
+                    repository.recordCosmicCourtMatch(won, carrots, shards)
+                },
+                onExitToHub = { destination = AppDestination.Hub }
             )
         }
     }
