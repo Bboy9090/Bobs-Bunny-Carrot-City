@@ -131,6 +131,10 @@ private class NextGenFilamentHost(
     private val cityCarrots = mutableListOf<LoadedActor>()
     private var cityPortal: LoadedActor? = null
 
+    // Sky & cloud assets (shared across both scenes)
+    private var skyDome: LoadedActor? = null
+    private var cloudRing: LoadedActor? = null
+
     // Cosmic Court assets
     private var courtArena: LoadedActor? = null
     private var courtBall: LoadedActor? = null
@@ -186,7 +190,7 @@ private class NextGenFilamentHost(
                 override fun onResized(width: Int, height: Int) {
                     filamentView.viewport = Viewport(0, 0, width, height)
                     val aspect = width.toDouble() / max(1, height).toDouble()
-                    camera.setProjection(45.0, aspect, 0.25, 220.0, Camera.Fov.VERTICAL)
+                    camera.setProjection(45.0, aspect, 0.25, 350.0, Camera.Fov.VERTICAL)
                 }
             }
             attachTo(this@NextGenFilamentHost)
@@ -253,8 +257,12 @@ private class NextGenFilamentHost(
         }
         cityPortal = loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb())
 
+        // Sky & cloud assets (shared across both scenes)
+        skyDome = loadAssetFromAssets(context, "models/sky/sky_dome.glb", targetSpan = 200f)
+        cloudRing = loadAssetFromAssets(context, "models/sky/cloud_ring.glb", targetSpan = 120f)
+
         // Cosmic Court 2v2 assets
-        courtArena = loadGlbBuffer(FilamentProceduralGlb.createCosmicCourtArenaGlb())
+        courtArena = loadAssetFromAssets(context, "models/worlds/cosmic_court_arena.glb", targetSpan = 32f, groundAtZero = true)
         courtBall = loadGlbBuffer(FilamentProceduralGlb.createBasketballGlb())
         listOf(
             "models/characters/bobs_bunny.glb",
@@ -311,6 +319,8 @@ private class NextGenFilamentHost(
         addAll(cityEnemies)
         addAll(cityCarrots)
         cityPortal?.let { add(it) }
+        skyDome?.let { add(it) }
+        cloudRing?.let { add(it) }
         courtArena?.let { add(it) }
         courtBall?.let { add(it) }
         addAll(courtPlayers)
@@ -319,6 +329,8 @@ private class NextGenFilamentHost(
     private fun syncSceneMembership() {
         if (activeSceneApplied == mode) return
         allLoadedActors().forEach { scene.removeEntities(it.asset.entities) }
+        skyDome?.let { scene.addEntities(it.asset.entities) }
+        cloudRing?.let { scene.addEntities(it.asset.entities) }
         when (mode) {
             VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE -> {
                 cityWorld?.let { scene.addEntities(it.asset.entities) }
@@ -338,6 +350,11 @@ private class NextGenFilamentHost(
     }
 
     private fun updateSceneTransformsAndAnimations(elapsedSec: Float) {
+        skyDome?.let { placeActor(it, 0f, 0f, 0f, 0f) }
+        cloudRing?.let {
+            val driftYaw = elapsedSec * 0.015f
+            placeActor(it, 0f, 30f, 0f, driftYaw)
+        }
         when (mode) {
             VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE -> updateCityScene(elapsedSec)
             VerticalSliceSceneMode.COSMIC_COURT_2V2 -> updateCourtScene(elapsedSec)
