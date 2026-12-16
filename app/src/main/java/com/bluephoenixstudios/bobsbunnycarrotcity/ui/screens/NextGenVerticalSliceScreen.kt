@@ -43,10 +43,12 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtSpecial
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtMatchState
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.CityCharacterClip
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.characterClip
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.FilamentGlbView
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.NextGen3DWorldView
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.VerticalSliceSceneMode
-import kotlin.math.abs
 
 @Composable
 fun NextGenVerticalSliceScreen(
@@ -83,15 +85,12 @@ fun NextGenVerticalSliceScreen(
         }
     }
 
-    // Drive Filament GLB animation index from live Bob movement/combat state
-    val bobAnimIndex = when {
-        sceneMode == VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE && cityEngine.combat.currentMove != null -> 1
-        sceneMode == VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE && !cityEngine.isGrounded -> 11
-        sceneMode == VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE &&
-            (abs(cityEngine.playerVx) > 0.3f || abs(cityEngine.playerVz) > 0.3f) -> 16
-        else -> 10
+    val cityClip = if (sceneMode == VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE) {
+        cityEngine.characterClip()
+    } else {
+        CityCharacterClip("idle", loop = true)
     }
-    val activeGlbAsset = if (cityEngine.isControllingPartner) {
+    val activeGlbAsset = if (cityEngine.isControllingPartner && cityEngine.activeHero == PlayableHero.ROXY_SPARKS) {
         "models/characters/roxy_sparks.glb"
     } else {
         "models/characters/bobs_bunny.glb"
@@ -259,7 +258,7 @@ fun NextGenVerticalSliceScreen(
                 if (showGlbInset) {
                     FilamentGlbView(
                         assetPath = activeGlbAsset,
-                        animationIndex = bobAnimIndex,
+                        animationClip = cityClip,
                         description = "Skinned 3D GLB Hero Rig",
                         modifier = Modifier
                             .size(width = 124.dp, height = 112.dp)
