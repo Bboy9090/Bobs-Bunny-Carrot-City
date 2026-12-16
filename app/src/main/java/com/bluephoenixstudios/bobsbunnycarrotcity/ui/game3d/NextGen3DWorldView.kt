@@ -62,6 +62,7 @@ fun NextGen3DWorldView(
     sceneMode: VerticalSliceSceneMode,
     cityEngine: CarrotCityHubEngine,
     courtEngine: CosmicCourtEngine,
+    bobModelPath: String = "models/characters/bobs_bunny_classic.glb",
     modifier: Modifier = Modifier
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -84,7 +85,7 @@ fun NextGen3DWorldView(
 
     AndroidView(
         factory = { ctx ->
-            NextGenFilamentHost(ctx, cityEngine, courtEngine, sceneMode).also {
+            NextGenFilamentHost(ctx, cityEngine, courtEngine, sceneMode, bobModelPath).also {
                 hostRef = it
                 it.start()
             }
@@ -110,7 +111,8 @@ private class NextGenFilamentHost(
     context: Context,
     private val cityEngine: CarrotCityHubEngine,
     private val courtEngine: CosmicCourtEngine,
-    initialMode: VerticalSliceSceneMode
+    initialMode: VerticalSliceSceneMode,
+    private val bobModelPath: String = "models/characters/bobs_bunny_classic.glb"
 ) : TextureView(context) {
 
     @Volatile
@@ -250,7 +252,7 @@ private class NextGenFilamentHost(
     private fun loadAllAssets(context: Context) {
         // Carrot City Open-Zone assets
         cityWorld = loadAssetFromAssets(context, "models/worlds/world_01_new_carrot_city.glb", targetSpan = 56f, groundAtZero = true)
-        cityBob = loadAssetFromAssets(context, "models/characters/bobs_bunny.glb", targetHeight = 2.0f)
+        cityBob = loadAssetFromAssets(context, bobModelPath, targetHeight = 2.0f)
         cityPartner = loadAssetFromAssets(context, "models/characters/roxy_sparks.glb", targetHeight = 1.95f)
         listOf(
             "models/villains/sly_scout_fox.glb",
@@ -272,7 +274,7 @@ private class NextGenFilamentHost(
         courtArena = loadAssetFromAssets(context, "models/worlds/cosmic_court_arena.glb", targetSpan = 32f, groundAtZero = true)
         courtBall = loadGlbBuffer(FilamentProceduralGlb.createBasketballGlb())
         listOf(
-            "models/characters/bobs_bunny.glb",
+            bobModelPath,
             "models/characters/roxy_sparks.glb",
             "models/villains/sly_scout_fox.glb",
             "models/villains/wrench_fox.glb"

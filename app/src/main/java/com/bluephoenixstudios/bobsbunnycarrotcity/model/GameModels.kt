@@ -371,6 +371,11 @@ enum class CartoonHealthState(val displayName: String, val hitsRemaining: Int) {
     PANCAKE("Squashed Pancake!", 1)
 }
 
+enum class BobSkin(val modelPath: String, val displayName: String) {
+    CLASSIC("models/characters/bobs_bunny_classic.glb", "Classic"),
+    ADVENTURE("models/characters/bobs_bunny_adventure.glb", "Adventure")
+}
+
 enum class SwagCategory(val label: String) {
     HEADGEAR("Headgear"),
     HOODIE("Hoodie"),

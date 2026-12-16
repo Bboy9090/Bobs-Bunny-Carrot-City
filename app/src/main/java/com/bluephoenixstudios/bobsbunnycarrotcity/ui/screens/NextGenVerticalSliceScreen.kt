@@ -43,6 +43,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtSpecial
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtMatchState
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.BobSkin
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.CityCharacterClip
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.characterClip
@@ -62,6 +63,7 @@ fun NextGenVerticalSliceScreen(
     val courtEngine = remember { CosmicCourtEngine() }
     var sceneMode by remember { mutableStateOf(VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE) }
     var showGlbInset by remember { mutableStateOf(false) }
+    var bobSkin by remember { mutableStateOf(BobSkin.CLASSIC) }
     var courtMatchRecorded by remember { mutableStateOf(false) }
 
     // 60 FPS simulation loop
@@ -93,7 +95,7 @@ fun NextGenVerticalSliceScreen(
     val activeGlbAsset = if (cityEngine.isControllingPartner && cityEngine.activeHero == PlayableHero.ROXY_SPARKS) {
         "models/characters/roxy_sparks.glb"
     } else {
-        "models/characters/bobs_bunny.glb"
+        bobSkin.modelPath
     }
 
     Box(
@@ -111,7 +113,8 @@ fun NextGenVerticalSliceScreen(
         NextGen3DWorldView(
             sceneMode = sceneMode,
             cityEngine = cityEngine,
-            courtEngine = courtEngine
+            courtEngine = courtEngine,
+            bobModelPath = bobSkin.modelPath
         )
 
         // Top HUD
@@ -183,6 +186,14 @@ fun NextGenVerticalSliceScreen(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00838F))
                     ) { Text(if (showGlbInset) "GLB On" else "GLB Off", fontSize = 10.sp, color = Color.White) }
+                    Button(
+                        onClick = {
+                            bobSkin = if (bobSkin == BobSkin.CLASSIC) BobSkin.ADVENTURE else BobSkin.CLASSIC
+                        },
+                        modifier = Modifier.heightIn(min = 34.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6A1B9A))
+                    ) { Text("Skin: ${bobSkin.displayName}", fontSize = 10.sp, color = Color.White) }
                     Button(
                         onClick = {
                             if (sceneMode == VerticalSliceSceneMode.CARROT_CITY_OPEN_ZONE) {
