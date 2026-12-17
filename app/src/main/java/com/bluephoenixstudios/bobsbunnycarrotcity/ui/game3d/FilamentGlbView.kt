@@ -55,10 +55,10 @@ private object FilamentRuntime {
  * assets in `assets/models/` with live animation clip selection.
  */
 @Composable
-fun FilamentGlbView(
+internal fun FilamentGlbView(
     assetPath: String,
     modifier: Modifier = Modifier,
-    animationIndex: Int = 10,
+    animationClip: CityCharacterClip = CityCharacterClip("idle", loop = true),
     description: String = "3D GLB Model"
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -92,12 +92,12 @@ fun FilamentGlbView(
         key(assetPath) {
             AndroidView(
                 factory = { ctx ->
-                    FilamentTextureHost(ctx, assetPath, animationIndex) { next ->
+                    FilamentTextureHost(ctx, assetPath, animationClip) { next ->
                         status = next
                     }.also { preview = it }
                 },
                 modifier = Modifier.fillMaxSize(),
-                update = { it.setAnimationIndex(animationIndex) }
+                update = { it.setAnimationClip(animationClip) }
             )
         }
         Text(
@@ -115,12 +115,14 @@ fun FilamentGlbView(
 private class FilamentTextureHost(
     context: Context,
     private val assetPath: String,
-    initialAnimationIndex: Int,
+    initialAnimationClip: CityCharacterClip,
     private val onStatus: (String) -> Unit
 ) : TextureView(context) {
 
     private var modelViewer: ModelViewer? = null
-    private var animIndex: Int = initialAnimationIndex
+    private var clip = initialAnimationClip
+    private var clipNames = emptyList<String>()
+    private val playback = CityClipPlayback()
     private var running = false
     private val startTimeNanos = System.nanoTime()
 
@@ -131,11 +133,12 @@ private class FilamentTextureHost(
             if (mv != null) {
                 val animator = mv.animator
                 if (animator != null && animator.animationCount > 0) {
-                    val idx = animIndex.coerceIn(0, animator.animationCount - 1)
-                    val elapsed = (frameTimeNanos - startTimeNanos) / 1_000_000_000.0f
-                    val dur = animator.getAnimationDuration(idx).coerceAtLeast(0.1f)
-                    animator.applyAnimation(idx, elapsed % dur)
-                    animator.updateBoneMatrices()
+                    resolveCityClipIndex(clipNames, clip.name)?.let { idx ->
+                        val elapsed = (frameTimeNanos - startTimeNanos) / 1_000_000_000.0f
+                        val resolved = if (clipNames[idx] == clip.name) clip else CityCharacterClip("idle", loop = true)
+                        animator.applyAnimation(idx, playback.sample(resolved, elapsed, animator.getAnimationDuration(idx)))
+                        animator.updateBoneMatrices()
+                    }
                 }
                 mv.render(frameTimeNanos)
             }
@@ -161,16 +164,18 @@ private class FilamentTextureHost(
             viewer.loadModelGlb(ByteBuffer.wrap(bytes))
             viewer.transformToUnitCube()
             modelViewer = viewer
-            val animCount = viewer.animator?.animationCount ?: 0
-            onStatus("GLB Live ($animCount clips)")
+            clipNames = viewer.animator?.let { animator ->
+                List(animator.animationCount) { animator.getAnimationName(it) }
+            }.orEmpty()
+            onStatus("GLB Live (${clipNames.size} clips)")
         }.onFailure { err ->
             Log.e("FilamentGlbView", "Failed to load $assetPath", err)
             onStatus("GLB Fallback: ${err.javaClass.simpleName}")
         }
     }
 
-    fun setAnimationIndex(index: Int) {
-        animIndex = index
+    fun setAnimationClip(next: CityCharacterClip) {
+        clip = next
     }
 
     fun startRendering() {

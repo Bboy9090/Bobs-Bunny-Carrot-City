@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtTeam
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -61,6 +62,7 @@ fun NextGen3DWorldView(
     sceneMode: VerticalSliceSceneMode,
     cityEngine: CarrotCityHubEngine,
     courtEngine: CosmicCourtEngine,
+    bobModelPath: String = "models/characters/bobs_bunny_classic.glb",
     modifier: Modifier = Modifier
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -83,7 +85,7 @@ fun NextGen3DWorldView(
 
     AndroidView(
         factory = { ctx ->
-            NextGenFilamentHost(ctx, cityEngine, courtEngine, sceneMode).also {
+            NextGenFilamentHost(ctx, cityEngine, courtEngine, sceneMode, bobModelPath).also {
                 hostRef = it
                 it.start()
             }
@@ -97,13 +99,20 @@ private class LoadedActor(
     val asset: FilamentAsset,
     val baseScale: Float,
     val minYOffset: Float
-)
+) {
+    val cityPlayback = CityClipPlayback()
+    val clipNames by lazy {
+        val animator = asset.instance.animator
+        List(animator.animationCount) { animator.getAnimationName(it) }
+    }
+}
 
 private class NextGenFilamentHost(
     context: Context,
     private val cityEngine: CarrotCityHubEngine,
     private val courtEngine: CosmicCourtEngine,
-    initialMode: VerticalSliceSceneMode
+    initialMode: VerticalSliceSceneMode,
+    private val bobModelPath: String = "models/characters/bobs_bunny_classic.glb"
 ) : TextureView(context) {
 
     @Volatile
@@ -243,7 +252,7 @@ private class NextGenFilamentHost(
     private fun loadAllAssets(context: Context) {
         // Carrot City Open-Zone assets
         cityWorld = loadAssetFromAssets(context, "models/worlds/world_01_new_carrot_city.glb", targetSpan = 56f, groundAtZero = true)
-        cityBob = loadAssetFromAssets(context, "models/characters/bobs_bunny.glb", targetHeight = 2.0f)
+        cityBob = loadAssetFromAssets(context, bobModelPath, targetHeight = 2.0f)
         cityPartner = loadAssetFromAssets(context, "models/characters/roxy_sparks.glb", targetHeight = 1.95f)
         listOf(
             "models/villains/sly_scout_fox.glb",
@@ -265,7 +274,7 @@ private class NextGenFilamentHost(
         courtArena = loadAssetFromAssets(context, "models/worlds/cosmic_court_arena.glb", targetSpan = 32f, groundAtZero = true)
         courtBall = loadGlbBuffer(FilamentProceduralGlb.createBasketballGlb())
         listOf(
-            "models/characters/bobs_bunny.glb",
+            bobModelPath,
             "models/characters/roxy_sparks.glb",
             "models/villains/sly_scout_fox.glb",
             "models/villains/wrench_fox.glb"
@@ -376,26 +385,26 @@ private class NextGenFilamentHost(
 
         cityWorld?.let { placeActor(it, 0f, -0.05f, -12f, 0f, scaleMult = 1.0f) }
 
-        cityBob?.let { actor ->
-            val bobClip = when {
-                cityEngine.isBurrowing -> 4
-                cityEngine.playerY > 0.25f -> 11
-                cityEngine.isSliding -> 8
-                else -> 10
-            }
+        // Only Bob and Roxy currently have loaded city actor slots. When Roxy is
+        // selected, move the same models between the controlled and follower slots.
+        val controllingRoxy = cityEngine.isControllingPartner &&
+            cityEngine.activeHero == PlayableHero.ROXY_SPARKS && cityPartner != null
+        val controlledActor = if (controllingRoxy) cityPartner else cityBob
+        val followerActor = if (controllingRoxy) cityBob else cityPartner
+        controlledActor?.let { actor ->
             val scaleY = if (cityEngine.isBurrowing) 0.45f else 1.0f
             val yawRad = Math.toRadians(cityEngine.facingYawDeg.toDouble()).toFloat()
             placeActor(actor, cityEngine.playerX, cityEngine.playerY, cityEngine.playerZ, yawRad, scaleY = scaleY)
-            animateActor(actor, bobClip, elapsedSec)
+            animateCityCharacter(actor, cityEngine.characterClip(), elapsedSec)
         }
 
-        cityPartner?.let { actor ->
+        followerActor?.let { actor ->
             val yaw = atan2(
                 (cityEngine.playerX - cityEngine.partnerX).toDouble(),
                 (cityEngine.playerZ - cityEngine.partnerZ).toDouble()
             ).toFloat()
             placeActor(actor, cityEngine.partnerX, cityEngine.partnerY, cityEngine.partnerZ, yaw)
-            animateActor(actor, 10, elapsedSec + 0.35f)
+            animateCityCharacter(actor, CityCharacterClip("idle", loop = true), elapsedSec)
         }
 
         cityEngine.enemies.forEachIndexed { idx, enemy ->
@@ -481,6 +490,15 @@ private class NextGenFilamentHost(
         val s = actor.baseScale * scaleMult
         Matrix.scaleM(tempMat, 0, s, s * scaleY, s)
         tm.setTransform(inst, tempMat)
+    }
+
+    private fun animateCityCharacter(actor: LoadedActor, clip: CityCharacterClip, elapsedSec: Float) {
+        val animator = actor.asset.instance.animator
+        val idx = resolveCityClipIndex(actor.clipNames, clip.name) ?: return
+        val resolved = if (actor.clipNames[idx] == clip.name) clip else CityCharacterClip("idle", loop = true)
+        val time = actor.cityPlayback.sample(resolved, elapsedSec, animator.getAnimationDuration(idx))
+        animator.applyAnimation(idx, time)
+        animator.updateBoneMatrices()
     }
 
     private fun animateActor(actor: LoadedActor, clipIndex: Int, elapsedSec: Float) {
