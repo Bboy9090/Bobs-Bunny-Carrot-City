@@ -55,7 +55,8 @@ fun HomeHubScreen(
     onOpenSwagShop: () -> Unit,
     onOpenMultiplayer: () -> Unit,
     onOpenMasterRoadmap: () -> Unit,
-    onOpenNextGen3DCity: () -> Unit = {}
+    onOpenNextGen3DCity: () -> Unit = {},
+    onOpenAudioSettings: (() -> Unit)? = null
 ) {
     // True = 2.5D Overworld Cartoon Road Map (Default), False = Stage Grid Roster
     var isWorldMapView by remember { mutableStateOf(true) }
@@ -103,6 +104,13 @@ fun HomeHubScreen(
                 )
             }
 
+            onOpenAudioSettings?.let { open ->
+                Button(onClick=open,modifier=Modifier.padding(end=6.dp).testTag("audio_settings"),
+                    contentPadding=PaddingValues(horizontal=9.dp,vertical=2.dp),
+                    colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF3E366C))) {
+                    Text("Audio",fontSize=11.sp,color=Color.White)
+                }
+            }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -169,7 +177,7 @@ fun HomeHubScreen(
                 contentPadding = compactBtnPad,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
             ) {
-                Text("🦊 1v3 Party", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                Text("🦊 Local Party", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
             }
             Button(
                 onClick = onOpenMasterRoadmap,

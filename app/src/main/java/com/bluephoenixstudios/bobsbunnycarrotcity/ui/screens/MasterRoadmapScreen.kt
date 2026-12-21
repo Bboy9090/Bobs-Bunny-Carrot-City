@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bluephoenixstudios.bobsbunnycarrotcity.data.PlayerProfileState
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.StudioLevel
 
 private data class RoadmapSection(
     val phaseBadge: String,
@@ -66,13 +67,13 @@ private val allPhasesSequential = listOf(
     RoadmapSection(
         phaseBadge = "PHASE 3 • COMPLETED & LIVE ✅",
         title = "Phase 3 — The Golden World & Console Franchise Expansion",
-        objective = "Unlocked World 10 (The Golden World), 24K Golden Bobs, Cartoon Studio Level Creator, Couch+Phone Cross-Play Party Arena, and Console Gamepad + Haptic Rumble!",
+        objective = "Unlocked World 10 (The Golden World), 24K Golden Bobs, Cartoon Studio Level Creator, local shared-screen Party Arena (network cross-play planned); console controls remain qualification targets.",
         accentColor = Color(0xFFFFD700),
         bullets = listOf(
             "1. World 10 (The Golden World) Live: 3 endgame stages (W10-1 Golden Forest & Rainbow Highway, W10-2 Palace of the Ancient Carrot, and W10-CROWN The 24-Karat Crown Run vs. the 6-HP Encore Guardian).",
             "2. 24K Golden Bobs & Rainbow Carrot Live: Summon solid Rainbow Bridges beneath your feet in mid-air + equip the new '24K Rainbow Stride' Wonder Badge.",
             "3. Cartoon Studio Level Creator Live: Snap together custom 6-segment courses, pick biomes/platforms/enemies/power-ups, save shareable Studio Codes, and playtest immediately!",
-            "4. Couch + Phone Asymmetric Cross-Play & Console Polish Live: Simultaneous TV Runner + Mobile Trapper party mode, hardware Gamepad/Keyboard bindings, and HD Haptic Rumble."
+            "4. Local shared-screen runner/trapper mode. Network cross-play, cross-mode controller support, and console haptics require separate implementation and qualification."
         )
     ),
     RoadmapSection(
@@ -153,7 +154,12 @@ fun MasterRoadmapScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Golden Shards: 🌟 ${profile.goldenShards} / 10  •  Mastery Stars: ⭐ ${profile.totalStarsEarned}  •  Studio Code: ${profile.savedStudioCode}",
+                    text = "Golden Shards: 🌟 ${profile.goldenShards} / 10  •  Mastery Stars: ⭐ ${profile.totalStarsEarned}  •  Studio: " +
+                        when {
+                            StudioLevel.decodeOrNull(profile.savedStudioCode) != null -> "Saved stage"
+                            profile.savedStudioCode.isBlank() || profile.savedStudioCode == "GS-RAINBOW-24K" -> "No saved stage"
+                            else -> "Older or invalid code"
+                        },
                     color = Color.White,
                     fontSize = 12.sp
                 )

@@ -56,10 +56,9 @@ fun AsymmetricMultiplayerScreen(
     onMatchReward: (carrots: Int, won: Boolean) -> Unit,
     onBack: () -> Unit
 ) {
-    // 0 = Bobs Runner (1v3), 1 = Fox Syndicate Trappers, 2 = Couch + Phone Cross-Play Room
+    // 0 = runner vs AI, 1 = trapper vs AI, 2 = local shared-screen controls
     var modeIndex by remember { mutableIntStateOf(0) }
     val playingAsBobs = modeIndex == 0
-    val roomCode = remember { "TV-${Random.nextInt(1000, 9999)}" }
 
     var bobsLane by remember { mutableIntStateOf(1) }
     var bobsCarrots by remember { mutableIntStateOf(0) }
@@ -68,7 +67,7 @@ fun AsymmetricMultiplayerScreen(
     var decoyTimer by remember { mutableFloatStateOf(0f) }
     var matchEnded by remember { mutableStateOf(false) }
     var statusBanner by remember {
-        mutableStateOf("Phase 3 Party Arena! Play as Bobs Runner, Fox Syndicate, or Couch + Phone Cross-Play!")
+        mutableStateOf("Party Arena: Runner vs AI, Trapper vs AI, or local shared-screen play.")
     }
 
     val activeTraps = remember { mutableStateListOf<StreetTrap>() }
@@ -83,10 +82,11 @@ fun AsymmetricMultiplayerScreen(
         decoyTimer = 0f
         matchEnded = false
         activeTraps.clear()
+        laneCarrotX[0] = 0.45f; laneCarrotX[1] = 0.72f; laneCarrotX[2] = 0.58f
         statusBanner = when (newMode) {
             0 -> "Role: BOBS BUNNY (Runner) • Hop lanes & deploy Holo-Decoys to dodge Fox traps!"
-            1 -> "Role: FOX SYNDICATE TRAPPER (1v3) • Drop Anvils, Nets & Grease in Bobs's lane!"
-            else -> "📺📱 COUCH + PHONE LINK ($roomCode): TV Player runs as Bobs while Mobile Trappers tap lanes!"
+            1 -> "Role: FOX SYNDICATE TRAPPER vs AI • Drop Anvils, Nets & Grease in Bobs's lane!"
+            else -> "LOCAL SHARED SCREEN: One player runs; the other taps traps. No network connection."
         }
     }
 
@@ -188,7 +188,7 @@ fun AsymmetricMultiplayerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🦊 FOX HUNT vs. HARE STUNT (1v3 & COUCH-TO-PHONE)",
+                    text = "FOX HUNT vs. HARE STUNT • LOCAL PLAY",
                     color = Color(0xFFFFD700),
                     fontWeight = FontWeight.Black,
                     fontSize = 17.sp
@@ -241,7 +241,7 @@ fun AsymmetricMultiplayerScreen(
                     )
                 ) {
                     Text(
-                        "📺📱 Couch+Phone ($roomCode)",
+                        "Shared Screen",
                         color = if (modeIndex == 2) Color.Black else Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
@@ -352,7 +352,7 @@ fun AsymmetricMultiplayerScreen(
             }
         }
 
-        // Bottom Controls for Active Role (Including Couch+Phone Split Controls!)
+        // Bottom Controls for Active Role (Including shared-screen controls!)
         if (matchEnded) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -445,7 +445,7 @@ fun AsymmetricMultiplayerScreen(
                 }
             }
         } else {
-            // Mode 2: Couch + Phone simultaneous 2-sided controls!
+            // Mode 2: local simultaneous two-sided controls!
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -466,19 +466,19 @@ fun AsymmetricMultiplayerScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
-                        onClick = { activeTraps.add(StreetTrap(0, 0.95f, "Phone Anvil 🔨", Color(0xFFFFD600))) },
+                        onClick = { activeTraps.add(StreetTrap(0, 0.95f, "Anvil 🔨", Color(0xFFFFD600))) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD600))
                     ) {
                         Text("📱 Trap 1", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Button(
-                        onClick = { activeTraps.add(StreetTrap(1, 0.95f, "Phone Net 🕸️", Color(0xFF00E5FF))) },
+                        onClick = { activeTraps.add(StreetTrap(1, 0.95f, "Net 🕸️", Color(0xFF00E5FF))) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
                     ) {
                         Text("📱 Trap 2", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Button(
-                        onClick = { activeTraps.add(StreetTrap(2, 0.95f, "Phone Salsa 🌶️", Color(0xFFFF4081))) },
+                        onClick = { activeTraps.add(StreetTrap(2, 0.95f, "Salsa 🌶️", Color(0xFFFF4081))) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF4081))
                     ) {
                         Text("📱 Trap 3", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
