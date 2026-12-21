@@ -29,19 +29,32 @@ class NextGenVerticalSliceTest {
         assertTrue(hit1.accepted)
         assertEquals(1.0f, hit1.antiSpamFactor, 0.001f)
 
+        // During recovery the next strike is rejected; simulated frames open the chain.
+        val early = combat.executeMove(CombatMoveKind.LIGHT_2, isGrounded = true, hasTargetInRange = true)
+        assertFalse(early.accepted)
+        assertEquals(0, early.damageDealt)
+        assertEquals(1, combat.comboCount)
+        repeat(3) { combat.step(0.05f) }
         val hit2 = combat.executeMove(CombatMoveKind.LIGHT_2, isGrounded = true, hasTargetInRange = true)
         assertTrue(hit2.accepted)
 
+        repeat(4) { combat.step(0.05f) }
         val hit3 = combat.executeMove(CombatMoveKind.LIGHT_3, isGrounded = true, hasTargetInRange = true)
         assertTrue(hit3.accepted)
         assertEquals(3, hit3.comboCount)
 
         // Repeated single move triggers diminishing returns
-        combat.step(0.5f)
+        repeat(6) { combat.step(0.05f) }
         val spam1 = combat.executeMove(CombatMoveKind.LIGHT_1, isGrounded = true, hasTargetInRange = true)
-        combat.step(0.5f)
+        assertTrue(spam1.accepted)
+        // Wait for the light-chain window to expire using bounded frame deltas.
+        repeat(20) { combat.step(0.05f) }
         val spam2 = combat.executeMove(CombatMoveKind.LIGHT_1, isGrounded = true, hasTargetInRange = true)
+        assertTrue(spam2.accepted)
+        assertEquals(0.75f, spam2.antiSpamFactor, 0.001f)
         assertTrue(spam2.antiSpamFactor < spam1.antiSpamFactor)
+        assertTrue(spam2.damageDealt < spam1.damageDealt)
+        repeat(3) { combat.step(0.05f) }
 
         // Duo Finisher enforces partner match and teamwork energy
         val wrongPartner = combat.executeDuoFinisher(
@@ -51,6 +64,8 @@ class NextGenVerticalSliceTest {
             enemiesInRange = 2
         )
         assertFalse(wrongPartner.executed)
+        assertTrue(wrongPartner.reason.contains("Requires"))
+        val energyBeforeFinisher = combat.teamworkEnergy
 
         val validFinisher = combat.executeDuoFinisher(
             DuoFinisherType.CARROT_CANNONBALL,
@@ -61,6 +76,7 @@ class NextGenVerticalSliceTest {
         assertTrue(validFinisher.executed)
         assertEquals(116, validFinisher.totalDamage)
         assertEquals(10, validFinisher.bonusCarrots)
+        assertEquals(energyBeforeFinisher - 0.55f, combat.teamworkEnergy, 0.001f)
     }
 
     @Test
