@@ -673,10 +673,19 @@ def build_cosmic_court_arena():
     deck.data.materials.append(deck_mat)
     parts.append(deck)
 
+    # Continuous same-wood underlay, beneath the beveled planks and above the deck.
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.04, 0))
+    underlay=bpy.context.object
+    underlay.rotation_euler=(math.radians(-90),0,0)
+    underlay.scale=(28,15,1)
+    bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+    underlay.data.materials.append(wood_mat)
+    parts.append(underlay)
+
     # Hardwood court with beveled plank effect
     for plank_i in range(-7, 8):
         plank = add_subdivided_cube(1.0, cuts=1, bevel_width=0.005)
-        plank.scale = (28/15, 0.12, 1.0)
+        plank.scale = (28, 0.12, 1.0)
         plank.location = (0, -0.06, plank_i * 1.0)
         bpy.ops.object.transform_apply(location=True, scale=True)
         plank.data.materials.append(wood_mat)
@@ -755,7 +764,8 @@ def build_cosmic_court_arena():
         rim_x = d * 12.45
         post = add_cylinder(0.12, 3.7, vertices=12)
         post.location = (post_x, 1.85, 0)
-        bpy.ops.object.transform_apply(location=True)
+        post.rotation_euler = (math.radians(90), 0, 0)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
         post.data.materials.append(steel_mat)
         parts.append(post)
         arm_cyl = add_cylinder(0.09, 0.95, vertices=8)
@@ -785,8 +795,6 @@ def build_cosmic_court_arena():
         parts.append(rim)
         # Net
         net = add_cylinder(0.29, 0.42, vertices=16)
-        net.location = (rim_x, 2.84, 0)
-        bpy.ops.object.transform_apply(location=True)
         bpy.ops.object.mode_set(mode='EDIT')
         bm = bmesh.from_edit_mesh(net.data)
         for v in bm.verts:
@@ -795,6 +803,9 @@ def build_cosmic_court_arena():
                 v.co.y *= 0.6
         bmesh.update_edit_mesh(net.data)
         bpy.ops.object.mode_set(mode='OBJECT')
+        net.location = (rim_x, 2.84, 0)
+        net.rotation_euler = (math.radians(-90), 0, 0)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
         net.data.materials.append(net_mat)
         parts.append(net)
 
@@ -811,7 +822,8 @@ def build_cosmic_court_arena():
     for lx, lz in [(-15.5, -9.5), (15.5, -9.5), (-15.5, 9.5), (15.5, 9.5)]:
         tower = add_cylinder(0.16, 7.2, vertices=8)
         tower.location = (lx, 3.6, lz)
-        bpy.ops.object.transform_apply(location=True)
+        tower.rotation_euler = (math.radians(90), 0, 0)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
         tower.data.materials.append(truss_mat)
         parts.append(tower)
         flood = add_subdivided_cube(1.0, cuts=1, bevel_width=0.01)
@@ -824,7 +836,7 @@ def build_cosmic_court_arena():
         for hy in (2.0, 4.5):
             brace = add_cylinder(0.04, 1.5, vertices=6)
             brace.location = (lx, hy, lz)
-            brace.rotation_euler = (0, 0, math.radians(45))
+            brace.rotation_euler = (math.radians(90), 0, 0)
             bpy.ops.object.transform_apply(location=True, rotation=True)
             brace.data.materials.append(truss_mat)
             parts.append(brace)
@@ -946,7 +958,8 @@ def build_carrot_city():
             if abs(lx % 12) < 4 or abs(lz % 12) < 4:
                 pole = add_cylinder(0.06, 4.0, vertices=8)
                 pole.location = (lx + 3.5, 2.0, lz + 3.5)
-                bpy.ops.object.transform_apply(location=True)
+                pole.rotation_euler = (math.radians(90), 0, 0)
+                bpy.ops.object.transform_apply(location=True, rotation=True)
                 pole.data.materials.append(lamp_mat)
                 parts.append(pole)
                 bulb = add_uv_sphere(0.15, segments=10, rings=8)
@@ -959,7 +972,8 @@ def build_carrot_city():
     for tx, tz in [(-10, -10), (10, -10), (-10, 10), (10, 10), (0, -20), (0, 20), (-20, 0), (20, 0)]:
         trunk = add_cylinder(0.15, 2.5, vertices=8)
         trunk.location = (tx, 1.25, tz)
-        bpy.ops.object.transform_apply(location=True)
+        trunk.rotation_euler = (math.radians(90), 0, 0)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
         trunk.data.materials.append(tree_trunk)
         parts.append(trunk)
         canopy = add_uv_sphere(1.5, segments=12, rings=8)
@@ -971,17 +985,20 @@ def build_carrot_city():
     # Fountain at city center
     basin = add_cylinder(2.0, 0.5, vertices=24)
     basin.location = (0, 0.25, 0)
-    bpy.ops.object.transform_apply(location=True)
+    basin.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=True)
     basin.data.materials.append(fountain_mat)
     parts.append(basin)
     water_surface = add_cylinder(1.8, 0.05, vertices=24)
     water_surface.location = (0, 0.48, 0)
-    bpy.ops.object.transform_apply(location=True)
+    water_surface.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=True)
     water_surface.data.materials.append(water_mat)
     parts.append(water_surface)
     fountain_col = add_cylinder(0.25, 1.5, vertices=12)
     fountain_col.location = (0, 1.0, 0)
-    bpy.ops.object.transform_apply(location=True)
+    fountain_col.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=True)
     fountain_col.data.materials.append(fountain_mat)
     parts.append(fountain_col)
     spout_top = add_uv_sphere(0.35, segments=10, rings=8)
@@ -997,7 +1014,8 @@ def build_carrot_city():
         tier_y = tier_i * tier_h + tier_h * 0.5
         tier_cyl = add_cylinder(tier_r, tier_h, vertices=20)
         tier_cyl.location = (6, tier_y, 6)
-        bpy.ops.object.transform_apply(location=True)
+        tier_cyl.rotation_euler = (math.radians(90), 0, 0)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
         tier_cyl.data.materials.append(carrot_orange)
         parts.append(tier_cyl)
     # Leafy top
