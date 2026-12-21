@@ -178,11 +178,13 @@ class CartoonChaosCombatEngine {
     var teamworkEnergy: Float = 0.55f // 0f..1f
         private set
 
+    private val actionWindow = CombatActionWindow()
     private val recentMoves = ArrayDeque<CombatMoveKind>(4)
     private val finisherCooldowns = HashMap<DuoFinisherType, Float>()
 
     fun step(dt: Float) {
-        val safeDt = dt.coerceIn(0f, 0.1f)
+        val safeDt = if (dt.isFinite()) dt.coerceIn(0f, 0.1f) else 0f
+        actionWindow.step(safeDt)
         if (recoveryTimer > 0f) {
             recoveryTimer = (recoveryTimer - safeDt).coerceAtLeast(0f)
             if (recoveryTimer == 0f) currentMove = null
@@ -200,7 +202,17 @@ class CartoonChaosCombatEngine {
         }
     }
 
+    fun interruptCombo() {
+        currentMove = null
+        recoveryTimer = 0f
+        comboCount = 0
+        comboResetTimer = 0f
+        actionWindow.reset()
+        recentMoves.clear()
+    }
+
     fun triggerDodge() {
+        actionWindow.reset()
         dodgeInvulnTimer = 0.35f
         recoveryTimer = 0.12f
         currentMove = CombatMoveKind.DODGE_STRIKE
@@ -217,23 +229,22 @@ class CartoonChaosCombatEngine {
         }
     }
 
-    fun nextGroundComboMove(): CombatMoveKind {
-        return when (currentMove) {
-            CombatMoveKind.LIGHT_1 -> CombatMoveKind.LIGHT_2
-            CombatMoveKind.LIGHT_2 -> CombatMoveKind.LIGHT_3
-            else -> CombatMoveKind.LIGHT_1
-        }
+    private fun lightIndex(move: CombatMoveKind): Int = when (move) {
+        CombatMoveKind.LIGHT_1 -> 1
+        CombatMoveKind.LIGHT_2 -> 2
+        CombatMoveKind.LIGHT_3 -> 3
+        else -> 0
     }
 
-    fun isLegalTransition(next: CombatMoveKind, isGrounded: Boolean): Boolean {
-        if (next.isAerial && isGrounded) return false
-        if (recoveryTimer > 0.08f && next == currentMove) return false
-        return when (next) {
-            CombatMoveKind.LIGHT_2 -> currentMove == CombatMoveKind.LIGHT_1 || recoveryTimer <= 0f
-            CombatMoveKind.LIGHT_3 -> currentMove == CombatMoveKind.LIGHT_2
-            else -> true
-        }
+    fun nextGroundComboMove(): CombatMoveKind = when (actionWindow.nextLight()) {
+        2 -> CombatMoveKind.LIGHT_2
+        3 -> CombatMoveKind.LIGHT_3
+        else -> CombatMoveKind.LIGHT_1
     }
+
+    fun isLegalTransition(next: CombatMoveKind, isGrounded: Boolean): Boolean =
+        actionWindow.permits(lightIndex(next), recoveryTimer, next.isAerial, isGrounded)
+
 
     fun executeMove(
         requestedMove: CombatMoveKind,
@@ -254,6 +265,7 @@ class CartoonChaosCombatEngine {
 
         currentMove = requestedMove
         recoveryTimer = requestedMove.recoverySec
+        actionWindow.accepted(lightIndex(requestedMove), recoveryTimer)
 
         if (!hasTargetInRange) {
             return CombatHitOutcome(
@@ -307,6 +319,8 @@ class CartoonChaosCombatEngine {
         partnerDistanceMeters: Float,
         enemiesInRange: Int
     ): Pair<Boolean, String> {
+        if (recoveryTimer > 0f) return false to "Finish the current attack"
+        if (!partnerDistanceMeters.isFinite()) return false to "Partner unavailable"
         val cd = finisherCooldowns[finisher] ?: 0f
         if (cd > 0f) return false to "Finisher on cooldown (${"%.1f".format(cd)}s)"
         if (teamworkEnergy < finisher.teamworkCost) return false to "Need ${(finisher.teamworkCost * 100).toInt()}% Teamwork Energy"
@@ -331,6 +345,10 @@ class CartoonChaosCombatEngine {
         teamworkEnergy = (teamworkEnergy - finisher.teamworkCost).coerceIn(0f, 1f)
         finisherCooldowns[finisher] = finisher.cooldownSec
         dodgeInvulnTimer = maxOf(dodgeInvulnTimer, finisher.grantsInvulnSec)
+        // Both actors play available cast/strike clips for this bounded recovery window.
+        currentMove = CombatMoveKind.HEAVY_STRIKE
+        recoveryTimer = 0.8f
+        actionWindow.reset()
         comboCount += enemiesInRange * 2
         comboResetTimer = 3.2f
         val totalDamage = finisher.baseDamage * enemiesInRange

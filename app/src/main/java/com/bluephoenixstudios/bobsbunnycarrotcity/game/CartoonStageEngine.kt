@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.bluephoenixstudios.bobsbunnycarrotcity.audio.CartoonSoundEngine
+import com.bluephoenixstudios.bobsbunnycarrotcity.audio.AudioCue
+import com.bluephoenixstudios.bobsbunnycarrotcity.audio.StrideCue
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.CartoonHealthState
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.DailyWeatherMutator
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.DroppedShades
@@ -69,6 +71,8 @@ class CartoonStageEngine(
     var coyoteHangTimer by mutableFloatStateOf(0f)
     var isShowingDontLookDown by mutableStateOf(false)
     var trollDashTimer by mutableFloatStateOf(0f)
+    var specialDuration by mutableFloatStateOf(0f)
+        private set
     var invulnerableTimer by mutableFloatStateOf(0f)
     var pancakeTimer by mutableFloatStateOf(0f)
 
@@ -171,8 +175,8 @@ class CartoonStageEngine(
         spawnFloatingText(stateLabel, playerX, playerY - 85f, Color(0xFF00E5FF))
     }
 
-    fun triggerJump() {
-        if (isStageCleared || isStageFailed) return
+    fun triggerJump(): Boolean {
+        if (isStageCleared || isStageFailed) return false
         val maxJumps = when {
             selectedHero == PlayableHero.COSMIC_EMPRESS_BUNZILLA -> 4
             activePowerUp == PowerUpType.SPRING_KICKS ||
@@ -190,7 +194,7 @@ class CartoonStageEngine(
             spawnBurstOutAttack()
             spawnFloatingText("BURROW POP! 💥", playerX, playerY - 70f, Color(0xFFFFD600))
             performStyleMove(CarrotLegendMove.TURBO_BURROW_POP)
-            return
+            return true
         }
 
         if (isGrounded || coyoteHangTimer > 0f || jumpCount < maxJumps) {
@@ -222,11 +226,17 @@ class CartoonStageEngine(
                 performStyleMove(CarrotLegendMove.EAR_COPTER_SPIN)
             }
             spawnDustParticles(playerX, playerY, 6, trailColor)
+            return true
         }
+        return false
     }
 
-    fun triggerTrollDashOrAction() {
-        if (isStageCleared || isStageFailed) return
+    fun triggerTrollDashOrAction(): Boolean {
+        if (isStageCleared || isStageFailed) return false
+        if (trollDashTimer > 0f) {
+            soundEngine.play(AudioCue.DENY)
+            return false
+        }
         val dir = if (facingRight) 1f else -1f
 
         if (activePowerUp == PowerUpType.RAINBOW_CARROT) {
@@ -252,7 +262,7 @@ class CartoonStageEngine(
                 isGrounded = false
                 playerVx = dir * 740f
                 playerVy = -380f
-                soundEngine.playBoing()
+                soundEngine.play(AudioCue.DASH)
                 addSwag(0.14f, "HOLO-GRAPPLE ZIP! ⚡", Color(0xFF00E5FF))
                 setQuip("Grapple locked! Catch my sparks! ⚡")
                 spawnDustParticles(playerX, playerY - 30f, 12, Color(0xFF00E5FF))
@@ -305,9 +315,10 @@ class CartoonStageEngine(
                 playerVx = dir * 640f
                 squashStretchX = 1.2f
                 squashStretchY = 0.88f
-                soundEngine.playBoing()
+                soundEngine.play(AudioCue.DASH)
                 val flattenedAny = flattenNearbyEnemies(175f)
                 if (flattenedAny) {
+                    soundEngine.play(AudioCue.HIT)
                     triggerScreenShake(0.24f, 8f)
                     addSwag(0.25f, "TROLL COUNTER! 🎭", Color(0xFFFF4081))
                     setQuip("Hold this anvil for me, Foxy! 🔨")
@@ -317,6 +328,8 @@ class CartoonStageEngine(
                 spawnDustParticles(playerX, playerY - 30f, 10, Color(0xFFFFD700))
             }
         }
+        specialDuration = trollDashTimer
+        return true
     }
 
     private fun spawnRainbowBridgeBeneathPlayer() {
@@ -375,6 +388,8 @@ class CartoonStageEngine(
         }
         return flattenedAny
     }
+
+    private val strideAudio=StrideCue(105f,45f)
 
     fun stepFrame(rawDt: Float) {
         if (isStageCleared || isStageFailed) return
@@ -514,6 +529,8 @@ class CartoonStageEngine(
         }
 
         val prevY = playerY
+        val prevX = playerX
+        val groundedBeforeMove = isGrounded
         playerX = (playerX + playerVx * dt).coerceAtLeast(40f)
 
         val supportingPlatform = findSupportingPlatform(playerX, playerY, prevY)
@@ -555,6 +572,7 @@ class CartoonStageEngine(
 
         val landedPlatform = findSupportingPlatform(playerX, playerY, prevY)
         if (landedPlatform != null && playerVy >= 0f) {
+            val wasAirborne = !isGrounded
             playerY = landedPlatform.y
             if (isQuakeSlamming) {
                 triggerBadgerShockwave()
@@ -616,7 +634,11 @@ class CartoonStageEngine(
                     }
                 }
             }
+            if(wasAirborne && isGrounded) soundEngine.play(AudioCue.LAND)
         }
+
+        if(strideAudio.update(groundedBeforeMove && isGrounded && !isBurrowing && !isRailGrinding && trollDashTimer<=0f,
+            abs(playerX-prevX))) soundEngine.play(AudioCue.FOOTSTEP)
 
         if (stageConfig.biome.hasRisingSalsa && playerY >= moltenSalsaY && invulnerableTimer <= 0f && !isBurrowing) {
             playerVy = -780f
@@ -770,7 +792,9 @@ class CartoonStageEngine(
             isStageCleared = true
             soundEngine.playVictoryFanfare()
             setQuip(
-                if (stageConfig.worldNumber >= 10) {
+                if (stageConfig.customStudioBlocks != null) {
+                    "Play test complete! Return to Studio to refine your stage."
+                } else if (stageConfig.worldNumber >= 10) {
                     "24-Karat Multiverse Crown claimed! You outran the Holo-Ghost! 👑🥕"
                 } else {
                     "World ${stageConfig.worldNumber} stage cleared! Onward to the Golden World! 🥕👑"

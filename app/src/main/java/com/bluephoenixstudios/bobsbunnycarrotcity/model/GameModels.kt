@@ -373,7 +373,39 @@ enum class CartoonHealthState(val displayName: String, val hitsRemaining: Int) {
 
 enum class BobSkin(val modelPath: String, val displayName: String) {
     CLASSIC("models/characters/bobs_bunny_classic.glb", "Classic"),
-    ADVENTURE("models/characters/bobs_bunny_adventure.glb", "Adventure")
+    ADVENTURE("models/characters/bobs_bunny_adventure.glb", "Adventure");
+
+    fun modelPath(lod: BobLod): String = modelPath.removeSuffix(".glb") + lod.suffix + ".glb"
+
+    companion object {
+        fun fromSavedValue(value: String?): BobSkin =
+            entries.firstOrNull { it.name == value } ?: CLASSIC
+    }
+}
+
+enum class BobLod(val suffix: String, val displayName: String) {
+    HIGH("", "High"), MEDIUM("_lod1", "Medium"), LOW("_lod2", "Low")
+}
+
+enum class BobGraphicsQuality(val requestedLod: BobLod?) {
+    AUTO(null), HIGH(BobLod.HIGH), MEDIUM(BobLod.MEDIUM), LOW(BobLod.LOW);
+
+    companion object {
+        fun fromSavedValue(value: String?): BobGraphicsQuality =
+            entries.firstOrNull { it.name == value } ?: AUTO
+    }
+}
+
+/** Conservative RAM budget, not measured GPU capability. Explicit requests cannot exceed the budget. */
+fun resolveBobLod(quality: BobGraphicsQuality, totalRamBytes: Long, lowRam: Boolean): BobLod {
+    val gib = 1024L * 1024L * 1024L
+    val ceiling = when {
+        lowRam || totalRamBytes <= 0L || totalRamBytes < 4L * gib -> BobLod.LOW
+        totalRamBytes < 6L * gib -> BobLod.MEDIUM
+        else -> BobLod.HIGH
+    }
+    val requested = quality.requestedLod ?: ceiling
+    return BobLod.entries[maxOf(ceiling.ordinal, requested.ordinal)]
 }
 
 enum class SwagCategory(val label: String) {
