@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.LevelBuilder
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageBiomeSkyRgb
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyHeight
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
 import com.google.android.filament.*
@@ -136,12 +137,13 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         Utils.init()
         engine=createQualifiedFilamentEngine(context); telemetry.recordBackend(engine.backend); renderer=engine.createRenderer(); scene=engine.createScene(); view=engine.createView()
         camera=engine.createCamera(engine.entityManager.create()); view.scene=scene; view.camera=camera
-        lights=FilamentLightingHelper.installCartoonPbrLighting(engine,scene,view,.20f,.52f,.80f,lowBudget=budgetPath.endsWith("_lod2.glb"))
+        val initial = frames.snapshot()
+        val sky = stageBiomeSkyRgb(initial.biome)
+        lights = FilamentLightingHelper.installCartoonPbrLighting(engine, scene, view, sky.r, sky.g, sky.b, lowBudget = budgetPath.endsWith("_lod2.glb"))
         FilamentLightingHelper.applyModelBudget(view,budgetPath)
         provider=UbershaderProvider(engine); loader=AssetLoader(engine,provider,EntityManager.get()); resources=ResourceLoader(engine)
         // Model and instance pools are created once, they share mesh/texture storage.
         try {
-            val initial=frames.snapshot()
             val stage=initial.stageData
             bob=pool(bytes(bobPath),1,1.72f).single()
             if (bobPath.contains("bobs_bunny_") && bob?.face?.hasBindings != true)

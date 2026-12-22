@@ -30,8 +30,14 @@ jobs:
       - name: Verify Android package/config consistency for development
         run: python3 scripts/check_release_identity.py --profile debug
 
-      - name: Run JVM unit tests and build debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+      - name: Run ZIES gate and Python contract tests
+        run: |
+          python3 scripts/zies_gate.py
+          python3 -m unittest discover -s tests -p "test_*.py" -v
+          python3 -m unittest tests/3d/test_bob_dual_skin_contract.py tests/3d/test_generator_reproducibility.py tests/3d/test_legacy_static_world_basis.py tests/3d/test_rig_skinning.py -v
+
+      - name: Run JVM unit tests, compile androidTests, and build debug APK
+        run: ./gradlew testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug --console=plain
 
       - name: Upload unit test reports
         if: always()
