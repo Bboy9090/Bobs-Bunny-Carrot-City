@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.random.Random
 
 enum class CourtTeam {
     RENEGADES,
@@ -31,6 +33,12 @@ enum class CosmicCourtSpecial(
     CHAOS_COURT_OVERDRIVE("Chaos Court Overdrive", 0.85f, 1.3f, 0.42f, 3)
 }
 
+enum class CourtPoseAction(val duration: Float) {
+    SHOOT(.42f), PASS(.30f), CROSSOVER(.22f), STEAL(.28f), BLOCK(.32f)
+}
+
+enum class CourtBallEvent { SCORE, RIM_MISS, PASS_CAUGHT, REBOUND }
+
 data class CourtPlayer(
     val id: String,
     val name: String,
@@ -44,7 +52,11 @@ data class CourtPlayer(
     var ankleBrokenTimer: Float = 0f,
     val speedStat: Float = 7.8f,
     val shootStat: Float = 0.72f,
-    val defenseStat: Float = 0.65f
+    val defenseStat: Float = 0.65f,
+    var poseAction: CourtPoseAction? = null,
+    var poseRemaining: Float = 0f,
+    var aimX: Float = 0f,
+    var aimZ: Float = 0f
 )
 
 enum class CourtMatchState {
@@ -59,8 +71,9 @@ enum class CourtMatchState {
  * shot resolution at the rim, regulation clock, overtime, and Chaos Link specials.
  */
 class CosmicCourtEngine(
-    partnerHero: PlayableHero = PlayableHero.ROXY_SPARKS,
-    matchDurationSeconds: Float = 90f
+    private val partnerHero: PlayableHero = PlayableHero.ROXY_SPARKS,
+    private val matchDurationSeconds: Float = 90f,
+    private val shotRoll: () -> Float = { Random.nextFloat() }
 ) {
     companion object {
         const val COURT_HALF_W = 14f
@@ -71,12 +84,17 @@ class CosmicCourtEngine(
         const val THREE_PT_RADIUS = 6.75f
     }
 
-    val players = mutableStateListOf(
+    private fun initialPlayers() = listOf(
         CourtPlayer("bob", "Bobs Bunny", CourtTeam.RENEGADES, -4.0f, 0f, 0f, speedStat = 8.4f, shootStat = 0.78f),
         CourtPlayer("partner", partnerHero.displayName, CourtTeam.RENEGADES, -3.5f, 0f, 3.2f, speedStat = 8.0f, shootStat = 0.74f),
         CourtPlayer("gravox", "Gravox (Zenith)", CourtTeam.ZENITH_TITANS, 4.0f, 0f, 0.4f, speedStat = 7.1f, shootStat = 0.70f, defenseStat = 0.78f),
         CourtPlayer("voltaris", "Voltaris (Zenith)", CourtTeam.ZENITH_TITANS, 5.2f, 0f, -2.8f, speedStat = 8.5f, shootStat = 0.72f, defenseStat = 0.72f)
     )
+
+    val players = mutableStateListOf<CourtPlayer>().apply { addAll(initialPlayers()) }
+    var matchId by mutableStateOf(UUID.randomUUID().toString())
+        private set
+    private var crossoverCooldown by mutableFloatStateOf(0f)
 
     var controlledPlayerIndex by mutableIntStateOf(0)
     var ballOwnerId by mutableStateOf<String?>("bob")
@@ -102,19 +120,84 @@ class CosmicCourtEngine(
     var inputMoveX by mutableFloatStateOf(0f)
     var inputMoveZ by mutableFloatStateOf(0f)
     private var aiDecisionTimer = 0f
+    private var shotArrivalRemaining = 0f
+    var ballEventSequence by mutableIntStateOf(0)
+        private set
+    var lastBallEvent by mutableStateOf<CourtBallEvent?>(null)
+        private set
+
+    private fun ballEvent(event: CourtBallEvent) {
+        lastBallEvent=event
+        ballEventSequence++
+    }
+
+    private fun pose(player: CourtPlayer, action: CourtPoseAction, x: Float, z: Float) {
+        player.poseAction=action
+        player.poseRemaining=action.duration
+        player.aimX=x-player.x
+        player.aimZ=z-player.z
+    }
+
+    private fun attachBall(owner: CourtPlayer) {
+        ballOwnerId=owner.id
+        ballX=owner.x+(if(owner.team==CourtTeam.RENEGADES) .45f else -.45f)
+        ballZ=owner.z
+        ballY=.65f+abs(kotlin.math.sin(timeRemainingSeconds*8f))*.45f
+        ballVx=0f;ballVy=0f;ballVz=0f
+        isBallInFlight=false
+        passTargetId=null
+        pendingShotTeam=null
+        shotArrivalRemaining=0f
+    }
 
     val controlledPlayer: CourtPlayer
         get() = players[controlledPlayerIndex]
 
-    fun switchControlledTeammate() {
+    fun startRematch(): Boolean {
+        if (matchState != CourtMatchState.FINISHED) return false
+        players.clear()
+        players.addAll(initialPlayers())
+        controlledPlayerIndex = 0
+        ballOwnerId = "bob"
+        ballX = -4f; ballY = 1.1f; ballZ = 0f
+        ballVx = 0f; ballVy = 0f; ballVz = 0f
+        isBallInFlight = false
+        pendingShotTeam = null; pendingShotPoints = 2; pendingShotMakeChance = 0.5f
+        passTargetId = null
+        homeScore = 0; awayScore = 0
+        timeRemainingSeconds = matchDurationSeconds
+        teamworkEnergy = 0.55f
+        inputMoveX = 0f; inputMoveZ = 0f
+        aiDecisionTimer = 0f; crossoverCooldown = 0f; shotArrivalRemaining = 0f
+        lastBallEvent=null;ballEventSequence=0
+        matchId = UUID.randomUUID().toString()
+        lastPlayCallout = "TIP-OFF! Renegades ball — Score on the RIGHT hoop!"
+        matchState = CourtMatchState.ACTIVE
+        return true
+    }
+
+    fun canUseBall(): Boolean = matchState != CourtMatchState.FINISHED && timeRemainingSeconds > 0f &&
+        ballOwnerId == controlledPlayer.id && !isBallInFlight
+
+    fun canCrossover(): Boolean = canUseBall() && crossoverCooldown <= 0f
+
+    fun switchControlledTeammate(): Boolean {
+        if (matchState == CourtMatchState.FINISHED) return false
         controlledPlayerIndex = if (controlledPlayerIndex == 0) 1 else 0
         lastPlayCallout = "Switched to ${controlledPlayer.name}!"
+        return true
     }
 
     fun triggerCrossover(): Boolean {
         val p = controlledPlayer
-        if (ballOwnerId != p.id || isBallInFlight) return false
+        if (!canCrossover()) return false
+        if(p.x >= COURT_HALF_W-1f) { lastPlayCallout="No space for crossover"; return false }
+        crossoverCooldown = 0.75f
+        val oldX=p.x
+        pose(p,CourtPoseAction.CROSSOVER,p.x+1.4f,p.z)
         p.x = (p.x + 1.4f).coerceIn(-COURT_HALF_W + 1f, COURT_HALF_W - 1f)
+        attachBall(p)
+        if(p.x==oldX) { lastPlayCallout="No space for crossover"; return false }
         teamworkEnergy = (teamworkEnergy + 0.08f).coerceIn(0f, 1f)
         val defender = players.firstOrNull { it.team != p.team && hypot(it.x - p.x, it.z - p.z) < 2.6f }
         if (defender != null) {
@@ -123,13 +206,15 @@ class CosmicCourtEngine(
             return true
         }
         lastPlayCallout = "${p.name} Crossover!"
-        return false
+        return true
     }
 
     fun triggerPassOrAlleyOop(): Boolean {
         val passer = controlledPlayer
-        if (ballOwnerId != passer.id || isBallInFlight) return false
+        if (!canUseBall()) return false
         val teammate = players.firstOrNull { it.team == passer.team && it.id != passer.id } ?: return false
+        attachBall(passer)
+        pose(passer,CourtPoseAction.PASS,teammate.x,teammate.z)
         ballOwnerId = null
         passTargetId = teammate.id
         isBallInFlight = true
@@ -141,20 +226,35 @@ class CosmicCourtEngine(
         ballVx = dx / flightTime
         ballVz = dz / flightTime
         ballVy = 3.2f
-        teamworkEnergy = (teamworkEnergy + 0.12f).coerceIn(0f, 1f)
         controlledPlayerIndex = players.indexOf(teammate).coerceAtLeast(0)
-        lastPlayCallout = "Crisp pass to ${teammate.name}!"
+        lastPlayCallout = "Pass toward ${teammate.name} — catch it!"
         return true
     }
 
     fun triggerStealOrBlock(): Boolean {
+        if (matchState == CourtMatchState.FINISHED) return false
         val defender = controlledPlayer
+        if (isBallInFlight) {
+            if (pendingShotTeam == null || pendingShotTeam == defender.team) return false
+            if (hypot(ballX-defender.x,ballZ-defender.z) > 1.65f || ballY !in .35f..2.55f) {
+                lastPlayCallout="Move close to the ball to block"
+                return false
+            }
+            pose(defender,CourtPoseAction.BLOCK,ballX,ballZ)
+            pendingShotTeam=null
+            shotArrivalRemaining=0f
+            ballVx*=-.35f;ballVz*=-.35f;ballVy=2.2f
+            lastPlayCallout="BLOCK by ${defender.name}! Recover the loose ball."
+            return true
+        }
+        if(timeRemainingSeconds<=0f) return false
         if (ballOwnerId == defender.id) return false
         val carrier = players.firstOrNull { it.id == ballOwnerId } ?: return false
         if (carrier.team == defender.team) return false
         val dist = hypot(carrier.x - defender.x, carrier.z - defender.z)
         if (dist <= 2.3f) {
-            ballOwnerId = defender.id
+            pose(defender,CourtPoseAction.STEAL,carrier.x,carrier.z)
+            attachBall(defender)
             teamworkEnergy = (teamworkEnergy + 0.14f).coerceIn(0f, 1f)
             lastPlayCallout = "STEAL by ${defender.name}!"
             return true
@@ -164,9 +264,8 @@ class CosmicCourtEngine(
     }
 
     fun triggerShot(special: CosmicCourtSpecial? = null): Boolean {
-        if (matchState == CourtMatchState.FINISHED) return false
+        if (!canUseBall()) return false
         val shooter = controlledPlayer
-        if (ballOwnerId != shooter.id || isBallInFlight) return false
 
         if (special != null) {
             if (teamworkEnergy < special.energyCost) {
@@ -190,17 +289,9 @@ class CosmicCourtEngine(
         val distancePenalty = (distToHoop * 0.025f).coerceAtMost(0.32f)
         val specialBonus = special?.accuracyBonus ?: 0f
 
-        pendingShotMakeChance = (shooter.shootStat - contestPenalty - distancePenalty + specialBonus).coerceIn(0.18f, 0.96f)
-        pendingShotTeam = shooter.team
-        pendingShotPoints = basePoints
-
-        ballOwnerId = null
-        passTargetId = null
-        isBallInFlight = true
-        val flightTime = (distToHoop / 11.5f).coerceIn(0.35f, 1.15f)
-        ballVx = (targetHoopX - ballX) / flightTime
-        ballVz = (0f - ballZ) / flightTime
-        ballVy = (HOOP_Y - ballY) / flightTime + 4.9f * flightTime
+        beginShot(shooter,targetHoopX,basePoints,
+            (shooter.shootStat-contestPenalty-distancePenalty+specialBonus).coerceIn(.18f,.96f),
+            special?.arcBoost ?: 1f)
 
         lastPlayCallout = if (special != null) {
             "${shooter.name}: ${special.displayName}!"
@@ -212,16 +303,30 @@ class CosmicCourtEngine(
         return true
     }
 
-    fun step(rawDt: Float) {
-        if (matchState == CourtMatchState.FINISHED) return
-        val dt = rawDt.coerceIn(0.001f, 0.05f)
+    private fun beginShot(shooter: CourtPlayer, targetHoopX: Float, points: Int, chance: Float, boost: Float) {
+        attachBall(shooter)
+        pose(shooter,CourtPoseAction.SHOOT,targetHoopX,0f)
+        val arc=courtShotArc(ballX,ballY,ballZ,targetHoopX,HOOP_Y,0f,boost)
+        pendingShotTeam=shooter.team
+        pendingShotPoints=points
+        pendingShotMakeChance=chance
+        ballOwnerId=null
+        isBallInFlight=true
+        shotArrivalRemaining=arc.duration
+        ballVx=arc.vx;ballVy=arc.vy;ballVz=arc.vz
+    }
 
+    fun step(rawDt: Float) {
+        if (matchState == CourtMatchState.FINISHED || !rawDt.isFinite() || rawDt <= 0f) return
+        val dt = rawDt.coerceAtMost(0.05f)
+
+        crossoverCooldown = (crossoverCooldown - dt).coerceAtLeast(0f)
         timeRemainingSeconds = (timeRemainingSeconds - dt).coerceAtLeast(0f)
-        if (timeRemainingSeconds == 0f && !isBallInFlight) {
+        if (timeRemainingSeconds == 0f && pendingShotTeam == null) {
             if (homeScore == awayScore) {
                 matchState = CourtMatchState.OVERTIME
                 timeRemainingSeconds = 25f
-                lastPlayCallout = "OVERTIME! 25s Sudden Clash!"
+                lastPlayCallout = "OVERTIME! 25s extra period!"
             } else {
                 matchState = CourtMatchState.FINISHED
                 lastPlayCallout = if (homeScore > awayScore) {
@@ -235,21 +340,33 @@ class CosmicCourtEngine(
 
         // Move controlled player
         val ctrl = controlledPlayer
-        ctrl.vx = inputMoveX * ctrl.speedStat
-        ctrl.vz = inputMoveZ * ctrl.speedStat
-        ctrl.x = (ctrl.x + ctrl.vx * dt).coerceIn(-COURT_HALF_W + 0.5f, COURT_HALF_W - 0.5f)
-        ctrl.z = (ctrl.z + ctrl.vz * dt).coerceIn(-COURT_HALF_D + 0.5f, COURT_HALF_D - 0.5f)
+        val ix=if(inputMoveX.isFinite())inputMoveX.coerceIn(-1f,1f) else 0f
+        val iz=if(inputMoveZ.isFinite())inputMoveZ.coerceIn(-1f,1f) else 0f
+        val inputLength=hypot(ix,iz).coerceAtLeast(1f)
+        val oldX=ctrl.x;val oldZ=ctrl.z
+        ctrl.x = (ctrl.x + ix/inputLength*ctrl.speedStat*dt).coerceIn(-COURT_HALF_W + 0.5f, COURT_HALF_W - 0.5f)
+        ctrl.z = (ctrl.z + iz/inputLength*ctrl.speedStat*dt).coerceIn(-COURT_HALF_D + 0.5f, COURT_HALF_D - 0.5f)
+        ctrl.vx=(ctrl.x-oldX)/dt;ctrl.vz=(ctrl.z-oldZ)/dt
 
         // Update AI players (teammate & Zenith Titans)
         aiDecisionTimer += dt
+        val looseChaser=if(isBallInFlight && pendingShotTeam==null && passTargetId==null)
+            players.filter { it.ankleBrokenTimer<=0f }.minByOrNull { hypot(it.x-ballX,it.z-ballZ) } else null
         for (p in players) {
+            p.poseRemaining=(p.poseRemaining-dt).coerceAtLeast(0f)
+            if(p.poseRemaining==0f)p.poseAction=null
             if (p.ankleBrokenTimer > 0f) p.ankleBrokenTimer = (p.ankleBrokenTimer - dt).coerceAtLeast(0f)
             if (p.id == ctrl.id) continue
+            p.vx = 0f
+            p.vz = 0f
             if (p.ankleBrokenTimer > 0f) continue
 
             val targetX: Float
             val targetZ: Float
-            if (p.team == CourtTeam.RENEGADES) {
+            if (p===looseChaser) {
+                targetX=ballX.coerceIn(-COURT_HALF_W+.5f,COURT_HALF_W-.5f)
+                targetZ=ballZ.coerceIn(-COURT_HALF_D+.5f,COURT_HALF_D-.5f)
+            } else if (p.team == CourtTeam.RENEGADES) {
                 // Teammate spaces into open wing lane
                 targetX = (ctrl.x + 3.0f).coerceIn(-COURT_HALF_W + 2f, HOME_TARGET_HOOP_X - 2f)
                 targetZ = if (ctrl.z >= 0f) -3.4f else 3.4f
@@ -257,7 +374,7 @@ class CosmicCourtEngine(
                 if (ballOwnerId == p.id) {
                     targetX = (AWAY_TARGET_HOOP_X + 3.8f)
                     targetZ = 0f
-                    if (aiDecisionTimer >= 1.6f && !isBallInFlight) {
+                    if (timeRemainingSeconds>0f && aiDecisionTimer >= 1.6f && !isBallInFlight) {
                         aiDecisionTimer = 0f
                         launchAiShot(p)
                     }
@@ -273,97 +390,94 @@ class CosmicCourtEngine(
             val d = hypot(dx, dz)
             if (d > 0.25f) {
                 val spd = (p.speedStat * 0.72f * dt).coerceAtMost(d)
+                p.vx = (dx / d) * spd / dt
+                p.vz = (dz / d) * spd / dt
                 p.x += (dx / d) * spd
                 p.z += (dz / d) * spd
             }
         }
 
-        // Ball physics
+        // Integrate constant acceleration exactly. A shot is resolved once at
+        // its physically descending rim endpoint, not by an early broad-radius
+        // sample or an arbitrary frame-dependent hash.
         if (isBallInFlight) {
-            ballX += ballVx * dt
-            ballY += ballVy * dt
-            ballZ += ballVz * dt
-            ballVy -= 9.8f * dt
-
-            // Pass completion check
-            val targetId = passTargetId
-            if (targetId != null) {
-                val receiver = players.firstOrNull { it.id == targetId }
-                if (receiver != null && hypot(ballX - receiver.x, ballZ - receiver.z) < 1.35f && ballY < 2.2f) {
-                    ballOwnerId = receiver.id
-                    passTargetId = null
-                    isBallInFlight = false
-                    ballY = 1.1f
+            val shotTeam=pendingShotTeam
+            val motionDt=if(shotTeam!=null) minOf(dt,shotArrivalRemaining.coerceAtLeast(0f)) else dt
+            ballX+=ballVx*motionDt
+            ballZ+=ballVz*motionDt
+            ballY+=ballVy*motionDt-.5f*COURT_GRAVITY*motionDt*motionDt
+            ballVy-=COURT_GRAVITY*motionDt
+            if(shotTeam!=null) {
+                shotArrivalRemaining=(shotArrivalRemaining-motionDt).coerceAtLeast(0f)
+                if(shotArrivalRemaining<=.0001f) {
+                    resolveRim(shotTeam)
                 }
-            }
-
-            // Shot resolution at rim
-            val shotTeam = pendingShotTeam
-            if (shotTeam != null) {
-                val rimX = if (shotTeam == CourtTeam.RENEGADES) HOME_TARGET_HOOP_X else AWAY_TARGET_HOOP_X
-                val distToRim = hypot(ballX - rimX, ballZ)
-                if (distToRim < 0.95f && abs(ballY - HOOP_Y) < 0.75f && ballVy <= 1.2f) {
-                    val hashRoll = ((abs(ballX * 13.7f + ballZ * 7.3f + timeRemainingSeconds) * 100f) % 100f) / 100f
-                    if (hashRoll <= pendingShotMakeChance) {
-                        if (shotTeam == CourtTeam.RENEGADES) {
-                            homeScore += pendingShotPoints
-                            lastPlayCallout = "SWISH! +$pendingShotPoints Renegades! ($homeScore-$awayScore)"
-                            ballOwnerId = "gravox"
-                        } else {
-                            awayScore += pendingShotPoints
-                            lastPlayCallout = "Zenith Titans score +$pendingShotPoints! ($homeScore-$awayScore)"
-                            ballOwnerId = "bob"
-                        }
-                        isBallInFlight = false
-                        pendingShotTeam = null
-                        ballY = 1.1f
-                    } else {
-                        // Missed shot -> genuine rebound!
-                        pendingShotTeam = null
-                        ballVx = -ballVx * 0.35f
-                        ballVy = 2.6f
-                        lastPlayCallout = "OFF THE RIM! Battle for the rebound!"
+            } else {
+                // A pass is completed only by actual receiver proximity.
+                val receiver=players.firstOrNull { it.id==passTargetId }
+                if(receiver!=null && hypot(ballX-receiver.x,ballZ-receiver.z)<1.35f && ballY in .35f..2.2f) {
+                    attachBall(receiver)
+                    if(receiver.team==CourtTeam.RENEGADES)teamworkEnergy=(teamworkEnergy+.12f).coerceIn(0f,1f)
+                    lastPlayCallout="PASS CAUGHT by ${receiver.name}!"
+                    ballEvent(CourtBallEvent.PASS_CAUGHT)
+                }
+                if(isBallInFlight) {
+                    // Keep a loose ball inside the playable court, visibly bounce
+                    // and lose speed. Do not teleport the ball to a distant actor.
+                    if(abs(ballX)>COURT_HALF_W-.2f) {
+                        ballX=ballX.coerceIn(-COURT_HALF_W+.2f,COURT_HALF_W-.2f);ballVx*=-.55f
                     }
-                }
-            }
-
-            // Loose ball / rebound pickup on bounce
-            if (isBallInFlight && ballY <= 0.35f) {
-                ballY = 0.35f
-                ballVy = abs(ballVy) * 0.55f
-                if (ballVy < 1.0f) {
-                    val rebounder = players.minByOrNull { hypot(it.x - ballX, it.z - ballZ) }
-                    if (rebounder != null) {
-                        ballOwnerId = rebounder.id
-                        isBallInFlight = false
-                        passTargetId = null
-                        pendingShotTeam = null
-                        lastPlayCallout = "REBOUND by ${rebounder.name}!"
+                    if(abs(ballZ)>COURT_HALF_D-.2f) {
+                        ballZ=ballZ.coerceIn(-COURT_HALF_D+.2f,COURT_HALF_D-.2f);ballVz*=-.55f
+                    }
+                    if(ballY<=.35f) {
+                        ballY=.35f;ballVy=abs(ballVy)*.55f
+                        if(ballVy<.65f)ballVy=0f
+                        ballVx*=.72f;ballVz*=.72f
+                        passTargetId=null
+                    }
+                    if(passTargetId==null && ballY<=1.4f) {
+                        val rebounder=players.filter { it.ankleBrokenTimer<=0f }
+                            .minByOrNull { hypot(it.x-ballX,it.z-ballZ) }
+                        if(rebounder!=null && hypot(rebounder.x-ballX,rebounder.z-ballZ)<=1.25f) {
+                            attachBall(rebounder)
+                            lastPlayCallout="REBOUND by ${rebounder.name}!"
+                            ballEvent(CourtBallEvent.REBOUND)
+                        }
                     }
                 }
             }
         } else {
-            val owner = players.firstOrNull { it.id == ballOwnerId }
-            if (owner != null) {
-                ballX = owner.x + (if (owner.team == CourtTeam.RENEGADES) 0.45f else -0.45f)
-                ballZ = owner.z
-                ballY = 0.65f + abs(kotlin.math.sin((timeRemainingSeconds * 8f).toDouble())).toFloat() * 0.45f
+            players.firstOrNull { it.id==ballOwnerId }?.let(::attachBall)
+        }
+    }
+
+    private fun resolveRim(team: CourtTeam) {
+        val rimX=if(team==CourtTeam.RENEGADES)HOME_TARGET_HOOP_X else AWAY_TARGET_HOOP_X
+        val arrived=hypot(ballX-rimX,ballZ)<.35f && abs(ballY-HOOP_Y)<.25f && ballVy<0f
+        pendingShotTeam=null
+        shotArrivalRemaining=0f
+        if(arrived && shotRoll()<pendingShotMakeChance) {
+            if(team==CourtTeam.RENEGADES) {
+                homeScore+=pendingShotPoints
+                lastPlayCallout="SWISH! +$pendingShotPoints Renegades! ($homeScore-$awayScore)"
+            } else {
+                awayScore+=pendingShotPoints
+                lastPlayCallout="Zenith Titans score +$pendingShotPoints! ($homeScore-$awayScore)"
             }
+            val inbound=players.first { it.id==if(team==CourtTeam.RENEGADES)"gravox" else "bob" }
+            attachBall(inbound)
+            ballEvent(CourtBallEvent.SCORE)
+        } else {
+            ballVx*=-.35f;ballVz*=-.35f;ballVy=2.6f
+            lastPlayCallout=if(arrived)"OFF THE RIM! Battle for the rebound!" else "MISSED RIM! Loose ball!"
+            ballEvent(CourtBallEvent.RIM_MISS)
         }
     }
 
     private fun launchAiShot(shooter: CourtPlayer) {
-        val targetHoopX = AWAY_TARGET_HOOP_X
-        val dist = hypot(targetHoopX - shooter.x, 0f - shooter.z).coerceAtLeast(1.5f)
-        pendingShotTeam = CourtTeam.ZENITH_TITANS
-        pendingShotPoints = if (dist >= THREE_PT_RADIUS) 3 else 2
-        pendingShotMakeChance = 0.52f
-        ballOwnerId = null
-        isBallInFlight = true
-        val flightTime = (dist / 11f).coerceIn(0.4f, 1.1f)
-        ballVx = (targetHoopX - ballX) / flightTime
-        ballVz = (0f - ballZ) / flightTime
-        ballVy = (HOOP_Y - ballY) / flightTime + 4.9f * flightTime
-        lastPlayCallout = "${shooter.name} shoots!"
+        val dist=hypot(AWAY_TARGET_HOOP_X-shooter.x,shooter.z)
+        beginShot(shooter,AWAY_TARGET_HOOP_X,if(dist>=THREE_PT_RADIUS)3 else 2,.52f,1f)
+        lastPlayCallout="${shooter.name} shoots!"
     }
 }

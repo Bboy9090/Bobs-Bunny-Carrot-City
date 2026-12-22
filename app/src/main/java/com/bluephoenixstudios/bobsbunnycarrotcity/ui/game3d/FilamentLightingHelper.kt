@@ -22,7 +22,8 @@ internal object FilamentLightingHelper {
         view: FilamentView,
         skyR: Float = 0.10f,
         skyG: Float = 0.22f,
-        skyB: Float = 0.44f
+        skyB: Float = 0.44f,
+        lowBudget: Boolean = false
     ): List<Int> {
         scene.skybox = Skybox.Builder()
             .color(skyR, skyG, skyB, 1.0f)
@@ -52,6 +53,9 @@ internal object FilamentLightingHelper {
             .intensity(110_000.0f)
             .direction(-0.45f, -0.82f, -0.35f)
             .castShadows(true)
+            .shadowOptions(LightManager.ShadowOptions().apply {
+                mapSize = if (lowBudget) 512 else 1024; shadowCascades = 1
+            })
             .sunAngularRadius(1.9f)
             .build(engine, sunEntity)
         scene.addEntity(sunEntity)
@@ -75,5 +79,24 @@ internal object FilamentLightingHelper {
             .build(engine)
 
         return listOf(sunEntity, rimEntity)
+    }
+
+    fun applyModelBudget(view: FilamentView, modelPath: String) {
+        val low=modelPath.endsWith("_lod2.glb")
+        val medium=modelPath.endsWith("_lod1.glb")
+        view.renderQuality=FilamentView.RenderQuality().apply {
+            hdrColorBuffer=if(low) FilamentView.QualityLevel.LOW else FilamentView.QualityLevel.MEDIUM
+        }
+        view.antiAliasing=if(low) FilamentView.AntiAliasing.NONE else FilamentView.AntiAliasing.FXAA
+        view.bloomOptions=FilamentView.BloomOptions().apply { enabled=!low;strength=.12f }
+        view.dynamicResolutionOptions=FilamentView.DynamicResolutionOptions().apply {
+            enabled=low||medium;minScale=if(low).55f else .70f;maxScale=if(low).72f else .90f
+            homogeneousScaling=true;quality=if(low) FilamentView.QualityLevel.LOW else FilamentView.QualityLevel.MEDIUM
+        }
+    }
+
+    fun disableCastShadows(engine: Engine, entities:IntArray) {
+        val rm=engine.renderableManager
+        for(e in entities){val i=rm.getInstance(e);if(i!=0)rm.setCastShadows(i,false)}
     }
 }

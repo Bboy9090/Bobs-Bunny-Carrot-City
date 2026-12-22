@@ -98,12 +98,135 @@ internal object FilamentProceduralGlb {
         return b.buildGlb()
     }
 
+    /** Small, original emissive impact burst. Two batched material primitives.
+     * Presentation only; never used as collision geometry or a character stand-in. */
+    fun createCombatImpactGlb(): ByteBuffer {
+        val b=GlbBuilder()
+        val gold=b.addMaterial("impact_gold",floatArrayOf(1f,.58f,.08f,1f),metallic=0f,
+            roughness=.55f,emissive=floatArrayOf(1f,.52f,.06f))
+        val white=b.addMaterial("impact_core",floatArrayOf(1f,.96f,.77f,1f),metallic=0f,
+            roughness=.55f,emissive=floatArrayOf(1f,.95f,.65f))
+        b.addSphere(0f,0f,0f,.10f,8,5,white)
+        for(i in 0..5) {
+            val a=i*PI/3.0
+            val x=cos(a).toFloat()*.42f
+            val y=sin(a).toFloat()*.42f
+            b.addSphere(x,y,0f,.075f,6,3,gold)
+            b.addSphere(x*.60f,y*.60f,.13f,.045f,5,3,white)
+        }
+        b.addBox(0f,0f,0f,.62f,.065f,.06f,gold)
+        b.addBox(0f,0f,0f,.065f,.62f,.06f,gold)
+        return b.buildGlb(batchMaterials=true)
+    }
+
     fun createPortalPadGlb(): ByteBuffer {
         val b = GlbBuilder()
         val ring = b.addMaterial("portal_ring", floatArrayOf(1.0f, 0.64f, 0.10f, 1f), metallic = 0.3f, roughness = 0.2f, emissive = floatArrayOf(0.65f, 0.35f, 0.04f))
         val core = b.addMaterial("portal_core", floatArrayOf(0.12f, 0.88f, 0.98f, 1f), roughness = 0.2f, emissive = floatArrayOf(0.16f, 0.75f, 0.95f))
         b.addRing(0f, 0.05f, 0f, 2.2f, 2.65f, 0.10f, 28, ring)
         b.addCylinder(0f, 0.03f, 0f, 2.2f, 2.2f, 0.04f, 24, core)
+        return b.buildGlb()
+    }
+
+    fun createStageTerrainGlb(platforms: List<DioramaPlatform>): ByteBuffer {
+        val b=GlbBuilder()
+        val soil=b.addMaterial("stage_soil",floatArrayOf(.30f,.18f,.085f,1f),roughness=.86f)
+        val turf=b.addMaterial("stage_turf",floatArrayOf(.13f,.53f,.18f,1f),roughness=.72f)
+        val rim=b.addMaterial("stage_grass_edge",floatArrayOf(.30f,.70f,.22f,1f),roughness=.62f)
+        val awning=b.addMaterial("stage_awning",floatArrayOf(.76f,.07f,.19f,1f),roughness=.52f)
+        val metal=b.addMaterial("stage_vent",floatArrayOf(.18f,.45f,.54f,1f),metallic=.5f,roughness=.35f)
+        val wall=b.addMaterial("stage_tunnel_wall",floatArrayOf(.42f,.21f,.10f,1f),roughness=.85f)
+        val gold=b.addMaterial("stage_rainbow",floatArrayOf(.85f,.57f,.08f,1f),metallic=.2f,roughness=.32f)
+        for(p in platforms) {
+            val x=(p.x+p.width*.5f)*STAGE_WORLD_SCALE
+            val width=p.width*STAGE_WORLD_SCALE
+            val top=stageWorldY(p.y)
+            val height=(p.height*STAGE_WORLD_SCALE).coerceAtLeast(.12f)
+            when(p.kind) {
+                com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind.BOUNCY_AWNING -> {
+                    b.addBox(x,top-height*.5f,0f,width,height,2.1f,awning)
+                    b.addBox(x,top-.035f,0f,width*.86f,.07f,2.12f,gold)
+                }
+                com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind.UPDRAFT_VENT -> b.addBox(x,top-height*.5f,0f,width,height,2f,metal)
+                com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind.PAINTED_TUNNEL_WALL -> {
+                    b.addBox(x,top-height*.5f,0f,width,height,1.8f,wall)
+                }
+                com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind.RAINBOW_BRIDGE -> b.addBox(x,top-height*.5f,0f,width,height,2.25f,gold)
+                else -> {
+                    val cap=height.coerceAtMost(.20f)
+                    if(height>cap) b.addBox(x,top-cap-(height-cap)*.5f,0f,width,height-cap,2.25f,soil)
+                    b.addBox(x,top-cap*.5f,0f,width,cap,2.34f,turf)
+                    b.addBox(x,top-.035f,1.18f,width,.07f,.075f,rim)
+                }
+            }
+        }
+        return b.buildGlb(batchMaterials = true)
+    }
+
+    /** W1-1 overgrown outskirts: original compact background scenery, not collision geometry.
+     * The authored City GLB is still used by the City mode, not repeated behind this forest. */
+    fun createStageBackdropGlb(detailed: Boolean = true): ByteBuffer {
+        val b=GlbBuilder()
+        val hill=b.addMaterial("distant_hills",floatArrayOf(.12f,.36f,.28f,1f),roughness=.98f)
+        val meadow=b.addMaterial("meadow",floatArrayOf(.17f,.42f,.15f,1f),roughness=.9f)
+        val bark=b.addMaterial("wood_bark",floatArrayOf(.29f,.14f,.055f,1f),roughness=.85f)
+        val leaves=b.addMaterial("canopy",floatArrayOf(.095f,.50f,.17f,1f),roughness=.8f)
+        val newLeaves=b.addMaterial("canopy_light",floatArrayOf(.28f,.67f,.22f,1f),roughness=.82f)
+        val cap=b.addMaterial("mushroom_cap",floatArrayOf(.82f,.22f,.065f,1f),roughness=.58f)
+        val cream=b.addMaterial("mushroom_stem_spots",floatArrayOf(.97f,.85f,.57f,1f),roughness=.78f)
+        b.addBox(12f,-1.3f,-1f,24f,1.5f,17f,meadow)
+        for (i in 0..4) {
+            val x=i*6f
+            b.addSphere(x,-1.2f,-8.7f,3.9f+(i%2)*.65f,12,8,hill)
+            // Layer the silhouette, not more city meshes or a screen-filling sky plane.
+            if(detailed) b.addSphere(x+2.7f,-1.8f,-6.75f,2.30f+(i%3)*.45f,10,7,meadow)
+        }
+        for (i in 0..6) {
+            val x=i*3.9f+.6f
+            val z=-1.8f-(i%3)*1.65f
+            val h=2.7f+(i%3)*.42f
+            b.addCylinder(x,h*.5f-.5f,z,.30f,.17f,h,9,bark)
+            b.addSphere(x,h-.2f,z,1.20f,12,8,leaves)
+            b.addSphere(x-.65f,h-.45f,z+.10f,.86f,10,7,newLeaves)
+            b.addSphere(x+.65f,h-.35f,z-.15f,.92f,10,7,leaves)
+            // Varied crowns and smaller foreground foliage use existing batched materials.
+            if(detailed) {
+                b.addSphere(x+.15f,h+.61f,z-.12f,.68f+(i%3)*.12f,9,6,newLeaves)
+                b.addSphere(x-1.05f,.12f,z+.7f,.42f,8,5,leaves)
+                b.addSphere(x-.62f,.06f,z+.85f,.29f,7,5,newLeaves)
+                for(j in 0..2) {
+                    val tx=x-1.15f+j*.34f
+                    val tz=z+1.4f+(j%2)*.36f
+                    b.addCylinder(tx,.015f,tz,.075f,.015f,.24f+(j%2)*.10f,5,newLeaves)
+                }
+            }
+            if(i%2==0) {
+                b.addCylinder(x+1.05f,.01f,z+.55f,.13f,.10f,.98f,9,cream)
+                b.addSphere(x+1.05f,.62f,z+.55f,.46f,12,8,cap)
+                b.addSphere(x+1.05f,.95f,z+.64f,.105f,7,5,cream)
+                b.addSphere(x+.78f,.76f,z+.79f,.075f,7,5,cream)
+                // A clustered blossom has a contrasting central disc.
+                if(detailed) {
+                    val fx=x-1.35f; val fz=z+1.14f
+                    b.addCylinder(fx,.16f,fz,.035f,.025f,.40f,6,newLeaves)
+                    for(k in 0..3) {
+                        val a=k*1.5707963f
+                        b.addSphere(fx+kotlin.math.cos(a)*.11f,.40f,fz+kotlin.math.sin(a)*.11f,.105f,7,5,cap)
+                    }
+                    b.addSphere(fx,.44f,fz,.075f,7,5,cream)
+                }
+            }
+        }
+        return b.buildGlb(batchMaterials = true)
+    }
+
+    fun createStagePowerGlb(type: com.bluephoenixstudios.bobsbunnycarrotcity.model.PowerUpType): ByteBuffer {
+        val b=GlbBuilder()
+        val color=type.color
+        val gem=b.addMaterial("power_"+type.name,floatArrayOf(color.red,color.green,color.blue,1f),metallic=.28f,roughness=.25f,emissive=floatArrayOf(color.red*.25f,color.green*.25f,color.blue*.25f))
+        val gold=b.addMaterial("power_band",floatArrayOf(.94f,.65f,.12f,1f),metallic=.2f,roughness=.3f)
+        b.addSphere(0f,0f,0f,.26f,8,6,gem)
+        b.addRing(0f,0f,0f,.25f,.31f,.045f,12,gold)
         return b.buildGlb()
     }
 
@@ -291,7 +414,44 @@ internal object FilamentProceduralGlb {
             )
         }
 
-        fun buildGlb(): ByteBuffer {
+        // Same material, same topology and normals, fewer draw primitives.
+        private fun batchByMaterial(): List<PrimData> {
+            val out=mutableListOf<PrimData>()
+            for ((material, group) in primitives.groupBy { it.matIndex }) {
+                var batch=mutableListOf<PrimData>()
+                var vertices=0
+                fun flush() {
+                    if(batch.isEmpty()) return
+                    val pos=ByteArrayOutputStream(); val normals=ByteArrayOutputStream()
+                    val indexCount=batch.sumOf { it.indexCount }
+                    val inds=ByteBuffer.allocate(indexCount*2).order(ByteOrder.LITTLE_ENDIAN)
+                    val lo=FloatArray(3){Float.POSITIVE_INFINITY}; val hi=FloatArray(3){Float.NEGATIVE_INFINITY}
+                    var offset=0
+                    for(p in batch) {
+                        pos.write(p.posBytes); normals.write(p.normBytes)
+                        val src=ByteBuffer.wrap(p.idxBytes).order(ByteOrder.LITTLE_ENDIAN)
+                        repeat(p.indexCount) {
+                            val idx=src.short.toInt() and 0xffff
+                            require(idx<p.vertexCount && idx+offset<=65535)
+                            inds.putShort((idx+offset).toShort())
+                        }
+                        for(k in 0..2){lo[k]=minOf(lo[k],p.minPos[k]);hi[k]=maxOf(hi[k],p.maxPos[k])}
+                        offset+=p.vertexCount
+                    }
+                    out+=PrimData(material,pos.toByteArray(),normals.toByteArray(),inds.array(),offset,indexCount,lo,hi)
+                    batch=mutableListOf();vertices=0
+                }
+                for(p in group) {
+                    if(vertices+p.vertexCount>65535)flush()
+                    require(p.vertexCount<=65535)
+                    batch.add(p);vertices+=p.vertexCount
+                }
+                flush()
+            }
+            return out
+        }
+
+        fun buildGlb(batchMaterials: Boolean = false): ByteBuffer {
             val bin = ByteArrayOutputStream()
             val bufferViewsJson = StringBuilder()
             val accessorsJson = StringBuilder()
@@ -310,7 +470,7 @@ internal object FilamentProceduralGlb {
                 return viewIdx++
             }
 
-            primitives.forEachIndexed { pi, p ->
+            (if(batchMaterials) batchByMaterial() else primitives).forEachIndexed { pi, p ->
                 val pv = appendView(p.posBytes, 34962)
                 val nv = appendView(p.normBytes, 34962)
                 val iv = appendView(p.idxBytes, 34963)

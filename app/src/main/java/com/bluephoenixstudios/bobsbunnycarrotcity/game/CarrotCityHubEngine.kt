@@ -54,7 +54,11 @@ data class CityEnemy(
     val maxHp: Int = 45,
     var hitStunTimer: Float = 0f,
     var flattenedTimer: Float = 0f,
-    var defeated: Boolean = false
+    var defeated: Boolean = false,
+    var attackWindup: Float = 0f,
+    var attackCooldown: Float = 0f,
+    var attackFollowThrough: Float = 0f,
+    var actualVx: Float = 0f
 )
 
 /**
@@ -64,7 +68,8 @@ data class CityEnemy(
  * and entry into the Street Basketball Court.
  */
 class CarrotCityHubEngine(
-    initialPartner: PlayableHero = PlayableHero.ROXY_SPARKS
+    initialPartner: PlayableHero = PlayableHero.ROXY_SPARKS,
+    previouslyTalkedNpcIds: Set<String> = emptySet()
 ) {
     // Active character state (meters in 3D world space)
     var activeHero by mutableStateOf(PlayableHero.BOBS_BUNNY)
@@ -83,7 +88,25 @@ class CarrotCityHubEngine(
     var partnerX by mutableFloatStateOf(-2.2f)
     var partnerY by mutableFloatStateOf(0f)
     var partnerZ by mutableFloatStateOf(2.8f)
+    var partnerVx = 0f
+        private set
+    private var partnerVy = 0f
+    var partnerVz = 0f
+        private set
     var partnerAssistTimer by mutableFloatStateOf(0f)
+        private set
+    var partnerAttackTimer by mutableFloatStateOf(0f)
+        private set
+    var duoAnimationTimer by mutableFloatStateOf(0f)
+        private set
+    private var bufferedAttack = false
+    private var bufferedOutcome: CombatHitOutcome? = null
+    private var assistTarget: CityEnemy? = null
+    private var assistApproachRemaining = 0f
+    var assistImpactCount by mutableIntStateOf(0)
+        private set
+    var partnerMoving by mutableStateOf(false)
+        private set
 
     // Camera orbit controls
     var cameraYawDeg by mutableFloatStateOf(0f)
@@ -105,6 +128,16 @@ class CarrotCityHubEngine(
 
     // Combat, Teamwork & Economy
     val combat = CartoonChaosCombatEngine()
+    private val vitality = CityVitality()
+    var playerHealth by mutableIntStateOf(CityVitality.MAX_HEALTH)
+        private set
+    val isDefeated: Boolean get() = playerHealth <= 0
+    var hitReactionTimer by mutableFloatStateOf(0f)
+        private set
+    var receivedHitCount by mutableIntStateOf(0)
+        private set
+    var dodgeCooldown by mutableFloatStateOf(0f)
+        private set
     var collectedCarrots by mutableIntStateOf(0)
     var collectedShards by mutableIntStateOf(0)
     var activeDialog by mutableStateOf<String?>(null)
@@ -152,6 +185,11 @@ class CarrotCityHubEngine(
         )
     )
 
+    init {
+        // Existing saves already record rewarded conversations under these IDs.
+        npcs.forEach { if (it.id in previouslyTalkedNpcIds) it.rewardClaimed = true }
+    }
+
     val collectibles = mutableStateListOf(
         CityCollectible("c1", 2.5f, 0.5f, 0f),
         CityCollectible("c2", 5.0f, 0.5f, 1.5f),
@@ -166,7 +204,7 @@ class CarrotCityHubEngine(
     val enemies = mutableStateListOf(
         CityEnemy("e1", "Sly Scout Fox", 6.5f, 0f, -2.5f, 6.5f, -2.5f),
         CityEnemy("e2", "Syndicate Sweeper", -8.0f, 0f, -3.0f, -8.0f, -3.0f),
-        CityEnemy("e3", "Wrench Lookout", 8.5f, 0f, 4.5f, 8.5f, 4.5f)
+        CityEnemy("e3", "Wrench Lookout", 10.5f, 0f, 4.5f, 10.5f, 4.5f)
     )
 
     fun rotateCamera(deltaYawDeg: Float, deltaPitchDeg: Float = 0f) {
@@ -179,78 +217,206 @@ class CarrotCityHubEngine(
         cameraPitchDeg = 20f
     }
 
-    fun triggerJump() {
+    private fun actionLockReason(): String? = when {
+        isDefeated -> "Recover at Plaza"
+        duoAnimationTimer > 0f -> "Team Finish in progress"
+        hitReactionTimer > 0f -> "Recover from hit"
+        else -> null
+    }
+
+    fun jumpEligibility(): Pair<Boolean, String> {
+        actionLockReason()?.let { return false to it }
+        return if (isGrounded || jumpCount < 2) true to "Ready" else false to "No jumps remaining"
+    }
+
+    fun triggerJump(): Boolean {
+        val (allowed, reason) = jumpEligibility()
+        if (!allowed) { statusBanner = reason; return false }
         isBurrowing = false
         isSliding = false
+        slideTimer = 0f
         if (isGrounded || jumpCount < 2) {
             playerVy = if (jumpCount == 0) 9.8f else 8.6f
             isGrounded = false
             jumpCount += 1
             statusBanner = if (jumpCount == 1) "HOP!" else "DOUBLE HOP!"
+            return true
+        }
+        return false
+    }
+
+    fun dodgeEligibility(): Pair<Boolean, String> {
+        actionLockReason()?.let { return false to it }
+        return when {
+            !isGrounded -> false to "Land before dodging"
+            isBurrowing -> false to "Release Burrow first"
+            dodgeCooldown > 0f -> false to "Dodge cooling down"
+            combat.recoveryTimer > 0f -> false to "Finish the current attack"
+            else -> true to "Ready"
         }
     }
 
-    fun triggerSlide() {
-        if (isGrounded && !isBurrowing) {
+    fun triggerSlide(): Boolean {
+        val (allowed, reason) = dodgeEligibility()
+        if (!allowed) { statusBanner = reason; return false }
+        if (allowed) {
             isSliding = true
             slideTimer = 0.45f
+            dodgeCooldown = 0.9f
+            combat.triggerDodge()
             val rad = Math.toRadians(facingYawDeg.toDouble())
             playerVx = sin(rad).toFloat() * 11.5f
             playerVz = cos(rad).toFloat() * 11.5f
-            statusBanner = "CARTOON SLIDE!"
+            statusBanner = "SLIDE / DODGE!"
+            return true
         }
+        return false
     }
 
-    fun triggerComboAttack(): CombatHitOutcome {
-        val move = if (!isGrounded) CombatMoveKind.AIR_COMBO else combat.nextGroundComboMove()
-        val nearest = findNearestEnemy(3.6f)
+    fun triggerComboAttack(): CombatHitOutcome =
+        executeAttack(if (!isGrounded) CombatMoveKind.AIR_COMBO else combat.nextGroundComboMove())
+
+    fun triggerHeavyAttack(): CombatHitOutcome = executeAttack(CombatMoveKind.HEAVY_STRIKE)
+
+    private fun executeAttack(move: CombatMoveKind): CombatHitOutcome {
+        val blocked = actionLockReason() ?: when {
+            isSliding -> "Finish dodging"
+            move == CombatMoveKind.HEAVY_STRIKE && !isGrounded -> "Land before Heavy"
+            else -> null
+        }
+        if (blocked != null) {
+            statusBanner = blocked
+            return CombatHitOutcome(false, move, 0, combat.comboCount, combat.chaosMultiplier(), 1f, blocked)
+        }
+        val nearest = nearestCombatTarget()
         val outcome = combat.executeMove(move, isGrounded, nearest != null)
         if (outcome.accepted && nearest != null) {
+            facingYawDeg = Math.toDegrees(kotlin.math.atan2((nearest.x-playerX).toDouble(), (nearest.z-playerZ).toDouble())).toFloat()
             applyHitToEnemy(nearest, outcome.damageDealt, move.launchVy)
             statusBanner = "${move.label}! ${outcome.comboCount}x CHAOS (${outcome.damageDealt} DMG)"
         } else if (outcome.accepted) {
-            statusBanner = "${move.label}!"
+            statusBanner = "${move.label} • Out of range"
         }
         return outcome
     }
 
-    fun triggerPartnerAssist(): Boolean {
-        val nearest = findNearestEnemy(7.0f)
-        partnerAssistTimer = 0.8f
-        combat.addTeamworkEnergy(0.14f)
-        if (nearest != null) {
-            // Partner dashes in from their real position toward enemy
-            partnerX = (nearest.x - 1.2f).coerceIn(-24f, 24f)
-            partnerZ = nearest.z
-            applyHitToEnemy(nearest, 22, 4.2f)
-            statusBanner = "${activePartner.displayName} ASSIST! +14% Teamwork"
-            return true
+    /** One action may be buffered near the end of recovery; spam cannot queue a string of hits. */
+    fun requestComboAttack(): CombatHitOutcome? {
+        if (!isDefeated && hitReactionTimer <= 0f && combat.recoveryTimer in 0.000001f..0.12f && duoAnimationTimer <= 0f) {
+            bufferedAttack = true
+            statusBanner = "Attack buffered"
+            return null
         }
-        statusBanner = "${activePartner.displayName} READY!"
-        return false
+        return triggerComboAttack()
     }
 
-    fun switchActiveControl() {
+    fun consumeBufferedOutcome(): CombatHitOutcome? = bufferedOutcome.also { bufferedOutcome = null }
+
+    fun cancelBufferedAttack() {
+        bufferedAttack = false
+        bufferedOutcome = null
+    }
+
+    fun assistEligibility(): Pair<Boolean, String> {
+        if (isDefeated) return false to "Recover at Plaza"
+        if (duoAnimationTimer > 0f) return false to "Team Finish in progress"
+        if (assistTarget != null) return false to "Assist approaching"
+        if (partnerAssistTimer > 0f) return false to "Assist cooldown"
+        if (findAssistTarget() == null) return false to "No reachable enemy in assist range"
+        return true to "Ready"
+    }
+
+    private fun clearContact(x:Float,y:Float,z:Float, enemy:CityEnemy): Boolean =
+        CityWorldCollision.clearCombatSegment(
+            CityWorldCollision.Point(x,y+1f,z), CityWorldCollision.Point(enemy.x,enemy.y+1f,enemy.z)
+        )
+
+    private fun findAssistTarget(): CityEnemy? = enemies.filter {
+        !it.defeated && hypot(it.x - playerX, it.z - playerZ) <= 7f &&
+            hypot(it.x - partnerX, it.z - partnerZ) <= 9f && abs(it.y - partnerY) <= 2f &&
+            clearContact(partnerX,partnerY,partnerZ,it)
+    }.minByOrNull { hypot(it.x - partnerX, it.z - partnerZ) }
+
+    fun triggerPartnerAssist(): Boolean {
+        val (allowed, reason) = assistEligibility()
+        if (!allowed) {
+            statusBanner = reason
+            return false
+        }
+        val target = findAssistTarget() ?: return false
+        assistTarget = target
+        assistApproachRemaining = 1.35f
+        partnerAssistTimer = 2.2f
+        statusBanner = "Assist incoming!"
+        // Damage and energy are granted only when the real follower reaches the enemy.
+        return true
+    }
+
+    fun switchEligibility(): Pair<Boolean, String> {
+        actionLockReason()?.let { return false to it }
+        if (combat.recoveryTimer > 0f && combat.currentMove != CombatMoveKind.DODGE_STRIKE) {
+            return false to "Finish the current attack"
+        }
+        return true to "Ready"
+    }
+
+    fun switchActiveControl(): Boolean {
+        val (allowed, reason) = switchEligibility()
+        if (!allowed) { statusBanner = reason; return false }
+        cancelBufferedAttack()
+        assistTarget = null
+        partnerAttackTimer = 0f
         isControllingPartner = !isControllingPartner
-        val tmpX = playerX; val tmpZ = playerZ
-        playerX = partnerX; playerZ = partnerZ
-        partnerX = tmpX; partnerZ = tmpZ
+        // Swapping while airborne previously moved the player horizontal coordinates but not the vertical state.
+        val tmpX = playerX; val tmpZ = playerZ; val tmpY = playerY
+        val tmpVx = playerVx; val tmpVy = playerVy; val tmpVz = playerVz
+        playerX = partnerX; playerZ = partnerZ; playerY = partnerY
+        playerVx = partnerVx; playerVy = partnerVy; playerVz = partnerVz
+        partnerX = tmpX; partnerZ = tmpZ; partnerY = tmpY
+        partnerVx = tmpVx; partnerVy = tmpVy; partnerVz = tmpVz
+        isGrounded = playerY <= 0f; jumpCount = if (isGrounded) 0 else 1
+        isBurrowing = false; isSliding = false; slideTimer = 0f; isHelicopterGliding = false
         activeHero = if (isControllingPartner) activePartner else PlayableHero.BOBS_BUNNY
         statusBanner = "Switched to ${activeHero.displayName}!"
+        return true
     }
 
-    fun triggerDuoFinisher(preferred: DuoFinisherType? = null): DuoFinisherOutcome {
-        val finisher = preferred ?: when (activePartner) {
+    fun preferredFinisher(): DuoFinisherType = when (activePartner) {
             PlayableHero.BRICK_BADGER -> DuoFinisherType.BURROW_BREAKER
             PlayableHero.ROXY_SPARKS -> DuoFinisherType.CARROT_CANNONBALL
             PlayableHero.REFORMED_DON_FOXONE -> DuoFinisherType.ROYAL_ROAST
             PlayableHero.GOLDEN_BOBS_CHAMPION -> DuoFinisherType.CARROT_CITY_CATACLYSM
             else -> DuoFinisherType.DOUBLE_TROUBLE
         }
-        val inRange = enemies.filter { !it.defeated && hypot(it.x - playerX, it.z - playerZ) <= finisher.radiusMeters }
+
+    private fun finisherTargets(finisher: DuoFinisherType) = enemies.filter {
+        !it.defeated && hypot(it.x - playerX, it.z - playerZ) <= finisher.radiusMeters &&
+            abs(it.y - playerY) <= 3.5f && clearContact(playerX,playerY,playerZ,it)
+    }
+
+    fun finisherEligibility(finisher: DuoFinisherType = preferredFinisher()): Pair<Boolean, String> {
+        actionLockReason()?.let { return false to it }
+        if (!isGrounded) return false to "Land before Team Finish"
+        if (isBurrowing || isSliding) return false to "Finish the current movement"
+        if (assistTarget != null || partnerAttackTimer > 0f) return false to "Wait for partner assist"
+        return combat.canExecuteFinisher(finisher, activePartner,
+            hypot(partnerX - playerX, partnerZ - playerZ), finisherTargets(finisher).size)
+    }
+
+    fun triggerDuoFinisher(preferred: DuoFinisherType? = null): DuoFinisherOutcome {
+        val finisher = preferred ?: preferredFinisher()
+        val (allowed, reason) = finisherEligibility(finisher)
+        if (!allowed) {
+            statusBanner = reason
+            return DuoFinisherOutcome(false, finisher, 0, 0, 0, reason)
+        }
+        val inRange = finisherTargets(finisher)
         val partnerDist = hypot(partnerX - playerX, partnerZ - playerZ)
         val outcome = combat.executeDuoFinisher(finisher, activePartner, partnerDist, inRange.size)
         if (outcome.executed) {
+            cancelBufferedAttack()
+            duoAnimationTimer = 0.8f
+            playerVx = 0f; playerVz = 0f
             collectedCarrots += outcome.bonusCarrots
             for (e in inRange) {
                 applyHitToEnemy(e, finisher.baseDamage, finisher.launchVy, flatten = finisher.flattensArmor)
@@ -263,6 +429,7 @@ class CarrotCityHubEngine(
     }
 
     fun interactWithNearestNpc(): CityNpcEntity? {
+        if (isDefeated) return null
         val npc = npcs.minByOrNull { hypot(it.x - playerX, it.z - playerZ) } ?: return null
         if (hypot(npc.x - playerX, npc.z - playerZ) > 4.2f) {
             statusBanner = "Move closer to an NPC to talk!"
@@ -280,16 +447,17 @@ class CarrotCityHubEngine(
         return npc
     }
 
-    private fun findNearestEnemy(maxDist: Float): CityEnemy? {
-        return enemies
-            .filter { !it.defeated }
-            .minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
-            ?.takeIf { hypot(it.x - playerX, it.z - playerZ) <= maxDist }
-    }
+    fun nearestCombatTarget(): CityEnemy? = enemies.filter {
+        !it.defeated && abs(it.y - playerY) <= 2f && hypot(it.x - playerX, it.z - playerZ) <= 3.6f &&
+            clearContact(playerX,playerY,playerZ,it)
+    }.minByOrNull { hypot(it.x - playerX, it.z - playerZ) }
 
     private fun applyHitToEnemy(enemy: CityEnemy, damage: Int, launchVy: Float, flatten: Boolean = false) {
         enemy.hp = (enemy.hp - damage).coerceAtLeast(0)
         enemy.hitStunTimer = 0.75f
+        enemy.attackWindup = 0f
+        enemy.attackFollowThrough = 0f
+        enemy.attackCooldown = maxOf(enemy.attackCooldown, 0.6f)
         if (flatten) enemy.flattenedTimer = 2.0f
         if (launchVy > 0f) enemy.y = (enemy.y + launchVy * 0.15f).coerceAtMost(3.5f)
         if (enemy.hp <= 0) {
@@ -298,27 +466,71 @@ class CarrotCityHubEngine(
         }
     }
 
+    /** Checkpoint recovery keeps previously collected items, defeated enemies and claimed NPC rewards. */
+    fun recoverAtPlaza(): Boolean {
+        if (!isDefeated) return false
+        vitality.recoverAtCheckpoint()
+        playerHealth = vitality.health
+        playerX = 0f; playerY = 0f; playerZ = 2f
+        partnerX = -2.2f; partnerY = 0f; partnerZ = 2.8f
+        partnerVx = 0f; partnerVy = 0f; partnerVz = 0f
+        playerVx = 0f; playerVy = 0f; playerVz = 0f
+        inputMoveX = 0f; inputMoveZ = 0f
+        inputJumpHeld = false; inputBurrowHeld = false
+        isGrounded = true; jumpCount = 0; isSliding = false; slideTimer = 0f
+        isBurrowing = false; isHelicopterGliding = false
+        hitReactionTimer = 0f; dodgeCooldown = 0f
+        combat.interruptCombo()
+        cancelBufferedAttack()
+        assistTarget = null; partnerAttackTimer = 0f; duoAnimationTimer = 0f
+        resetCamera()
+        enemies.forEach { it.attackWindup = 0f; it.attackFollowThrough = 0f; it.attackCooldown = 1f }
+        statusBanner = "Recovered at the Plaza"
+        return true
+    }
+
     fun step(rawDt: Float) {
+        if (!rawDt.isFinite() || rawDt <= 0f || isDefeated) return
         val dt = rawDt.coerceIn(0.001f, 0.05f)
         frameTick += 1
+        vitality.step(dt)
+        hitReactionTimer = (hitReactionTimer - dt).coerceAtLeast(0f)
+        dodgeCooldown = (dodgeCooldown - dt).coerceAtLeast(0f)
         combat.step(dt)
+        if (bufferedAttack && combat.recoveryTimer <= 0f) {
+            bufferedAttack = false
+            bufferedOutcome = triggerComboAttack()
+        }
 
-        if (partnerAssistTimer > 0f) {
-            partnerAssistTimer = (partnerAssistTimer - dt).coerceAtLeast(0f)
+        if (partnerAssistTimer > 0f) partnerAssistTimer = (partnerAssistTimer - dt).coerceAtLeast(0f)
+        if (partnerAttackTimer > 0f) partnerAttackTimer = (partnerAttackTimer - dt).coerceAtLeast(0f)
+        if (duoAnimationTimer > 0f) duoAnimationTimer = (duoAnimationTimer - dt).coerceAtLeast(0f)
+        assistApproachRemaining = (assistApproachRemaining - dt).coerceAtLeast(0f)
+        if (assistTarget?.defeated == true || (assistTarget != null && assistApproachRemaining <= 0f)) {
+            assistTarget = null
+            statusBanner = "Assist ended: no contact"
         }
 
         // Transform directional input by camera yaw so controls match camera view
         val yawRad = Math.toRadians(cameraYawDeg.toDouble())
-        val worldInX = inputMoveX * cos(yawRad).toFloat() - inputMoveZ * sin(yawRad).toFloat()
-        val worldInZ = inputMoveX * sin(yawRad).toFloat() + inputMoveZ * cos(yawRad).toFloat()
+        val inputLength = hypot(inputMoveX, inputMoveZ).coerceAtLeast(1f)
+        val inputX = inputMoveX / inputLength
+        val inputZ = inputMoveZ / inputLength
+        val worldInX = inputX * cos(yawRad).toFloat() - inputZ * sin(yawRad).toFloat()
+        val worldInZ = inputX * sin(yawRad).toFloat() + inputZ * cos(yawRad).toFloat()
 
-        isBurrowing = inputBurrowHeld && isGrounded
+        val movementLocked = duoAnimationTimer > 0f || hitReactionTimer > 0f
+        isBurrowing = !movementLocked && inputBurrowHeld && isGrounded
+        if (movementLocked) {
+            playerVx = 0f; playerVz = 0f
+            isSliding = false; slideTimer = 0f
+        }
         if (slideTimer > 0f) {
             slideTimer = (slideTimer - dt).coerceAtLeast(0f)
             if (slideTimer == 0f) isSliding = false
         }
 
-        if (!isSliding) {
+        if (!movementLocked && !isSliding) {
             val speed = if (isBurrowing) 6.2f else 8.4f
             playerVx = worldInX * speed
             playerVz = worldInZ * speed
@@ -328,12 +540,16 @@ class CarrotCityHubEngine(
             facingYawDeg = Math.toDegrees(kotlin.math.atan2(playerVx.toDouble(), playerVz.toDouble())).toFloat()
         }
 
-        playerX = (playerX + playerVx * dt).coerceIn(-24f, 24f)
-        playerZ = (playerZ + playerVz * dt).coerceIn(-18f, 18f)
+        val (nextX,nextZ)=CityWorldCollision.slide(playerX,playerZ,
+            (playerX + playerVx * dt).coerceIn(-24f,24f),
+            (playerZ + playerVz * dt).coerceIn(-18f,18f),playerY)
+        if(nextX==playerX && playerVx!=0f)playerVx=0f
+        if(nextZ==playerZ && playerVz!=0f)playerVz=0f
+        playerX=nextX;playerZ=nextZ
 
         // Vertical jump / Helicopter Ears glide physics
         if (!isGrounded) {
-            isHelicopterGliding = inputJumpHeld && playerVy < 0f
+            isHelicopterGliding = !movementLocked && inputJumpHeld && playerVy < 0f
             val gravity = if (isHelicopterGliding) 6.5f else 24.0f
             playerVy -= gravity * dt
             playerY += playerVy * dt
@@ -347,15 +563,39 @@ class CarrotCityHubEngine(
         }
 
         // Real Partner AI follow & hazard spacing (no teleportation)
-        val desiredPartnerX = (playerX - 1.8f).coerceIn(-24f, 24f)
-        val desiredPartnerZ = (playerZ + 1.4f).coerceIn(-18f, 18f)
+        val target = assistTarget
+        val desiredPartnerX = (target?.x ?: (playerX - 1.8f)).coerceIn(-24f, 24f)
+        val desiredPartnerZ = (target?.z ?: (playerZ + 1.4f)).coerceIn(-18f, 18f)
         val pdx = desiredPartnerX - partnerX
         val pdz = desiredPartnerZ - partnerZ
         val pDist = hypot(pdx, pdz)
-        if (pDist > 0.4f) {
-            val stepSpeed = (7.2f * dt).coerceAtMost(pDist)
-            partnerX += (pdx / pDist) * stepSpeed
-            partnerZ += (pdz / pDist) * stepSpeed
+        partnerVx = 0f; partnerVz = 0f
+        partnerMoving = pDist > (if (target != null) 1.4f else 0.4f) &&
+            partnerAttackTimer <= 0f && duoAnimationTimer <= 0f
+        if (partnerMoving) {
+            val stepSpeed = ((if (target != null) 10f else 7.2f) * dt).coerceAtMost(pDist)
+            val (nextPartnerX,nextPartnerZ)=CityWorldCollision.slide(partnerX,partnerZ,
+                partnerX+(pdx/pDist)*stepSpeed,partnerZ+(pdz/pDist)*stepSpeed,partnerY)
+            partnerMoving=nextPartnerX!=partnerX||nextPartnerZ!=partnerZ
+            partnerVx=(nextPartnerX-partnerX)/dt; partnerVz=(nextPartnerZ-partnerZ)/dt
+            partnerX=nextPartnerX;partnerZ=nextPartnerZ
+        }
+
+        if (partnerY > 0f || partnerVy > 0f) {
+            partnerVy -= 24f * dt
+            partnerY = (partnerY + partnerVy * dt).coerceAtLeast(0f)
+            if(partnerY == 0f) partnerVy = 0f
+        }
+        if (target != null && !target.defeated &&
+            hypot(target.x - partnerX, target.z - partnerZ) <= 1.8f &&
+            abs(target.y - partnerY) <= 1.5f && clearContact(partnerX,partnerY,partnerZ,target)) {
+            assistTarget = null
+            partnerAttackTimer = 0.45f
+            partnerMoving = false
+            applyHitToEnemy(target, 22, 4.2f)
+            combat.addTeamworkEnergy(0.14f)
+            assistImpactCount += 1
+            statusBanner = "ASSIST HIT! +14% Teamwork"
         }
 
         // Collectibles pickup
@@ -373,15 +613,51 @@ class CarrotCityHubEngine(
             }
         }
 
-        // Enemy patrol & gravity settle
+        // Patrol, readable windup, actual contact, then a bounded cooldown. A
+        // hit interrupts windup. A slide/airborne miss cannot generate damage.
         for (e in enemies) {
-            if (e.defeated) continue
+            e.actualVx=0f
+            if (e.defeated || isDefeated) continue
             if (e.y > 0f) e.y = (e.y - 6.0f * dt).coerceAtLeast(0f)
+            e.attackCooldown = (e.attackCooldown - dt).coerceAtLeast(0f)
+            e.attackFollowThrough = (e.attackFollowThrough - dt).coerceAtLeast(0f)
             if (e.flattenedTimer > 0f) e.flattenedTimer = (e.flattenedTimer - dt).coerceAtLeast(0f)
-            if (e.hitStunTimer > 0f) {
+            if (e.hitStunTimer > 0f || e.flattenedTimer > 0f) {
                 e.hitStunTimer = (e.hitStunTimer - dt).coerceAtLeast(0f)
-            } else {
-                e.x += e.vx * dt
+                e.attackWindup = 0f
+                continue
+            }
+            val distance = hypot(e.x - playerX, e.z - playerZ)
+            val vertical = abs(e.y - playerY)
+            if (e.attackWindup > 0f) {
+                e.attackWindup = (e.attackWindup - dt).coerceAtLeast(0f)
+                if (e.attackWindup == 0f) {
+                    e.attackCooldown = 1.25f
+                    e.attackFollowThrough = 0.25f
+                    val damage = if (clearContact(playerX,playerY,playerZ,e))
+                        vitality.hit(12, distance, vertical, combat.dodgeInvulnTimer > 0f) else 0
+                    if (damage > 0) {
+                        playerHealth = vitality.health
+                        receivedHitCount += 1
+                        hitReactionTimer = 0.22f
+                        combat.interruptCombo()
+                        cancelBufferedAttack()
+                        statusBanner = if (isDefeated) "Team down — Recover at Plaza" else "${e.name} hit • -$damage HP"
+                        if (isDefeated) {
+                            inputMoveX = 0f; inputMoveZ = 0f
+                            inputBurrowHeld = false; inputJumpHeld = false
+                            assistTarget = null
+                        }
+                    }
+                }
+            } else if (e.attackCooldown <= 0f && distance <= 2.6f && vertical <= 1.35f && clearContact(playerX,playerY,playerZ,e)) {
+                e.attackWindup = 0.40f
+                statusBanner = "${e.name} winding up — Dodge!"
+            } else if (distance > 2.6f && e.attackFollowThrough <= 0f) {
+                val nextX = CityWorldCollision.slide(e.x,e.z,e.x+e.vx*dt,e.z,e.y).first
+                if(nextX == e.x) e.vx = -e.vx
+                e.actualVx=(nextX-e.x)/dt
+                e.x = nextX
                 if (e.x > e.homeX + 3.2f) e.vx = -abs(e.vx)
                 if (e.x < e.homeX - 3.2f) e.vx = abs(e.vx)
             }

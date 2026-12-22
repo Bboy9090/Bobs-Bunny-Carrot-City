@@ -2,9 +2,12 @@ package com.bluephoenixstudios.bobsbunnycarrotcity.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.BobSkin
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.BobGraphicsQuality
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.DailyWeatherMutator
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.GameCatalog
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.StudioLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +21,7 @@ data class PlayerProfileState(
     val selectedHeroId: String = PlayableHero.BOBS_BUNNY.id,
     val activeMutatorId: String = DailyWeatherMutator.CLEAR_SKIES.id,
     val claimedQuestIds: Set<String> = emptySet(),
-    val savedStudioCode: String = "GS-RAINBOW-24K",
+    val savedStudioCode: String = "",
     val ownedItemIds: Set<String> = setOf(
         "head_classic_shades",
         "hoodie_orange_drip",
@@ -36,7 +39,10 @@ data class PlayerProfileState(
     val cosmicCourtWins: Int = 0,
     val cosmicCourtLosses: Int = 0,
     val teamworkLevel: Int = 1,
-    val npcTalkedIds: Set<String> = emptySet()
+    val npcTalkedIds: Set<String> = emptySet(),
+    val bobSkin: BobSkin = BobSkin.CLASSIC,
+    val bobGraphicsQuality: BobGraphicsQuality = BobGraphicsQuality.AUTO,
+    val settledCourtMatchIds: Set<String> = emptySet()
 ) {
     val selectedHero: PlayableHero
         get() = PlayableHero.entries.firstOrNull { it.id == selectedHeroId } ?: PlayableHero.BOBS_BUNNY
@@ -79,7 +85,7 @@ class GameProgressRepository(context: Context) {
         val mutatorId = prefs.getString("active_mutator_id", DailyWeatherMutator.CLEAR_SKIES.id)
             ?: DailyWeatherMutator.CLEAR_SKIES.id
         val claimedQuests = prefs.getStringSet("claimed_quests", emptySet())?.toSet() ?: emptySet()
-        val studioCode = prefs.getString("saved_studio_code", "GS-RAINBOW-24K") ?: "GS-RAINBOW-24K"
+        val studioCode = prefs.getString("saved_studio_code", "") ?: ""
 
         val ownedDefault = setOf(
             "head_classic_shades",
@@ -120,13 +126,15 @@ class GameProgressRepository(context: Context) {
             cosmicCourtWins = prefs.getInt("cosmic_court_wins", 0),
             cosmicCourtLosses = prefs.getInt("cosmic_court_losses", 0),
             teamworkLevel = prefs.getInt("teamwork_level", 1).coerceAtLeast(1),
-            npcTalkedIds = prefs.getStringSet("npc_talked_ids", emptySet())?.toSet() ?: emptySet()
+            npcTalkedIds = prefs.getStringSet("npc_talked_ids", emptySet())?.toSet() ?: emptySet(),
+            settledCourtMatchIds = prefs.getStringSet("settled_court_match_ids", emptySet())?.toSet() ?: emptySet(),
+            bobSkin = BobSkin.fromSavedValue(prefs.getString("bob_skin", null)),
+            bobGraphicsQuality = BobGraphicsQuality.fromSavedValue(prefs.getString("bob_graphics_quality", null))
         )
     }
 
-    private fun saveState(newState: PlayerProfileState) {
-        _state.value = newState
-        prefs.edit().apply {
+    private fun saveState(newState: PlayerProfileState, durable: Boolean = false): Boolean {
+        val editor = prefs.edit().apply {
             putInt("total_carrots", newState.totalCarrots)
             putInt("golden_shards", newState.goldenShards)
             putInt("highest_unlocked_stage", newState.highestUnlockedStage)
@@ -146,13 +154,31 @@ class GameProgressRepository(context: Context) {
             putInt("cosmic_court_losses", newState.cosmicCourtLosses)
             putInt("teamwork_level", newState.teamworkLevel)
             putStringSet("npc_talked_ids", newState.npcTalkedIds)
+            putStringSet("settled_court_match_ids", newState.settledCourtMatchIds)
+            putString("bob_skin", newState.bobSkin.name)
+            putString("bob_graphics_quality", newState.bobGraphicsQuality.name)
             newState.stageStars.forEach { (stageId, starCount) ->
                 putInt("stage_stars_$stageId", starCount)
             }
             newState.bestStageTimesSec.forEach { (stageId, bestTime) ->
                 putFloat("stage_best_time_$stageId", bestTime)
             }
-        }.apply()
+        }
+        if (durable) {
+            if (!editor.commit()) return false
+        } else editor.apply()
+        _state.value = newState
+        return true
+    }
+
+    fun selectBobSkin(skin: BobSkin) {
+        prefs.edit().putString("bob_skin", skin.name).apply()
+        _state.value = _state.value.copy(bobSkin = skin)
+    }
+
+    fun selectBobGraphicsQuality(quality: BobGraphicsQuality) {
+        prefs.edit().putString("bob_graphics_quality", quality.name).apply()
+        _state.value = _state.value.copy(bobGraphicsQuality = quality)
     }
 
     fun selectHero(hero: PlayableHero) {
@@ -163,8 +189,13 @@ class GameProgressRepository(context: Context) {
         saveState(_state.value.copy(activeMutatorId = mutator.id))
     }
 
-    fun saveCustomStudioCode(code: String) {
-        saveState(_state.value.copy(savedStudioCode = code))
+    fun saveCustomStudioCode(code: String): Boolean {
+        if (StudioLevel.decodeOrNull(code) == null) return false
+        val current = _state.value
+        // Only update the Studio key; do not rewrite unrelated player progress.
+        if (!prefs.edit().putString("saved_studio_code", code).commit()) return false
+        _state.value = current.copy(savedStudioCode = code)
+        return true
     }
 
     fun claimCityQuest(questId: String, rewardCarrots: Int, rewardShards: Int): Boolean {
@@ -243,36 +274,45 @@ class GameProgressRepository(context: Context) {
         return true
     }
 
+    @Synchronized
     fun recordCityProgress(
         carrotsEarned: Int,
         shardsEarned: Int,
         talkedNpcIds: Set<String>,
         teamworkLevelGain: Int = 0
-    ) {
+    ): Boolean {
+        if (carrotsEarned < 0 || shardsEarned < 0 || teamworkLevelGain < 0) return false
         val current = _state.value
         val mergedNpcs = current.npcTalkedIds + talkedNpcIds
-        saveState(
+        if (carrotsEarned == 0 && shardsEarned == 0 && teamworkLevelGain == 0 &&
+            mergedNpcs == current.npcTalkedIds) return true
+        return saveState(
             current.copy(
                 totalCarrots = (current.totalCarrots + carrotsEarned).coerceAtLeast(0),
                 goldenShards = (current.goldenShards + shardsEarned).coerceAtLeast(0),
                 npcTalkedIds = mergedNpcs,
                 teamworkLevel = (current.teamworkLevel + teamworkLevelGain).coerceAtLeast(1),
                 cosmicCourtUnlocked = current.cosmicCourtUnlocked || mergedNpcs.isNotEmpty()
-            )
+            ), durable = true
         )
     }
 
-    fun recordCosmicCourtMatch(won: Boolean, carrotsEarned: Int, shardsEarned: Int = 0) {
+    /** Settlement ID and rewards share the same SharedPreferences editor transaction. */
+    @Synchronized
+    fun recordCosmicCourtMatch(matchId: String, won: Boolean, carrotsEarned: Int, shardsEarned: Int = 0): Boolean {
+        if (matchId.isBlank() || carrotsEarned < 0 || shardsEarned < 0) return false
         val current = _state.value
-        saveState(
+        if (matchId in current.settledCourtMatchIds) return true
+        return saveState(
             current.copy(
                 totalCarrots = (current.totalCarrots + carrotsEarned).coerceAtLeast(0),
                 goldenShards = (current.goldenShards + shardsEarned).coerceAtLeast(0),
                 cosmicCourtUnlocked = true,
                 cosmicCourtWins = current.cosmicCourtWins + if (won) 1 else 0,
                 cosmicCourtLosses = current.cosmicCourtLosses + if (!won) 1 else 0,
-                teamworkLevel = current.teamworkLevel + if (won) 1 else 0
-            )
+                teamworkLevel = current.teamworkLevel + if (won) 1 else 0,
+                settledCourtMatchIds = current.settledCourtMatchIds + matchId
+            ), durable = true
         )
     }
 }

@@ -40,7 +40,10 @@ data class DioramaEnemy(
     val x: Float,
     val y: Float,
     val kind: EnemyKind,
-    val isFlattenedAccordion: Boolean
+    val isFlattenedAccordion: Boolean,
+    val vx: Float = 0f,
+    val launched: Boolean = false,
+    val stunned: Boolean = false
 )
 
 data class DioramaParticle(
@@ -63,6 +66,7 @@ data class DioramaFrameSnapshot(
     val playerX: Float,
     val playerY: Float,
     val playerVx: Float,
+    val playerVy: Float = 0f,
     val facingRight: Boolean,
     val frameTick: Int,
     val screenShakeTimer: Float,
@@ -77,7 +81,9 @@ data class DioramaFrameSnapshot(
     val isShowingDontLookDown: Boolean,
     val earSpinAngle: Float,
     val stageData: DioramaStageSnapshot,
-    val particles: List<DioramaParticle>
+    val particles: List<DioramaParticle>,
+    val stageTimeSeconds: Float = 0f,
+    val specialDuration: Float = 0f
 ) {
     companion object {
         /**
@@ -96,6 +102,7 @@ data class DioramaFrameSnapshot(
                 playerX = engine.playerX,
                 playerY = engine.playerY,
                 playerVx = engine.playerVx,
+                playerVy = engine.playerVy,
                 facingRight = engine.facingRight,
                 frameTick = engine.frameTick,
                 screenShakeTimer = engine.screenShakeTimer,
@@ -114,9 +121,11 @@ data class DioramaFrameSnapshot(
                     platforms = stage.platforms.mapFrozen { DioramaPlatform(it.x, it.y, it.width, it.height, it.kind) },
                     carrots = stage.carrots.mapFrozen { DioramaCarrot(it.x, it.y, it.isGoldenShard, it.collected) },
                     powerUps = stage.powerUps.mapFrozen { DioramaPowerUp(it.x, it.y, it.type, it.collected) },
-                    enemies = stage.enemies.mapFrozen { DioramaEnemy(it.x, it.y, it.kind, it.isFlattenedAccordion) }
+                    enemies = stage.enemies.mapFrozen { DioramaEnemy(it.x,it.y,it.kind,it.isFlattenedAccordion,it.vx,it.isLaunchedSkyward,it.bossStunTimer>0f) }
                 ),
-                particles = engine.particles.mapFrozen { DioramaParticle(it.x, it.y, it.color, it.alpha) }
+                particles = engine.particles.mapFrozen { DioramaParticle(it.x, it.y, it.color, it.alpha) },
+                stageTimeSeconds = engine.stageTimeSeconds,
+                specialDuration = engine.specialDuration
             )
         }
     }

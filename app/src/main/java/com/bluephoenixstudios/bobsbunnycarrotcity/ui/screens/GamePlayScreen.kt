@@ -68,15 +68,22 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bluephoenixstudios.bobsbunnycarrotcity.audio.CartoonSoundEngine
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.ActionAccentOverlay
 import com.bluephoenixstudios.bobsbunnycarrotcity.data.PlayerProfileState
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CartoonStageEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.FixedStepGameClock
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.hasHeldBinding
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.GameCatalog
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.Cartoon3DDioramaView
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.StageFilamentView
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageHeroModelPath
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.resolveBobLod
+import androidx.compose.ui.platform.LocalContext
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.DioramaFrameBridge
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.StageConfig
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game.CartoonStageCanvas
@@ -100,6 +107,12 @@ fun GamePlayScreen(
     val focusRequester = remember { FocusRequester() }
     val activeHero = profile.selectedHero
     val activeMutator = profile.activeMutator
+    val stageContext = LocalContext.current
+    val bobStagePath = remember(profile.bobSkin, profile.bobGraphicsQuality,stageContext) {
+        val am=stageContext.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val info=android.app.ActivityManager.MemoryInfo();am?.getMemoryInfo(info)
+        profile.bobSkin.modelPath(resolveBobLod(profile.bobGraphicsQuality,info.totalMem,am?.isLowRamDevice ?: true))
+    }
 
     val headgear = remember(profile.equippedHeadgearId) {
         GameCatalog.swagItems.firstOrNull { it.id == profile.equippedHeadgearId }
@@ -157,10 +170,27 @@ fun GamePlayScreen(
     }
 
     val heldKeys = remember(engine) { mutableSetOf<Key>() }
+    val heldInputs=remember(engine) { StageInputArbiter() }
+    fun clearInputs() {
+        heldKeys.clear()
+        heldInputs.clear()
+        engine.releaseHeldInputs()
+    }
+    fun updateInput(source:StageInputSource,action:StageInput,held:Boolean):Boolean {
+        if(isPaused || engine.isStageCleared || engine.isStageFailed) {
+            clearInputs()
+            return false
+        }
+        val edge=heldInputs.update(source,action,held)
+        engine.inputLeft=heldInputs.active(StageInput.LEFT)
+        engine.inputRight=heldInputs.active(StageInput.RIGHT)
+        engine.inputBurrowHeld=heldInputs.active(StageInput.BURROW)
+        engine.inputJumpHeld=heldInputs.active(StageInput.JUMP)
+        return edge
+    }
     DisposableEffect(engine) {
         onDispose {
-            heldKeys.clear()
-            engine.releaseHeldInputs()
+            clearInputs()
         }
     }
     // Backgrounding the app: release every held input and pause a live stage so the player does not
@@ -169,8 +199,7 @@ fun GamePlayScreen(
     DisposableEffect(lifecycleOwner, engine) {
         val observer = LifecycleEventObserver { _, event ->
             if (GameplayLifecyclePolicy.shouldReleaseHeldInputs(event)) {
-                heldKeys.clear()
-                engine.releaseHeldInputs()
+                clearInputs()
             }
             if (GameplayLifecyclePolicy.shouldAutoPause(event, engine.isStageCleared, engine.isStageFailed)) {
                 isPaused = true
@@ -179,10 +208,11 @@ fun GamePlayScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    LaunchedEffect(isPaused) { soundEngine.setGameplayPaused(isPaused) }
+    DisposableEffect(soundEngine) { onDispose { soundEngine.setGameplayPaused(false) } }
     LaunchedEffect(engine, isPaused, engine.isStageCleared, engine.isStageFailed) {
         if (isPaused || engine.isStageCleared || engine.isStageFailed) {
-            heldKeys.clear()
-            engine.releaseHeldInputs()
+            clearInputs()
         }
     }
 
@@ -237,53 +267,42 @@ fun GamePlayScreen(
             .focusRequester(focusRequester)
             .onFocusChanged {
                 if (!it.isFocused) {
-                    heldKeys.clear()
-                    engine.releaseHeldInputs()
+                    clearInputs()
                 }
             }
             .focusable()
             .onKeyEvent { event ->
                 val isDown = event.type == KeyEventType.KeyDown
-                // An OS/gamepad autorepeat is not a second jump, dash or drone
-                // toggle. Recompute each held action from all equivalent keys so
-                // releasing A while Left remains down cannot cancel movement.
-                val firstPress = if (isDown) heldKeys.add(event.key) else {
-                    heldKeys.remove(event.key)
-                    false
-                }
+                // Aggregate equivalent keyboard keys and independent touch owners.
+                if(isDown)heldKeys.add(event.key) else heldKeys.remove(event.key)
                 if (isPaused || engine.isStageCleared || engine.isStageFailed) {
-                    engine.releaseHeldInputs()
+                    clearInputs()
                     false
                 } else when (event.key) {
                     Key.DirectionLeft, Key.A -> {
-                        engine.inputLeft = hasHeldBinding(heldKeys, Key.DirectionLeft, Key.A)
+                        updateInput(StageInputSource.KEYBOARD,StageInput.LEFT,hasHeldBinding(heldKeys,Key.DirectionLeft,Key.A))
                         true
                     }
                     Key.DirectionRight, Key.D -> {
-                        engine.inputRight = hasHeldBinding(heldKeys, Key.DirectionRight, Key.D)
+                        updateInput(StageInputSource.KEYBOARD,StageInput.RIGHT,hasHeldBinding(heldKeys,Key.DirectionRight,Key.D))
                         true
                     }
                     Key.DirectionDown, Key.S, Key.ButtonR2 -> {
-                        engine.inputBurrowHeld = hasHeldBinding(heldKeys, Key.DirectionDown, Key.S, Key.ButtonR2)
+                        updateInput(StageInputSource.KEYBOARD,StageInput.BURROW,hasHeldBinding(heldKeys,Key.DirectionDown,Key.S,Key.ButtonR2))
                         true
                     }
                     Key.Spacebar, Key.DirectionUp, Key.W, Key.ButtonA -> {
-                        engine.inputJumpHeld = hasHeldBinding(heldKeys, Key.Spacebar, Key.DirectionUp, Key.W, Key.ButtonA)
-                        if (firstPress) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            engine.triggerJump()
-                        }
+                        if(updateInput(StageInputSource.KEYBOARD,StageInput.JUMP,hasHeldBinding(heldKeys,Key.Spacebar,Key.DirectionUp,Key.W,Key.ButtonA))
+                            && engine.triggerJump()) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         true
                     }
                     Key.Enter, Key.X, Key.ButtonX, Key.ButtonB -> {
-                        if (firstPress) {
-                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            engine.triggerTrollDashOrAction()
-                        }
+                        if(updateInput(StageInputSource.KEYBOARD,StageInput.SPECIAL,hasHeldBinding(heldKeys,Key.Enter,Key.X,Key.ButtonX,Key.ButtonB))
+                            && engine.triggerTrollDashOrAction()) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                         true
                     }
                     Key.P, Key.ButtonY -> {
-                        if (firstPress) engine.toggleSidekickDrone()
+                        if(updateInput(StageInputSource.KEYBOARD,StageInput.DRONE,hasHeldBinding(heldKeys,Key.P,Key.ButtonY)))engine.toggleSidekickDrone()
                         true
                     }
                     else -> false
@@ -295,7 +314,12 @@ fun GamePlayScreen(
         val compactHeader = maxWidth < 720.dp
 
         // 1. Live 3D Diorama (W1-1 Vertical Slice) or 2.5D Cartoon Stage Canvas
-        if (use3DDiorama) {
+        if (use3DDiorama && stageConfig.code == "W1-1") {
+            StageFilamentView(frames = dioramaFrames, bobPath = stageHeroModelPath(activeHero, bobStagePath), budgetPath = bobStagePath, paused = isPaused || engine.isStageCleared || engine.isStageFailed, onUnavailable = { cause ->
+                use3DDiorama = false
+                fallbackNotice = "Rigged 3D unavailable: $cause. Classic 2D remains playable."
+            })
+        } else if (use3DDiorama) {
             Cartoon3DDioramaView(
                 engine = engine,
                 frames = dioramaFrames,
@@ -314,6 +338,8 @@ fun GamePlayScreen(
             )
         }
 
+        if(use3DDiorama && !isPaused && !engine.isStageCleared && !engine.isStageFailed)
+            ActionAccentOverlay(soundEngine)
         fallbackNotice?.let { notice ->
             Box(
                 modifier = Modifier
@@ -479,7 +505,8 @@ fun GamePlayScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "W${stageConfig.worldNumber} · ${stageConfig.code}  ${(progressFraction * 100).toInt()}%  •  ${badge.badgePerkDescription}",
+                        text = if (stageConfig.customStudioBlocks != null) "STUDIO PLAY TEST · ${(progressFraction * 100).toInt()}%"
+                            else "W${stageConfig.worldNumber} · ${stageConfig.code}  ${(progressFraction * 100).toInt()}%  •  ${badge.badgePerkDescription}",
                         modifier = Modifier.testTag("gameplay_stage_progress"),
                         color = Color.White,
                         fontSize = 11.sp,
@@ -625,81 +652,96 @@ fun GamePlayScreen(
             }
         }
 
-        // 3. Bottom Two-Thumb Arcade Controls + HD Rumble Haptics
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .systemBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
+        // 3. Two-thumb arcade controls. Measure after system-bar insets so a
+        // narrower window cannot clip Jump, Special, or the movement hitboxes.
+        BoxWithConstraints(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .systemBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val metrics = stageControlLayout(maxWidth.value)
+            val controlSize = metrics.buttonDp.dp
+            val gap = metrics.gapDp.dp
+            val movement: @Composable () -> Unit = {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "◀",
                     subtitle = "LEFT",
                     qaTag = "gameplay_control_left",
                     color = Color(0xCC263238),
-                    onPressChanged = { engine.inputLeft = it }
+                    onPressChanged = { updateInput(StageInputSource.TOUCH,StageInput.LEFT,it) }
                 )
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "🕳️",
                     subtitle = "BURROW",
                     qaTag = "gameplay_control_burrow",
                     color = Color(0xCC795548),
                     onPressChanged = {
-                        if (it) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        engine.inputBurrowHeld = it
+                        if(updateInput(StageInputSource.TOUCH,StageInput.BURROW,it))
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 )
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "▶",
                     subtitle = "RIGHT",
                     qaTag = "gameplay_control_right",
                     color = Color(0xCC263238),
-                    onPressChanged = { engine.inputRight = it }
+                    onPressChanged = { updateInput(StageInputSource.TOUCH,StageInput.RIGHT,it) }
                 )
+                }
             }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val actions: @Composable () -> Unit = {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "🤖",
-                    subtitle = if (engine.sidekickDroneEnabled) "P2 ON" else "P2 OFF",
+                    subtitle = if (engine.sidekickDroneEnabled) "DRONE ON" else "DRONE OFF",
                     qaTag = "gameplay_control_drone",
                     color = Color(0xCC00838F),
                     onPressChanged = { pressed ->
-                        if (pressed) {
+                        if(updateInput(StageInputSource.TOUCH,StageInput.DRONE,pressed)) {
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             engine.toggleSidekickDrone()
                         }
                     }
                 )
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "🌈",
                     subtitle = activeHero.specialMoveLabel,
                     qaTag = "gameplay_control_special",
                     color = Color(0xCCFF4081),
                     onPressChanged = { pressed ->
-                        if (pressed) {
+                        if(updateInput(StageInputSource.TOUCH,StageInput.SPECIAL,pressed) && engine.triggerTrollDashOrAction())
                             view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            engine.triggerTrollDashOrAction()
-                        }
                     }
                 )
                 ArcadeHoldButton(
+                    controlSize = controlSize,
                     label = "🥕⬆",
-                    subtitle = "HOP / EARS",
+                    subtitle = "HOP / GLIDE",
                     qaTag = "gameplay_control_jump",
                     color = Color(0xCC00E676),
                     onPressChanged = { pressed ->
-                        engine.inputJumpHeld = pressed
-                        if (pressed) {
+                        if(updateInput(StageInputSource.TOUCH,StageInput.JUMP,pressed) && engine.triggerJump())
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            engine.triggerJump()
-                        }
                     }
                 )
+                }
+            }
+            if (metrics.stack) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    Box(Modifier.align(Alignment.End)) { actions() }
+                    Box(Modifier.align(Alignment.Start)) { movement() }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom) {
+                    movement()
+                    actions()
+                }
             }
         }
 
@@ -746,6 +788,7 @@ fun GamePlayScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val title = when {
+                            engine.isStageCleared && stageConfig.customStudioBlocks != null -> "PLAY TEST COMPLETE"
                             engine.isStageCleared && stageConfig.isBossRush -> "🏆 GRAND BOSS RUSH PANTHEON CONQUERED!"
                             engine.isStageCleared && stageConfig.worldNumber == 11 -> "🎨 LOONEY MULTIVERSE CONQUERED! THAT'S ALL, FOXES!"
                             engine.isStageCleared && stageConfig.worldNumber == 10 -> "👑 24-KARAT GOLDEN WORLD CLEARED!"
@@ -771,6 +814,9 @@ fun GamePlayScreen(
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
+                        if (stageConfig.customStudioBlocks != null) {
+                            Text("Practice only — collected items do not change your saved progress.", color = Color.White)
+                        }
                         if (engine.isStageCleared) {
                             Spacer(modifier = Modifier.height(6.dp))
                             val stars = engine.calculateStarsEarned()
@@ -807,7 +853,7 @@ fun GamePlayScreen(
                                 onClick = onExitToMenu,
                                 modifier = Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp))
                             ) {
-                                Text("World Hub", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(if (stageConfig.customStudioBlocks != null) "Back to Studio" else "World Hub", color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -823,6 +869,7 @@ private fun ArcadeHoldButton(
     subtitle: String,
     color: Color,
     qaTag: String,
+    controlSize: Dp,
     onPressChanged: (Boolean) -> Unit
 ) {
     var isPressed by remember { mutableStateOf(false) }
@@ -832,7 +879,7 @@ private fun ArcadeHoldButton(
     }
     Box(
         modifier = Modifier
-            .size(58.dp)
+            .size(controlSize)
             .testTag(qaTag)
             .clip(CircleShape)
             .background(

@@ -36,6 +36,9 @@ android {
     }
     // Package the repaired master GLBs and their SHA-256 manifest in all variants (including release).
     sourceSets.getByName("main").assets.srcDir("$rootDir/assets")
+    // Keep authoring originals and rollback GLB in Git, not in every installed APK.
+    androidResources.ignoreAssetsPatterns.addAll(listOf("source_meshy", "bobs_bunny_v1_backup.glb"))
+
 }
 
 dependencies {

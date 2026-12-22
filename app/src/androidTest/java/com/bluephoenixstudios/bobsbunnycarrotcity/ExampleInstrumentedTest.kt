@@ -17,23 +17,31 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import android.media.MediaPlayer
+import com.bluephoenixstudios.bobsbunnycarrotcity.audio.AudioCue
+import com.bluephoenixstudios.bobsbunnycarrotcity.audio.MusicScene
+import com.bluephoenixstudios.bobsbunnycarrotcity.audio.AmbientScene
+import java.util.UUID
+import androidx.compose.ui.test.assertIsEnabled
 import android.graphics.Bitmap
-import android.opengl.GLSurfaceView
+import android.view.SurfaceView
+import android.view.PixelCopy
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.Build
 import android.os.Environment
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.Choreographer
-import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
 import com.bluephoenixstudios.bobsbunnycarrotcity.audio.CartoonSoundEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.data.GameProgressRepository
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
-import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.CarrotCity3DRenderer
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.StageFilamentHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,8 +77,8 @@ class ExampleInstrumentedTest {
         assertTrue("$firstTag overlaps $secondTag: $first vs $second", !overlaps)
     }
 
-    private fun findDioramaSurface(view: View): GLSurfaceView? {
-        if (view is GLSurfaceView) return view
+    private fun findDioramaSurface(view: View): StageFilamentHost? {
+        if (view is StageFilamentHost) return view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
                 findDioramaSurface(view.getChildAt(index))?.let { return it }
@@ -99,25 +107,24 @@ class ExampleInstrumentedTest {
         return latch.await(timeoutMs, TimeUnit.MILLISECONDS)
     }
 
-    private data class SurfaceFrameCopy(val status: Int, val bitmap: Bitmap?)
+    private data class SurfaceFrameCopy(val status: String, val bitmap: Bitmap?)
 
-    private fun copyPresentedSurfaceFrame(surface: GLSurfaceView): SurfaceFrameCopy {
-        val bitmap = Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+    private fun copyPresentedSurfaceFrame(surface: SurfaceView): SurfaceFrameCopy {
+        // PixelCopy reads the actual surface buffer, excluding Compose HUD pixels.
+        var bitmap: Bitmap? = null
+        var status = PixelCopy.ERROR_SOURCE_NO_DATA
         val latch = CountDownLatch(1)
-        val status = AtomicInteger(PixelCopy.ERROR_UNKNOWN)
-        val callbackThread = HandlerThread("W1-1-pixel-copy").apply { start() }
-        try {
-            PixelCopy.request(surface, bitmap, { result ->
-                status.set(result)
-                latch.countDown()
-            }, Handler(callbackThread.looper))
-            val completed = latch.await(2, TimeUnit.SECONDS)
-            val result = if (completed) status.get() else PixelCopy.ERROR_TIMEOUT
-            return if (result == PixelCopy.SUCCESS) SurfaceFrameCopy(result, bitmap)
-            else SurfaceFrameCopy(result, null).also { bitmap.recycle() }
-        } finally {
-            callbackThread.quitSafely()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            if (surface.holder.surface.isValid && surface.width > 0 && surface.height > 0) {
+                val target = Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+                bitmap = target
+                PixelCopy.request(surface, target, { result -> status = result; latch.countDown() }, Handler(Looper.getMainLooper()))
+            } else latch.countDown()
         }
+        val completed = latch.await(1500L, TimeUnit.MILLISECONDS)
+        if (!completed) return SurfaceFrameCopy("PixelCopy timed out",null)
+        if (status != PixelCopy.SUCCESS) { bitmap?.recycle(); return SurfaceFrameCopy("PixelCopy code=$status",null) }
+        return SurfaceFrameCopy("captured",bitmap)
     }
 
     @Test
@@ -161,14 +168,14 @@ class ExampleInstrumentedTest {
         // on its own tagged node so the check stays strict without matching ambiguously.
         composeRule.onNodeWithTag("gameplay_stage_title").assertIsDisplayed().assertTextContains("W1-BOSS", substring = true)
         composeRule.onNodeWithTag("gameplay_stage_progress").assertIsDisplayed().assertTextContains("W1-BOSS", substring = true)
-        composeRule.onNodeWithText("TROLL DASH").assertIsDisplayed()
+        composeRule.onNodeWithTag("gameplay_control_special").assertIsDisplayed()
         composeRule.onNodeWithText("HOP / EARS").assertIsDisplayed()
         composeRule.onNodeWithText("BURROW").assertIsDisplayed()
 
         // Exercise touch controls (Right, Troll Dash, Hop)
         composeRule.onNodeWithText("RIGHT").performTouchInput { down(center); advanceEventTime(150); up() }
         composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithText("TROLL DASH").performClick()
+        composeRule.onNodeWithTag("gameplay_control_special").performClick()
         composeRule.mainClock.advanceTimeBy(100)
         composeRule.onNodeWithText("HOP / EARS").performClick()
         composeRule.mainClock.advanceTimeBy(100)
@@ -208,9 +215,9 @@ class ExampleInstrumentedTest {
 
     @Test
     fun w1One_visualCaptureWaitsForFirst3dDraw() {
-        // Only a completed GLES3 render increments this signal. Unlike
+        // Only a submitted native Filament render increments this signal. Unlike
         // Compose semantics polling, it never waits for a 60-FPS UI to idle.
-        val completedBefore = CarrotCity3DRenderer.completedFirstFrames.get()
+        val completedBefore = StageFilamentHost.completedFirstFrames.get()
         composeRule.onNodeWithText("STAGE ROSTER", substring = true).performClick()
         composeRule.onNodeWithTag("world_filter_tabs")
             .performScrollToNode(hasText("W1: Carrot City", substring = true))
@@ -223,7 +230,7 @@ class ExampleInstrumentedTest {
         // Commit the destination change through one deterministic Compose frame,
         // without Espresso waiting for the intentionally continuous 60-FPS loop.
         // OpenGL has its own render thread and still must independently produce
-        // the first-frame receipt; advancing Compose does not fake GLES output.
+        // the first-frame receipt; advancing Compose does not manufacture Filament output.
         composeRule.mainClock.autoAdvance = false
         composeRule.mainClock.advanceTimeBy(250)
         // Do NOT request Compose idleness after launching the continuous
@@ -235,11 +242,11 @@ class ExampleInstrumentedTest {
         // The other W1-1 mode-toggle test already checks the 3D UI label.
 
         val deadline = android.os.SystemClock.elapsedRealtime() + 45_000L
-        while (CarrotCity3DRenderer.completedFirstFrames.get() <= completedBefore &&
+        while (StageFilamentHost.completedFirstFrames.get() <= completedBefore &&
             android.os.SystemClock.elapsedRealtime() < deadline) {
             Thread.sleep(100)
         }
-        val completedAfter = CarrotCity3DRenderer.completedFirstFrames.get()
+        val completedAfter = StageFilamentHost.completedFirstFrames.get()
         val rendered3D = completedAfter > completedBefore
         // A GLES3 draw can finish while Compose's loading overlay is waiting
         // for its next frame. Drive the Compose clock only after the GL receipt
@@ -268,10 +275,10 @@ class ExampleInstrumentedTest {
 
         // Synchronize against the actual SurfaceView buffer queue, not only
         // the renderer callback (which runs before GLSurfaceView swaps buffers)
-        // or the Compose loader state. PixelCopy samples the presented GL surface
+        // or the Compose loader state. PixelCopy samples the presented native surface
         // and each retry is gated by a Choreographer frame, with a hard deadline.
         val glSurface = findDioramaSurface(composeRule.activity.window.decorView)
-        var pixelCopyStatus = PixelCopy.ERROR_UNKNOWN
+        var pixelCopyStatus = "not-captured"
         var pixelCopySceneColors = 0
         var pixelCopyAttempts = 0
         var pixelCopyDeadlineReached = false
@@ -295,7 +302,7 @@ class ExampleInstrumentedTest {
             }
         }
         pixelCopyDeadlineReached = SystemClock.elapsedRealtime() >= pixelCopyDeadline
-        // Give SurfaceFlinger a Choreographer boundary after PixelCopy confirms
+        // Give SurfaceFlinger a Choreographer boundary after surface capture confirms
         // nonuniform world pixels before capturing the full composed screen.
         if (pixelCopySceneColors >= 6) awaitNextAppFrame(500)
 
@@ -369,11 +376,11 @@ class ExampleInstrumentedTest {
             "\nfirstFrameAfter=" + completedAfter +
             "\n3dCompleted=" + rendered3D +
             "\nloadingOverlayVisible=" + loadingOverlayVisible +
-            "\npixelCopySurfaceFound=" + (glSurface != null) +
-            "\npixelCopyStatus=" + pixelCopyStatus +
-            "\npixelCopyAttempts=" + pixelCopyAttempts +
-            "\npixelCopyDeadlineReached=" + pixelCopyDeadlineReached +
-            "\npixelCopySceneColorClasses=" + pixelCopySceneColors +
+            "\ntextureViewFound=" + (glSurface != null) +
+            "\ntextureCaptureStatus=" + pixelCopyStatus +
+            "\ntextureCaptureAttempts=" + pixelCopyAttempts +
+            "\ntextureCaptureDeadlineReached=" + pixelCopyDeadlineReached +
+            "\ntextureSceneColorClasses=" + pixelCopySceneColors +
             "\nscreenshotSaved=" + saved +
             "\nsampledColorClasses=" + colors.size +
             "\nsceneColorClasses=" + sceneColors.size + "\n"
@@ -404,11 +411,11 @@ class ExampleInstrumentedTest {
             }
         }
 
-        assertTrue("GLES3 did not complete first W1-1 frame: " + diagnostics, rendered3D)
+        assertTrue("Filament did not submit first W1-1 frame: " + diagnostics, rendered3D)
         assertTrue("W1-1 3D screenshot unavailable: " + diagnostics, saved)
         assertTrue("W1-1 screenshot appears nearly uniform: " + diagnostics, colors.size >= 8)
         assertTrue("W1-1 Compose loading overlay remained visible: " + diagnostics, !loadingOverlayVisible)
-        assertTrue("W1-1 SurfaceView did not present a diverse 3D scene: " + diagnostics,
+        assertTrue("W1-1 Filament SurfaceView did not present a diverse 3D scene: " + diagnostics,
             glSurface != null && pixelCopySceneColors >= 6)
         assertTrue("W1-1 playfield still blank or obscured by its loader: " + diagnostics,
             sceneColors.size >= 6)
@@ -416,35 +423,53 @@ class ExampleInstrumentedTest {
 
     @Test
     fun savePersistence_repositoryPersistsProgressAcrossReloads() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val repo1 = GameProgressRepository(context)
-        val initialCarrots = repo1.state.value.totalCarrots
-
-        repo1.recordStageClear(
-            stageId = 1,
-            carrotsEarned = 25,
-            shardsEarned = 1,
-            starsEarned = 3,
-            clearTimeSeconds = 28.5f
-        )
-        repo1.selectHero(PlayableHero.BOBS_BUNNY)
-
-        val repo2 = GameProgressRepository(context)
-        assertEquals(initialCarrots + 25, repo2.state.value.totalCarrots)
-        assertEquals(3, repo2.state.value.stageStars[1])
-        assertEquals(PlayableHero.BOBS_BUNNY, repo2.state.value.selectedHero)
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "stage_persistence_test_" + UUID.randomUUID()
+        val prefs = target.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val isolated = object : ContextWrapper(target) {
+            override fun getSharedPreferences(nameIgnored: String?, mode: Int): SharedPreferences = prefs
+        }
+        try {
+            val repo1 = GameProgressRepository(isolated)
+            val initialCarrots = repo1.state.value.totalCarrots
+            repo1.recordStageClear(stageId = 1, carrotsEarned = 25, shardsEarned = 1,
+                starsEarned = 3, clearTimeSeconds = 28.5f)
+            repo1.selectHero(PlayableHero.BOBS_BUNNY)
+            val repo2 = GameProgressRepository(isolated)
+            assertEquals(initialCarrots + 25, repo2.state.value.totalCarrots)
+            assertEquals(3, repo2.state.value.stageStars[1])
+            assertEquals(PlayableHero.BOBS_BUNNY, repo2.state.value.selectedHero)
+        } finally {
+            target.deleteSharedPreferences(name)
+        }
     }
 
     @Test
-    fun audioLifecycle_soundEnginePlaysAndReleasesCleanly() {
-        val engine = CartoonSoundEngine()
-        engine.playJump()
-        engine.playCarrotPickup(isGolden = true)
-        engine.playBoing()
-        engine.playBonk()
-        engine.playVictoryFanfare()
-        engine.release()
-        assertTrue(engine.soundEnabled)
+    fun audioResourcesPrepareWithAndroidDecoderAndEngineReleases() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val resources = AudioCue.entries.map { it.resource } +
+            MusicScene.entries.map { it.resource } + AmbientScene.entries.map { it.resource }
+        assertEquals(29, resources.size)
+        assertEquals(resources.size, resources.toSet().size)
+        resources.forEach { resource ->
+            val decoder = MediaPlayer.create(target, resource)
+            assertTrue("Android decoder could not prepare resource $resource", decoder != null)
+            try {
+                assertTrue("Invalid audio duration for resource $resource", decoder!!.duration > 0)
+            } finally {
+                decoder?.release()
+            }
+        }
+        // This proves resource admission/lifecycle; it does not prove audible playback.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val engine = CartoonSoundEngine(target)
+            engine.setForeground(true)
+            engine.selectMusic(MusicScene.CITY)
+            engine.playJump()
+            engine.setForeground(false)
+            engine.release()
+            engine.release()
+        }
     }
 
     @Test
@@ -457,31 +482,37 @@ class ExampleInstrumentedTest {
     @Test
     fun nextGenVerticalSlice_cityToCosmicCourtAndSaveWorks() {
         composeRule.onNodeWithText("3D City", substring = true).performClick()
-
         composeRule.mainClock.autoAdvance = false
-        composeRule.mainClock.advanceTimeBy(300)
+        try {
+            composeRule.mainClock.advanceTimeBy(300)
+            composeRule.onNodeWithText("Downtown Carrot City", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Reset camera").performClick()
+            composeRule.mainClock.advanceTimeBy(50)
+            // Exercise the shipping controls, including a deliberate out-of-range attack.
+            composeRule.onNodeWithText("Attack").performClick()
+            composeRule.mainClock.advanceTimeBy(50)
+            composeRule.onNodeWithText("Out of range", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Switch hero").performClick()
+            composeRule.mainClock.advanceTimeBy(50)
+            composeRule.onNodeWithText("Finish the current attack", substring = true).assertIsDisplayed()
+            composeRule.mainClock.advanceTimeBy(350)
+            composeRule.onNodeWithText("Switch hero").performClick()
+            composeRule.mainClock.advanceTimeBy(50)
+            composeRule.onNodeWithText("Switched to", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Assist").assertIsDisplayed()
+            composeRule.onNodeWithText("Team Finish").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Downtown Carrot City", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Cam ▶").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithText("Combo").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithText("Assist").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithText("Switch").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-
-        // Enter 2v2 Street Court
-        composeRule.onNodeWithText("Street Court", substring = true).performClick()
-        composeRule.mainClock.advanceTimeBy(200)
-        composeRule.onNodeWithText("COSMIC COURT 2V2", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Pass").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithText("Shoot").performClick()
-        composeRule.mainClock.advanceTimeBy(100)
-
-        composeRule.onNodeWithText("Save & Hub").performClick()
-        composeRule.mainClock.autoAdvance = true
+            composeRule.onNodeWithText("Street Court", substring = true).performClick()
+            composeRule.mainClock.advanceTimeBy(200)
+            composeRule.onNodeWithText("COSMIC COURT PRACTICE", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Pass").assertIsEnabled().performClick()
+            composeRule.mainClock.advanceTimeBy(900) // allow real ball flight to complete
+            composeRule.onNodeWithText("Shoot").assertIsEnabled().performClick()
+            composeRule.mainClock.advanceTimeBy(100)
+            composeRule.onNodeWithText("Save & Hub").performClick()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
         composeRule.onNodeWithText("BOBS BUNNY: CARROT CITY", substring = true).assertIsDisplayed()
     }
 }
