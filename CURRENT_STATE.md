@@ -2,15 +2,17 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `6da03f9` (verified 2026-12-18 after merging `#31`)
+- **Blessed `main` SHA:** `9147b01` (verified 2026-12-22 after squash-merging `#32`)
 - **Open Feature/Fix PRs:** `0`
 - **Playable Build Status:**
+  - `main` includes `#32` (`feat/wave2h-3e-carrot-city-overhaul`): Wave 2H-3E — audio engine (CartoonSoundEngine, CityMusicDirector, 5 music tracks, 20 SFX), repaired legacy 3D assets (roxy_sparks, don_foxone, sly_scout_fox, wrench_fox GLBs), gameplay systems (CityWorldCollision, CourtBallistics, CombatActionWindow, CityVitality, StudioLevel), 3D UI (StageFilamentView, BobFacialPerformance, FilamentBobFace, ActionAccentOverlay), generation-aware GLB validator, and test reconciliation across all 3D test suites.
   - `main` includes `#31` (`feat/seraph-wave2-bob-flagship`): SERAPH-ZERO Wave 2D — dual-skin Bob character system with Meshy AI-generated PBR models, 3-tier LOD, shared 36-joint skeleton, 22 animation clips, 6 morph targets, and in-game skin toggle.
   - `main` includes `#30` (`feat/nextgen-3d-gameplay-and-court`): Blender-sculpted PBR-textured armature-rigged GLB asset upgrade, sky dome, cloud ring, cosmic court arena, Carrot City plaza, and NextGen3DWorldView wiring.
   - 6 production Bob GLBs: Classic + Adventure at 3 LOD tiers (high/medium/low), all sharing identical 36-joint armature, 22 alphabetical animation clips, and 6 morph targets.
   - `BobSkin` enum with CLASSIC/ADVENTURE variants; skin toggle button wired in HUD.
+  - Generation-aware GLB validator (`tools/validate_bobs_bunny_glbs.py`): auto-detects legacy vs. Blender-era assets and applies the correct validation profile.
+  - All 3D test suites green: `test_rig_skinning.py` (12 tests / 47 subtests), `test_generator_reproducibility.py`, `test_bob_dual_skin_contract.py`, `test_legacy_static_world_basis.py`.
   - Headless Blender rigging pipeline (`scripts/blender/rig_meshy_bob.py`) for unrigged Meshy models.
-  - `./gradlew assembleDebug` BUILD SUCCESSFUL, `./gradlew testDebugUnitTest` BUILD SUCCESSFUL.
   - Prior features preserved: sky dome, cloud ring, cosmic court arena, 10 worlds, `CarrotStyleComboEngine`, `24K Carrot Crown Finale`, iOS/Android bundle config.
 
 ## Production Assets (Do Not Delete)
