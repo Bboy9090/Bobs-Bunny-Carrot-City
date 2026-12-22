@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Validate Bob's Bunny 3D GLB meshing, Duo-Combo Kai/Jax Master Spec rigging, morphs, sockets, PBR, and 22 clips."""
+"""Validate Bob's Bunny 3D GLB meshing, rigging, morphs, sockets, PBR, and 22 clips.
+
+Supports two asset generations:
+  - Legacy (procedural generator): pelvis/spine_01 bone naming, 5 morphs, 6 sockets
+  - Blender-era (Meshy/Blender 4.0.2): Hips/Spine bone naming, 6 morphs, no sockets
+Generation is auto-detected from node names. Binary skin integrity checks are universal.
+"""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +15,8 @@ import struct
 import sys
 from pathlib import Path
 
-REQUIRED_CORE_BONES_25 = (
+# --- Legacy (procedural generator) profile ---
+LEGACY_REQUIRED_BONES_25 = (
     "pelvis", "spine_01", "spine_02", "chest", "neck", "head", "jaw", "ear_L", "ear_R",
     "clavicle_L", "upper_arm_L", "forearm_L", "hand_L",
     "clavicle_R", "upper_arm_R", "forearm_R", "hand_R",
@@ -20,8 +27,28 @@ REQUIRED_SOCKETS_6 = (
     "socket_head", "socket_hitbox_L", "socket_weapon_L",
     "socket_hitbox_R", "socket_weapon_R", "socket_relic",
 )
-REQUIRED_MORPHS_5 = ("blink", "snarl", "roar", "pain", "focus")
-SECONDARY_BONE_HINTS = ("scarf", "ear_tip", "tail", "cape", "fin", "visor", "crown", "hat", "wrench", "pauldron", "halo")
+LEGACY_REQUIRED_MORPHS_5 = ("blink", "snarl", "roar", "pain", "focus")
+LEGACY_SECONDARY_BONE_HINTS = ("scarf", "ear_tip", "tail", "cape", "fin", "visor", "crown", "hat", "wrench", "pauldron", "halo")
+
+# --- Blender-era (Meshy / Blender 4.0.2) profile ---
+BLENDER_REQUIRED_BONES_36 = (
+    "Root", "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+    "Ear_L_Base", "Ear_L_Mid", "Ear_L_Tip",
+    "Ear_R_Base", "Ear_R_Mid", "Ear_R_Tip",
+    "Goggle", "Scarf_Base", "Scarf_Mid", "Scarf_Tip",
+    "Shoulder_L", "UpperArm_L", "LowerArm_L", "Hand_L", "Fingers_L",
+    "Shoulder_R", "UpperArm_R", "LowerArm_R", "Hand_R", "Fingers_R",
+    "UpperLeg_L", "LowerLeg_L", "Foot_L", "Toe_L",
+    "UpperLeg_R", "LowerLeg_R", "Foot_R", "Toe_R",
+    "Tail",
+)
+BLENDER_REQUIRED_MORPHS_6 = ("Smile", "Frown", "Surprise", "Angry", "Smirk", "Determined")
+
+# Backward-compat aliases used by existing code that imports these names
+REQUIRED_CORE_BONES_25 = LEGACY_REQUIRED_BONES_25
+REQUIRED_MORPHS_5 = LEGACY_REQUIRED_MORPHS_5
+SECONDARY_BONE_HINTS = LEGACY_SECONDARY_BONE_HINTS
+
 REQUIRED_CLIPS_22 = (
     "ability_cast", "attack_1", "attack_2", "attack_3", "breathing",
     "defeat", "dodge", "fall", "heavy_strike", "hit_reaction",
@@ -35,6 +62,18 @@ MIN_CHAR_TRIS = 9500
 MIN_CHAR_JOINTS = 29
 MIN_CHAR_ANIM_JOINTS = 12
 MIN_CHAR_ROT_TRACKS = 100
+
+MIN_BLENDER_CHAR_VERTS = 4000
+MIN_BLENDER_CHAR_TRIS = 3000
+MIN_BLENDER_CHAR_JOINTS = 36
+
+
+def detect_generation(node_names: set[str]) -> str:
+    if "Hips" in node_names:
+        return "blender"
+    if "pelvis" in node_names:
+        return "legacy"
+    return "unknown"
 
 MIN_WORLD_VERTS = 2000
 MIN_WORLD_TRIS = 4000
@@ -187,41 +226,67 @@ def validate_one_glb(glb_path: Path, worlds_mode: bool = False, require_secondar
             errors.append(f"World mesh needs >= {MIN_WORLD_MATS} calibrated materials (found {len(materials)})")
         return errors, {"verts": verts, "tris": tris, "joints": joints_count, "clips": len(animations), "mats": len(materials)}
 
-    if verts < MIN_CHAR_VERTS or tris < MIN_CHAR_TRIS:
-        errors.append(f"Character mesh below Duo-Combo mastery density: verts={verts} (min {MIN_CHAR_VERTS}), tris={tris} (min {MIN_CHAR_TRIS})")
-
     node_names = {n.get("name", "") for n in nodes if n.get("name")}
-    missing_core = [b for b in REQUIRED_CORE_BONES_25 if b not in node_names]
-    if missing_core:
-        errors.append(f"Missing core humanoid bones: {missing_core}")
+    gen = detect_generation(node_names)
 
-    missing_sockets = [s for s in REQUIRED_SOCKETS_6 if s not in node_names]
-    if missing_sockets:
-        errors.append(f"Missing attachment sockets: {missing_sockets}")
+    if gen == "blender":
+        # Blender / Meshy-era validation profile
+        if verts < MIN_BLENDER_CHAR_VERTS or tris < MIN_BLENDER_CHAR_TRIS:
+            errors.append(f"Character mesh below Blender-era density: verts={verts} (min {MIN_BLENDER_CHAR_VERTS}), tris={tris} (min {MIN_BLENDER_CHAR_TRIS})")
 
-    if not skins:
-        errors.append("No glTF skin/skeleton found on rigged character")
-    elif joints_count < MIN_CHAR_JOINTS:
-        errors.append(f"Skeleton joint count {joints_count} < Duo-Combo mastery floor ({MIN_CHAR_JOINTS})")
+        missing_core = [b for b in BLENDER_REQUIRED_BONES_36 if b not in node_names]
+        if missing_core:
+            errors.append(f"Missing Blender-era bones: {missing_core}")
 
-    if not has_skin_attrs:
-        errors.append("Mesh primitives missing JOINTS_0 / WEIGHTS_0 skinning attributes")
+        if not skins:
+            errors.append("No glTF skin/skeleton found on rigged character")
+        elif joints_count < MIN_BLENDER_CHAR_JOINTS:
+            errors.append(f"Skeleton joint count {joints_count} < Blender-era floor ({MIN_BLENDER_CHAR_JOINTS})")
 
-    # The historical structural validator returned PASS on six GLBs with
-    # Khronos skin errors. This must be a fail-closed, binary-data check.
-    if skins and has_skin_attrs:
-        errors.extend(validate_skin_influences(glb_path, gltf, max(len(sk.get("joints") or []) for sk in skins)))
+        if not has_skin_attrs:
+            errors.append("Mesh primitives missing JOINTS_0 / WEIGHTS_0 skinning attributes")
 
-    target_names = ((meshes[0].get("extras") or {}).get("targetNames") or []) if meshes else []
-    if tuple(target_names) != REQUIRED_MORPHS_5 or min_prim_morphs != len(REQUIRED_MORPHS_5):
-        errors.append(f"Facial morph targets mismatch: expected {list(REQUIRED_MORPHS_5)}, got {target_names} (prim min={min_prim_morphs})")
+        if skins and has_skin_attrs:
+            errors.extend(validate_skin_influences(glb_path, gltf, max(len(sk.get("joints") or []) for sk in skins)))
 
-    if require_secondary:
-        lower_names = {n.lower() for n in node_names}
-        has_secondary = any(hint in n for n in lower_names for hint in SECONDARY_BONE_HINTS)
-        if not has_secondary:
-            errors.append("Missing archetype secondary motion bones")
+        target_names = ((meshes[0].get("extras") or {}).get("targetNames") or []) if meshes else []
+        if tuple(target_names) != tuple(BLENDER_REQUIRED_MORPHS_6) or min_prim_morphs != len(BLENDER_REQUIRED_MORPHS_6):
+            errors.append(f"Facial morph targets mismatch: expected {list(BLENDER_REQUIRED_MORPHS_6)}, got {target_names} (prim min={min_prim_morphs})")
+    else:
+        # Legacy (procedural generator) validation profile
+        if verts < MIN_CHAR_VERTS or tris < MIN_CHAR_TRIS:
+            errors.append(f"Character mesh below Duo-Combo mastery density: verts={verts} (min {MIN_CHAR_VERTS}), tris={tris} (min {MIN_CHAR_TRIS})")
 
+        missing_core = [b for b in LEGACY_REQUIRED_BONES_25 if b not in node_names]
+        if missing_core:
+            errors.append(f"Missing core humanoid bones: {missing_core}")
+
+        missing_sockets = [s for s in REQUIRED_SOCKETS_6 if s not in node_names]
+        if missing_sockets:
+            errors.append(f"Missing attachment sockets: {missing_sockets}")
+
+        if not skins:
+            errors.append("No glTF skin/skeleton found on rigged character")
+        elif joints_count < MIN_CHAR_JOINTS:
+            errors.append(f"Skeleton joint count {joints_count} < Duo-Combo mastery floor ({MIN_CHAR_JOINTS})")
+
+        if not has_skin_attrs:
+            errors.append("Mesh primitives missing JOINTS_0 / WEIGHTS_0 skinning attributes")
+
+        if skins and has_skin_attrs:
+            errors.extend(validate_skin_influences(glb_path, gltf, max(len(sk.get("joints") or []) for sk in skins)))
+
+        target_names = ((meshes[0].get("extras") or {}).get("targetNames") or []) if meshes else []
+        if tuple(target_names) != tuple(LEGACY_REQUIRED_MORPHS_5) or min_prim_morphs != len(LEGACY_REQUIRED_MORPHS_5):
+            errors.append(f"Facial morph targets mismatch: expected {list(LEGACY_REQUIRED_MORPHS_5)}, got {target_names} (prim min={min_prim_morphs})")
+
+        if require_secondary:
+            lower_names = {n.lower() for n in node_names}
+            has_secondary = any(hint in n for n in lower_names for hint in LEGACY_SECONDARY_BONE_HINTS)
+            if not has_secondary:
+                errors.append("Missing archetype secondary motion bones")
+
+    # Animation checks are universal across both generations
     clip_names = {a.get("name", "") for a in animations if a.get("name")}
     joint_node_set = {j for s in skins for j in (s.get("joints") or [])}
     rot_channels = 0
@@ -236,11 +301,11 @@ def validate_one_glb(glb_path: Path, worlds_mode: bool = False, require_secondar
 
     missing_clips = [c for c in REQUIRED_CLIPS_22 if c not in clip_names]
     if missing_clips:
-        errors.append(f"Missing Duo-Combo animation clips: {missing_clips}")
+        errors.append(f"Missing animation clips: {missing_clips}")
     if len(anim_joints) < MIN_CHAR_ANIM_JOINTS or rot_channels < MIN_CHAR_ROT_TRACKS:
         errors.append(f"Insufficient skeletal rotation animation: anim_joints={len(anim_joints)}, rot_channels={rot_channels}")
 
-    return errors, {"verts": verts, "tris": tris, "joints": joints_count, "clips": len(animations), "mats": len(materials), "morphs": len(target_names)}
+    return errors, {"verts": verts, "tris": tris, "joints": joints_count, "clips": len(animations), "mats": len(materials), "morphs": len(target_names), "generation": gen}
 
 
 def main() -> int:
@@ -276,7 +341,7 @@ def main() -> int:
         else:
             print(f"[PASS] {glb.name} {badge}")
 
-    mode_label = "world-mesh" if args.worlds else "Duo-Combo-Master-Spec"
+    mode_label = "world-mesh" if args.worlds else "character-spec"
     print(f"\nSummary: {len(glb_files) - failures}/{len(glb_files)} GLBs passed {mode_label} validation.")
     return 1 if failures else 0
 
