@@ -1,5 +1,6 @@
 package com.bluephoenixstudios.bobsbunnycarrotcity.model
 
+import com.bluephoenixstudios.bobsbunnycarrotcity.game.LevelBuilder
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -37,5 +38,52 @@ class VillainAssetRegistryTest {
         assertEquals("models/villains/don_foxone.glb", stageEnemyModelPath(EnemyKind.DON_FOXONE_BOSS))
         assertEquals("models/villains/great_furtini.glb", stageEnemyModelPath(EnemyKind.GREAT_FURTINI_BOSS))
         assertEquals("models/villains/empress_bunzilla.glb", stageEnemyModelPath(EnemyKind.EMPRESS_BUNZILLA_BOSS))
+    }
+
+    @Test fun everyGameCatalogStageSpawnsEnemiesWithValidAssets() {
+        val knownGlbs = setOf(
+            "models/villains/sly_scout_fox.glb",
+            "models/villains/wrench_fox.glb",
+            "models/villains/don_foxone.glb",
+            "models/villains/great_furtini.glb",
+            "models/villains/empress_bunzilla.glb"
+        )
+        for (stage in GameCatalog.stages) {
+            val built = LevelBuilder.buildStage(stage)
+            for (enemy in built.enemies) {
+                val path = stageEnemyModelPath(enemy.kind)
+                assertTrue(
+                    "Stage ${stage.code} spawns ${enemy.kind.name} → $path not in known GLBs",
+                    path in knownGlbs
+                )
+            }
+        }
+    }
+
+    @Test fun allRegistryPathsMapToKnownOnDiskAssets() {
+        val knownAssets = setOf(
+            "models/villains/sly_scout_fox.glb",
+            "models/villains/wrench_fox.glb",
+            "models/villains/don_foxone.glb",
+            "models/villains/great_furtini.glb",
+            "models/villains/empress_bunzilla.glb"
+        )
+        for (kind in EnemyKind.entries) {
+            val path = stageEnemyModelPath(kind)
+            assertTrue(
+                "${kind.name} maps to $path which is not a known on-disk asset",
+                path in knownAssets
+            )
+        }
+    }
+
+    @Test fun bossRushGauntletSpawnsAllFourBosses() {
+        val rushStage = GameCatalog.stages.first { it.isBossRush }
+        val built = LevelBuilder.buildStage(rushStage)
+        val bossKinds = built.enemies.map { it.kind }.filter { it.isBoss }.toSet()
+        assertTrue("Rush must spawn DON_FOXONE_BOSS", EnemyKind.DON_FOXONE_BOSS in bossKinds)
+        assertTrue("Rush must spawn GREAT_FURTINI_BOSS", EnemyKind.GREAT_FURTINI_BOSS in bossKinds)
+        assertTrue("Rush must spawn WRENCH_BOSS", EnemyKind.WRENCH_BOSS in bossKinds)
+        assertTrue("Rush must spawn GOLDEN_GUARDIAN_BOSS", EnemyKind.GOLDEN_GUARDIAN_BOSS in bossKinds)
     }
 }
