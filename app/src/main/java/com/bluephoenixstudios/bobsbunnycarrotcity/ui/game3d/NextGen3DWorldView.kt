@@ -22,7 +22,9 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CityWorldCollision
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtTeam
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -329,9 +331,10 @@ private class NextGenFilamentHost(
         if (cityBob != null && cityBob?.face?.hasBindings != true)
             Log.e("NextGen3DWorldView", "Bob facial target contract unavailable: $bobModelPath")
         cityPartner = loadAssetFromAssets(context, "models/characters/roxy_sparks.glb", targetHeight = 1.95f)
-        val slyBuffer=ByteBuffer.wrap(context.assets.open("models/villains/sly_scout_fox.glb").use { it.readBytes() })
+        val slyPath = stageEnemyModelPath(EnemyKind.SLY_SCOUT)
+        val slyBuffer=ByteBuffer.wrap(context.assets.open(slyPath).use { it.readBytes() })
         loadInstancedGroup(slyBuffer,2,targetHeight=2.05f).forEachIndexed { i,actor -> cityEnemies[i]=actor }
-        cityEnemies[2]=loadAssetFromAssets(context,"models/villains/wrench_fox.glb",targetHeight=2.05f)
+        cityEnemies[2]=loadAssetFromAssets(context,stageEnemyModelPath(EnemyKind.WRENCH_FOX),targetHeight=2.05f)
         cityCarrots += loadInstancedGroup(FilamentProceduralGlb.createCarrotCollectibleGlb(),cityEngine.collectibles.size)
         // Portal, NPC bases and target use identical mesh/material data. Portal uses
         // ground offset from the asset; markers use zero, as before.
