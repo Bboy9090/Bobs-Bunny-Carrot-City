@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.LevelBuilder
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyHeight
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
 import com.google.android.filament.*
 import com.google.android.filament.View as FilamentView
 import com.google.android.filament.android.UiHelper
@@ -152,12 +154,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
                 }
             }
             enemies=stage.enemies.groupBy { it.kind }.mapValues { (kind, list) ->
-                val path=when(kind) {
-                    EnemyKind.SLY_SCOUT, EnemyKind.STREET_SWEEPER -> "models/villains/sly_scout_fox.glb"
-                    EnemyKind.WRENCH_FOX -> "models/villains/wrench_fox.glb"
-                    else -> error("No approved stage asset mapping for "+kind.name)
-                }
-                pool(bytes(path),list.size,1.28f)
+                pool(bytes(stageEnemyModelPath(kind)),list.size,stageEnemyHeight(kind))
             }
             // This scenic forest is distinct from the collision terrain; use compact
             // batched tiles near the camera, never duplicate the whole city.
