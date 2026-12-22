@@ -22,8 +22,12 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.game.CarrotCityHubEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CityWorldCollision
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CosmicCourtEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CourtTeam
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.CLOUD_RING_PATH
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.COSMIC_COURT_ARENA_PATH
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.NEW_CARROT_CITY_WORLD_PATH
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.SKY_DOME_PATH
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
@@ -326,7 +330,7 @@ private class NextGenFilamentHost(
         // Carrot City Open-Zone assets
         // Legacy static GLBs were authored with Y-up data before Blender glTF conversion.
         // Keep authored units/origin; placeLegacyWorld restores the engine basis.
-        cityWorld = loadAssetFromAssets(context, "models/worlds/world_01_new_carrot_city.glb", groundAtZero = true)
+        cityWorld = loadAssetFromAssets(context, NEW_CARROT_CITY_WORLD_PATH, groundAtZero = true)
         cityBob = loadAssetFromAssets(context, bobModelPath, targetHeight = 2.0f)
         if (cityBob != null && cityBob?.face?.hasBindings != true)
             Log.e("NextGen3DWorldView", "Bob facial target contract unavailable: $bobModelPath")
@@ -348,12 +352,12 @@ private class NextGenFilamentHost(
         // The preserved sky_dome.glb exports a solid-white emissive material, not
         // its authored procedural gradient. Use the configured native skybox
         // explicitly until a verified textured dome is available.
-        preservedSkyDome = loadAssetFromAssets(context, "models/sky/sky_dome.glb", groundAtZero = true)
+        preservedSkyDome = loadAssetFromAssets(context, SKY_DOME_PATH, groundAtZero = true)
         Log.w("NextGen3DWorldView", "Unbaked legacy sky dome preserved but not drawn; using native skybox")
-        cloudRing = loadAssetFromAssets(context, "models/sky/cloud_ring.glb", groundAtZero = true)
+        cloudRing = loadAssetFromAssets(context, CLOUD_RING_PATH, groundAtZero = true)
 
         // Cosmic Court 2v2 assets
-        courtArena = loadAssetFromAssets(context, "models/worlds/cosmic_court_arena.glb", groundAtZero = true)
+        courtArena = loadAssetFromAssets(context, COSMIC_COURT_ARENA_PATH, groundAtZero = true)
         courtBall = loadGlbBuffer(FilamentProceduralGlb.createBasketballGlb())
         // The modes are exclusive. Reuse existing actors and their separate
         // city/court playback clocks instead of allocating duplicate textures.

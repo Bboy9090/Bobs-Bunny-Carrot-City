@@ -2,6 +2,7 @@ package com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d
 
 import androidx.compose.ui.graphics.Color
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.CartoonStageEngine
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.BiomeTheme
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.CartoonHealthState
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind
@@ -83,7 +84,8 @@ data class DioramaFrameSnapshot(
     val stageData: DioramaStageSnapshot,
     val particles: List<DioramaParticle>,
     val stageTimeSeconds: Float = 0f,
-    val specialDuration: Float = 0f
+    val specialDuration: Float = 0f,
+    val biome: BiomeTheme = BiomeTheme.FOREST_OUTSKIRTS
 ) {
     companion object {
         /**
@@ -125,7 +127,8 @@ data class DioramaFrameSnapshot(
                 ),
                 particles = engine.particles.mapFrozen { DioramaParticle(it.x, it.y, it.color, it.alpha) },
                 stageTimeSeconds = engine.stageTimeSeconds,
-                specialDuration = engine.specialDuration
+                specialDuration = engine.specialDuration,
+                biome = engine.stageConfig.biome
             )
         }
     }
