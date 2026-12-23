@@ -10,6 +10,30 @@ import com.google.android.filament.Skybox
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.View as FilamentView
 
+internal data class FilamentBudgetProfile(
+    val shadowMapSize: Int,
+    val lowHdrColorBuffer: Boolean,
+    val enableFxaa: Boolean,
+    val enableBloom: Boolean,
+    val enableDynamicResolution: Boolean,
+    val minScale: Float,
+    val maxScale: Float
+)
+
+internal fun resolveModelBudgetProfile(modelPath: String): FilamentBudgetProfile {
+    val low = modelPath.endsWith("_lod2.glb")
+    val medium = modelPath.endsWith("_lod1.glb")
+    return FilamentBudgetProfile(
+        shadowMapSize = if (low) 512 else 1024,
+        lowHdrColorBuffer = low,
+        enableFxaa = !low,
+        enableBloom = !low,
+        enableDynamicResolution = low || medium,
+        minScale = if (low) 0.55f else 0.70f,
+        maxScale = if (low) 0.72f else 0.90f
+    )
+}
+
 /**
  * Shared Filament PBR lighting, 3-band spherical-harmonic IBL, skybox, and
  * ACES post-processing configuration reused across 3D viewports.
@@ -82,16 +106,19 @@ internal object FilamentLightingHelper {
     }
 
     fun applyModelBudget(view: FilamentView, modelPath: String) {
-        val low=modelPath.endsWith("_lod2.glb")
-        val medium=modelPath.endsWith("_lod1.glb")
-        view.renderQuality=FilamentView.RenderQuality().apply {
-            hdrColorBuffer=if(low) FilamentView.QualityLevel.LOW else FilamentView.QualityLevel.MEDIUM
+        val profile = resolveModelBudgetProfile(modelPath)
+        val qualityLevel = if (profile.lowHdrColorBuffer) FilamentView.QualityLevel.LOW else FilamentView.QualityLevel.MEDIUM
+        view.renderQuality = FilamentView.RenderQuality().apply {
+            hdrColorBuffer = qualityLevel
         }
-        view.antiAliasing=if(low) FilamentView.AntiAliasing.NONE else FilamentView.AntiAliasing.FXAA
-        view.bloomOptions=FilamentView.BloomOptions().apply { enabled=!low;strength=.12f }
-        view.dynamicResolutionOptions=FilamentView.DynamicResolutionOptions().apply {
-            enabled=low||medium;minScale=if(low).55f else .70f;maxScale=if(low).72f else .90f
-            homogeneousScaling=true;quality=if(low) FilamentView.QualityLevel.LOW else FilamentView.QualityLevel.MEDIUM
+        view.antiAliasing = if (profile.enableFxaa) FilamentView.AntiAliasing.FXAA else FilamentView.AntiAliasing.NONE
+        view.bloomOptions = FilamentView.BloomOptions().apply { enabled = profile.enableBloom; strength = .12f }
+        view.dynamicResolutionOptions = FilamentView.DynamicResolutionOptions().apply {
+            enabled = profile.enableDynamicResolution
+            minScale = profile.minScale
+            maxScale = profile.maxScale
+            homogeneousScaling = true
+            quality = qualityLevel
         }
     }
 
