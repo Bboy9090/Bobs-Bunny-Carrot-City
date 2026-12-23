@@ -89,7 +89,8 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
     companion object { val completedFirstFrames = AtomicInteger(0) }
     private data class Actor(val instance: FilamentInstance, val scale: Float, val minY: Float,
                              val playback: CityClipPlayback = CityClipPlayback(), var visible: Boolean = false,
-                             val face: FilamentBobFace? = null) {
+                             val face: FilamentBobFace? = null,
+                             val transformGate: TransformChangeGate = TransformChangeGate()) {
         val clipNames by lazy { val a=instance.animator; List(a.animationCount) { a.getAnimationName(it) } }
     }
     private val engine: Engine
@@ -110,6 +111,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
     private var carrots: List<Actor> = emptyList()
     private var powers: Map<Int,Actor> = emptyMap()
     private var enemies: Map<EnemyKind,List<Actor>> = emptyMap()
+    private val enemyDrawCounts = HashMap<EnemyKind, Int>()
     private val background=mutableListOf<Actor>()
     private var goal: Actor?=null
     private val matrix=FloatArray(16)
@@ -145,7 +147,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         // Model and instance pools are created once, they share mesh/texture storage.
         try {
             val stage=initial.stageData
-            bob=pool(bytes(bobPath),1,1.72f).single()
+            bob=pool(bytes(bobPath),1,1.72f,withFace=bobPath.contains("bobs_bunny_")).single()
             if (bobPath.contains("bobs_bunny_") && bob?.face?.hasBindings != true)
                 Log.e("StageFilament", "Bob facial target contract unavailable: $bobPath")
             carrots=pool(FilamentProceduralGlb.createCarrotCollectibleGlb(),stage.carrots.size,shadows=false)
@@ -155,8 +157,10 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
                     items.forEachIndexed { i,item -> put(item.index,actors[i]) }
                 }
             }
-            enemies=stage.enemies.groupBy { it.kind }.mapValues { (kind, list) ->
-                pool(bytes(stageEnemyModelPath(kind)),list.size,stageEnemyHeight(kind))
+            enemies=buildMap {
+                for (plan in planStageEnemyPools(stage.enemies)) {
+                    putAll(poolByKind(bytes(plan.modelPath),plan.kindCounts))
+                }
             }
             // This scenic forest is distinct from the collision terrain; use compact
             // batched tiles near the camera, never duplicate the whole city.
@@ -179,7 +183,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         }
     }
     private fun bytes(path:String)=ByteBuffer.wrap(context.assets.open(path).use { it.readBytes() })
-    private fun pool(buffer:ByteBuffer,count:Int,height:Float?=null,shadows:Boolean=true):List<Actor> {
+    private fun pool(buffer:ByteBuffer,count:Int,height:Float?=null,shadows:Boolean=true,withFace:Boolean=false):List<Actor> {
         if (count==0) return emptyList()
         val slots=arrayOfNulls<FilamentInstance>(count)
         // A single actor uses the same native asset/instance path as City, including
@@ -190,12 +194,36 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
             single
         } else loader.createInstancedAsset(buffer,slots) ?: error("Unable to create pooled stage GLB")
         assets.add(asset); resources.loadResources(asset)
-        val faces=slots.map { slot -> if(height!=null) FilamentBobFace(engine,checkNotNull(slot)) else null }
+        val faces=slots.map { slot -> if(withFace) FilamentBobFace(engine,checkNotNull(slot)) else null }
         asset.releaseSourceData()
         if(!shadows)slots.forEach { it?.let { v -> FilamentLightingHelper.disableCastShadows(engine,v.entities) } }
         val box=asset.boundingBox; val h=(box.halfExtent[1]*2f).coerceAtLeast(.01f)
         val scale=height?.div(h) ?: 1f; val minY=(box.center[1]-box.halfExtent[1])*scale
         return slots.mapIndexed { i,slot -> Actor(checkNotNull(slot),scale,minY,face=faces[i]) }
+    }
+    private fun poolByKind(buffer:ByteBuffer,kindCounts:Map<EnemyKind,Int>,shadows:Boolean=true):Map<EnemyKind,List<Actor>> {
+        val total=kindCounts.values.sum()
+        if (total==0) return emptyMap()
+        val slots=arrayOfNulls<FilamentInstance>(total)
+        val asset=if(total==1) {
+            val single=loader.createAsset(buffer) ?: error("Unable to create single enemy GLB")
+            slots[0]=single.instance
+            single
+        } else loader.createInstancedAsset(buffer,slots) ?: error("Unable to create shared enemy GLB pool")
+        assets.add(asset); resources.loadResources(asset)
+        asset.releaseSourceData()
+        if(!shadows)slots.forEach { it?.let { v -> FilamentLightingHelper.disableCastShadows(engine,v.entities) } }
+        val box=asset.boundingBox; val h=(box.halfExtent[1]*2f).coerceAtLeast(.01f)
+        val baseMinY=box.center[1]-box.halfExtent[1]
+        var cursor=0
+        return buildMap {
+            for ((kind,count) in kindCounts) {
+                val scale=stageEnemyHeight(kind)/h
+                val minY=baseMinY*scale
+                val group=List(count) { Actor(checkNotNull(slots[cursor++]),scale,minY) }
+                put(kind,group)
+            }
+        }
     }
     private fun visible(actor:Actor,next:Boolean) {
         if(actor.visible==next)return
@@ -203,10 +231,13 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         actor.visible=next
     }
     private fun place(a:Actor,x:Float,y:Float,z:Float,yaw:Float,scale:Float=1f,scaleY:Float=1f,minAdjust:Boolean=true,pitch:Float=0f) {
-        val inst=engine.transformManager.getInstance(a.instance.root); if(inst==0)return
-        Matrix.setIdentityM(matrix,0); Matrix.translateM(matrix,0,x,y-(if(minAdjust)a.minY*scale*scaleY else 0f),z)
-        Matrix.rotateM(matrix,0,yaw,0f,1f,0f); if(pitch!=0f) Matrix.rotateM(matrix,0,pitch,1f,0f,0f)
-        val s=a.scale*scale; Matrix.scaleM(matrix,0,s,s*scaleY,s); engine.transformManager.setTransform(inst,matrix); visible(a,true)
+        if(a.transformGate.changed(x,y,z,yaw,scale,scaleY,pitch)) {
+            val inst=engine.transformManager.getInstance(a.instance.root); if(inst==0)return
+            Matrix.setIdentityM(matrix,0); Matrix.translateM(matrix,0,x,y-(if(minAdjust)a.minY*scale*scaleY else 0f),z)
+            Matrix.rotateM(matrix,0,yaw,0f,1f,0f); if(pitch!=0f) Matrix.rotateM(matrix,0,pitch,1f,0f,0f)
+            val s=a.scale*scale; Matrix.scaleM(matrix,0,s,s*scaleY,s); engine.transformManager.setTransform(inst,matrix)
+        }
+        visible(a,true)
     }
     private fun animate(a:Actor,clip:CityCharacterClip,phase:Float?=null) {
         val an=a.instance.animator; val i=resolveCityClipIndex(a.clipNames,clip.name) ?: return
@@ -244,25 +275,30 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
             else visible(a,false)
         }
         bob?.let { place(it,px,py,0f,if(f.facingRight) 65f else -65f,scaleY=if(f.isBurrowing).48f else f.squashStretchY.coerceIn(.55f,1.3f)); animate(it,stageClip(f),if(f.trollDashTimer>0f)actionPhase(f.trollDashTimer,f.specialDuration) else null) }
-        f.stageData.carrots.forEachIndexed { i,c -> carrots.getOrNull(i)?.let { a -> if(c.collected || abs(c.x*STAGE_WORLD_SCALE-camX)>11f)visible(a,false) else place(a,c.x*STAGE_WORLD_SCALE,stageWorldY(c.y)+sin(gameSeconds*4f+i)*.08f,0f,gameSeconds*110f,scale=if(c.isGoldenShard)1.35f else .65f,minAdjust=false) } }
-        f.stageData.powerUps.forEachIndexed { i,p -> powers[i]?.let { a -> if(p.collected||abs(p.x*STAGE_WORLD_SCALE-camX)>11f) visible(a,false) else place(a,p.x*STAGE_WORLD_SCALE,stageWorldY(p.y),0f,gameSeconds*90f,minAdjust=false) } }
-        val groups=f.stageData.enemies.groupBy { it.kind }
-        enemies.forEach { (kind,pool) -> pool.forEachIndexed { i,a ->
-            val e=groups[kind]?.getOrNull(i)
-            if(e==null || abs(e.x*STAGE_WORLD_SCALE-camX)>11f) visible(a,false)
+        f.stageData.carrots.forEachIndexed { i,c -> carrots.getOrNull(i)?.let { a -> val wx=c.x*STAGE_WORLD_SCALE; if(c.collected || !isStageActorInView(wx,camX))visible(a,false) else place(a,wx,stageWorldY(c.y)+sin(gameSeconds*4f+i)*.08f,0f,gameSeconds*110f,scale=if(c.isGoldenShard)1.35f else .65f,minAdjust=false) } }
+        f.stageData.powerUps.forEachIndexed { i,p -> powers[i]?.let { a -> val wx=p.x*STAGE_WORLD_SCALE; if(p.collected || !isStageActorInView(wx,camX)) visible(a,false) else place(a,wx,stageWorldY(p.y),0f,gameSeconds*90f,minAdjust=false) } }
+        enemyDrawCounts.clear()
+        for (e in f.stageData.enemies) {
+            val idx=enemyDrawCounts[e.kind] ?: 0
+            enemyDrawCounts[e.kind]=idx+1
+            val a=enemies[e.kind]?.getOrNull(idx) ?: continue
+            val wx=e.x*STAGE_WORLD_SCALE
+            if (!isStageActorInView(wx,camX)) visible(a,false)
             else {
-                place(a,e.x*STAGE_WORLD_SCALE,stageWorldY(e.y),0f,if(e.vx<0f)-65f else 65f,
+                place(a,wx,stageWorldY(e.y),0f,if(e.vx<0f)-65f else 65f,
                     scaleY=if(e.isFlattenedAccordion).15f else 1f)
-                val clip=when {
-                    e.isFlattenedAccordion || e.stunned -> CityCharacterClip("hit_stagger")
-                    e.launched -> CityCharacterClip("fall",true)
-                    abs(e.vx)>1f -> CityCharacterClip("run",true)
-                    else -> CityCharacterClip("idle",true)
-                }
-                animate(a,clip)
+                animate(a,stageEnemyClip(e))
             }
-        } }
-        goal?.let { place(it,f.stageData.goalX*STAGE_WORLD_SCALE,0f,0f,gameSeconds*35f,scale=.45f,minAdjust=false) }
+        }
+        for ((kind,pool) in enemies) {
+            val used=enemyDrawCounts[kind] ?: 0
+            for (i in used until pool.size) visible(pool[i],false)
+        }
+        goal?.let {
+            val goalWorldX=f.stageData.goalX*STAGE_WORLD_SCALE
+            if (!isStageActorInView(goalWorldX,camX,halfExtent=13f)) visible(it,false)
+            else place(it,goalWorldX,0f,0f,gameSeconds*35f,scale=.45f,minAdjust=false)
+        }
         renderer.render(view)
         } finally { renderer.endFrame() }
         telemetry.submitted(view,bobPath)
