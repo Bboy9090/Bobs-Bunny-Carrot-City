@@ -69,9 +69,10 @@ data class PlayerProfileState(
         get() = (goldenShards.coerceAtMost(10)) / 10f
 }
 
-class GameProgressRepository(context: Context) {
-    private val prefs: SharedPreferences =
+class GameProgressRepository internal constructor(private val prefs: SharedPreferences) {
+    constructor(context: Context) : this(
         context.getSharedPreferences("bobs_bunny_carrot_city_prefs", Context.MODE_PRIVATE)
+    )
 
     private val _state = MutableStateFlow(loadState())
     val state: StateFlow<PlayerProfileState> = _state.asStateFlow()
