@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CharacterAssetRegistryTest {
+    @Test fun allHeroPathsEndWithGlb() {
+        val bobPath = "models/characters/bobs_bunny_classic.glb"
+        for (hero in PlayableHero.entries) {
+            val path = stageHeroModelPath(hero, bobPath)
+            assertTrue("$hero path must end with .glb", path.endsWith(".glb"))
+            assertTrue("$hero path must start with models/", path.startsWith("models/"))
+        }
+    }
+
+    @Test fun nonBobHeroesProduceDistinctPaths() {
+        val bobPath = "models/characters/bobs_bunny_classic.glb"
+        val nonBobPaths = PlayableHero.entries
+            .filter { it != PlayableHero.BOBS_BUNNY }
+            .map { stageHeroModelPath(it, bobPath) }
+        assertEquals(nonBobPaths.size, nonBobPaths.toSet().size)
+    }
+
     @Test fun everyPlayableHeroResolvesItsOwnMeshAndOnlyBobUsesCostumes() {
         val classic = "models/characters/bobs_bunny_classic_lod2.glb"
         val adventure = "models/characters/bobs_bunny_adventure_lod2.glb"
