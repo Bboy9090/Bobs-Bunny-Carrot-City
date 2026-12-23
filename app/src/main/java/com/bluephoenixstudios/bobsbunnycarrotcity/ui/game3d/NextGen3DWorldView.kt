@@ -29,6 +29,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.NEW_CARROT_CITY_WORLD_PA
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.SKY_DOME_PATH
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageHeroModelPath
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -334,7 +335,7 @@ private class NextGenFilamentHost(
         cityBob = loadAssetFromAssets(context, bobModelPath, targetHeight = 2.0f)
         if (cityBob != null && cityBob?.face?.hasBindings != true)
             Log.e("NextGen3DWorldView", "Bob facial target contract unavailable: $bobModelPath")
-        cityPartner = loadAssetFromAssets(context, "models/characters/roxy_sparks.glb", targetHeight = 1.95f)
+        cityPartner = loadAssetFromAssets(context, stageHeroModelPath(PlayableHero.ROXY_SPARKS, bobModelPath), targetHeight = 1.95f)
         val slyPath = stageEnemyModelPath(EnemyKind.SLY_SCOUT)
         val slyBuffer=ByteBuffer.wrap(context.assets.open(slyPath).use { it.readBytes() })
         loadInstancedGroup(slyBuffer,2,targetHeight=2.05f).forEachIndexed { i,actor -> cityEnemies[i]=actor }
