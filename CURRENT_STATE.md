@@ -2,9 +2,10 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `aba689a` (verified 2026-12-23 after squash-merging `#34`)
+- **Blessed `main` SHA:** `75d3d93` (verified 2026-12-23 after squash-merging `#35`)
 - **Open Feature/Fix PRs:** `0`
 - **Playable Build Status:**
+  - `main` includes `#35` (`feat/wave5-registry-hardening`): Wave 5 — eliminated last hardcoded GLB path in `NextGen3DWorldView.kt` (now routes through `stageHeroModelPath`), added `CartoonStageEngineTest` (21 tests covering jump mechanics, troll dash, physics, star calculation, style combos, swag meter, fall rescue), `LevelBuilderTest` (15 tests covering standard/boss/boss-rush modes, enemy spawning, power-up placement), expanded `CharacterAssetRegistryTest` (+2 tests for GLB suffix and hero path uniqueness). Zero hardcoded GLB paths remain in production code.
   - `main` includes `#34` (`feat/wave4-world-registry`): Wave 4 — `WorldAssetRegistry` centralizing all 15 `BiomeTheme` → world GLB path resolution plus `BiomeSkyRgb` stage sky lighting, named scene constants (New Carrot City, Cosmic Court Arena, Sky Dome, Cloud Ring), 25-entry SHA256 GLB packaging manifest with binary validation tests, CI hardening.
   - `main` includes `#33` (`feat/wave3-roster-expansion`): Wave 3 — centralized `VillainAssetRegistry` mapping all 12 `EnemyKind` entries to GLB asset paths, `stageEnemyHeight()` boss/minion scaling, crash fix in `StageFilamentView` (10 of 12 enemy kinds previously hit `error()`), refactored `NextGen3DWorldView` to use registry, 7 unit tests including full `GameCatalog` cross-validation and Boss Rush Gauntlet verification.
   - `main` includes `#32` (`feat/wave2h-3e-carrot-city-overhaul`): Wave 2H-3E — audio engine (CartoonSoundEngine, CityMusicDirector, 5 music tracks, 20 SFX), repaired legacy 3D assets (roxy_sparks, don_foxone, sly_scout_fox, wrench_fox GLBs), gameplay systems (CityWorldCollision, CourtBallistics, CombatActionWindow, CityVitality, StudioLevel), 3D UI (StageFilamentView, BobFacialPerformance, FilamentBobFace, ActionAccentOverlay), generation-aware GLB validator, and test reconciliation across all 3D test suites.
@@ -14,7 +15,7 @@
   - `BobSkin` enum with CLASSIC/ADVENTURE variants; skin toggle button wired in HUD.
   - Generation-aware GLB validator (`tools/validate_bobs_bunny_glbs.py`): auto-detects legacy vs. Blender-era assets and applies the correct validation profile.
   - All 3D test suites green: `test_rig_skinning.py` (12 tests / 47 subtests), `test_generator_reproducibility.py`, `test_bob_dual_skin_contract.py`, `test_legacy_static_world_basis.py`.
-  - Kotlin unit tests green (31+ tasks): `CharacterAssetRegistryTest`, `VillainAssetRegistryTest` (7 tests), `WorldAssetRegistryTest` (5 tests: biome→GLB resolution, GameCatalog stage validation, named constants, world number mapping, sky lighting tints), `GlbManifestUnitTest` (25-entry SHA256 manifest + dual-skin Bob LOD parsing).
+  - Kotlin unit tests green (165 tests / 34 classes): `CartoonStageEngineTest` (21 tests), `LevelBuilderTest` (15 tests), `CharacterAssetRegistryTest`, `VillainAssetRegistryTest` (7 tests), `WorldAssetRegistryTest` (5 tests), `GlbManifestUnitTest` (25-entry SHA256 manifest + dual-skin Bob LOD parsing).
   - Headless Blender rigging pipeline (`scripts/blender/rig_meshy_bob.py`) for unrigged Meshy models.
   - `WorldAssetRegistry`: centralized `BiomeTheme → world GLB` path resolution for all 15 biomes, `BiomeSkyRgb` stage sky lighting, named scene constants.
   - `VillainAssetRegistry`: centralized `EnemyKind → GLB` mapping for all 12 enemies (6 minions + 6 bosses), eliminates crash-on-spawn for unregistered kinds.
@@ -44,10 +45,11 @@
 - Preserve `com.bluephoenixstudios.bobsbunnycarrotcity` compatibility identifiers and `Info.plist` `CFBundleExecutable` configuration.
 - Preserve `VillainAssetRegistry` exhaustive coverage of all 12 `EnemyKind` entries — no `error()` fallbacks.
 - Preserve `WorldAssetRegistry` exhaustive coverage of all 15 `BiomeTheme` entries and named scene constants.
+- Zero hardcoded GLB paths in production code — all model loading routes through `CharacterAssetRegistry`, `VillainAssetRegistry`, or `WorldAssetRegistry`.
 
 ## Next Single Priority Task
 
-1. Wave 5: Eliminate last hardcoded GLB paths, add CartoonStageEngine unit test coverage, audit unreferenced assets, strengthen integration test coverage.
+1. Wave 6: Continue SERAPH-ZERO production — animation system hardening, performance profiling, Filament render-pass optimization, and remaining integration coverage.
 2. Runtime smoke test on physical Android device (SM-T227U or equivalent) to verify Filament PBR rendering of both Bob skins, all 12 enemy kinds rendering without crash, animation playback, skin toggle, and LOD switching with GPU.
 3. Any device-smoke fixes go into **one** PR branch off fresh `origin/main`.
-4. After runtime qualification, continue SERAPH-ZERO production: generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
+4. After runtime qualification, generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
