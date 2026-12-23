@@ -262,14 +262,15 @@ private class NextGenFilamentHost(
         buffer: ByteBuffer,
         targetHeight: Float? = null,
         targetSpan: Float? = null,
-        groundAtZero: Boolean = false
+        groundAtZero: Boolean = false,
+        withFace: Boolean = false
     ): LoadedActor? {
         var pendingAsset: FilamentAsset? = null
         return runCatching {
             val asset = assetLoader.createAsset(buffer) ?: return null
             pendingAsset = asset
             resourceLoader.loadResources(asset)
-            val face = if (targetHeight != null) FilamentBobFace(engine, asset.instance) else null
+            val face = if (withFace) FilamentBobFace(engine, asset.instance) else null
             asset.releaseSourceData()
             val box = asset.boundingBox
             val half = box.halfExtent
@@ -294,14 +295,16 @@ private class NextGenFilamentHost(
         path: String,
         targetHeight: Float? = null,
         targetSpan: Float? = null,
-        groundAtZero: Boolean = false
+        groundAtZero: Boolean = false,
+        withFace: Boolean = false
     ): LoadedActor? {
         val bytes = runCatching { context.assets.open(path).use { it.readBytes() } }.getOrNull() ?: return null
         return loadGlbBuffer(
             ByteBuffer.wrap(bytes),
             targetHeight = targetHeight,
             targetSpan = targetSpan,
-            groundAtZero = groundAtZero
+            groundAtZero = groundAtZero,
+            withFace = withFace
         )
     }
 
@@ -332,7 +335,12 @@ private class NextGenFilamentHost(
         // Legacy static GLBs were authored with Y-up data before Blender glTF conversion.
         // Keep authored units/origin; placeLegacyWorld restores the engine basis.
         cityWorld = loadAssetFromAssets(context, NEW_CARROT_CITY_WORLD_PATH, groundAtZero = true)
-        cityBob = loadAssetFromAssets(context, bobModelPath, targetHeight = 2.0f)
+        cityBob = loadAssetFromAssets(
+            context,
+            bobModelPath,
+            targetHeight = 2.0f,
+            withFace = bobModelPath.contains("bobs_bunny_")
+        )
         if (cityBob != null && cityBob?.face?.hasBindings != true)
             Log.e("NextGen3DWorldView", "Bob facial target contract unavailable: $bobModelPath")
         cityPartner = loadAssetFromAssets(context, stageHeroModelPath(PlayableHero.ROXY_SPARKS, bobModelPath), targetHeight = 1.95f)
@@ -383,7 +391,12 @@ private class NextGenFilamentHost(
             return null
         }
         lastBobRequest = next
-        val newCity = loadAssetFromAssets(context, next, targetHeight = 2.0f)
+        val newCity = loadAssetFromAssets(
+            context,
+            next,
+            targetHeight = 2.0f,
+            withFace = next.contains("bobs_bunny_")
+        )
         if (newCity == null) {
             bobModelError = "Bob model failed to load"
             Log.e("NextGen3DWorldView", "Could not switch Bob model: " + next)
