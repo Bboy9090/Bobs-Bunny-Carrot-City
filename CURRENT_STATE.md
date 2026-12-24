@@ -2,9 +2,11 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `05fa15e` (verified 2026-12-24 after squash-merging `#40`)
+- **Blessed `main` SHA:** `8d0ce92` (verified 2026-12-24 after squash-merging `#41`)
 - **Open Feature/Fix PRs:** `0`
+- **SERAPH-ZERO Status:** ALL 11 WAVES COMPLETE (PRs #30–#41 merged)
 - **Playable Build Status:**
+  - `main` includes `#41` (`feat/wave11-final-integration`): Wave 11 (FINAL) — `PlayerProfileStateDerivedTest` (player profile derived state), `CarrotStyleComboAdvancedTest` (advanced combo chains), `CosmicCourtAdvancedTest` (advanced court scenarios), `LevelBuilderEdgeCaseTest` (level builder edge cases). 76 new tests → 411+ total Kotlin tests across 51 classes.
   - `main` includes `#40` (`feat/wave10-audio-ui-integration`): Wave 10 — `BobLodResolverTest` (11 tests), `BiomeAndMutatorIntegrityTest` (11 tests), `TrophyAndQuestEvaluationTest`, `CityMusicDirectorEdgeCaseTest`, `CourtBallisticsExtendedTest`. 341 total Kotlin tests across 47 classes.
   - `main` includes `#39` (`feat/wave9-persistence-tests`): Wave 9 — `GameProgressRepositoryTest` (JVM persistence & durability tests for save/load, idempotency, corruption recovery). Test count rising.
   - `main` includes `#38` (`feat/wave8-hub-engine-and-render-parity`): Wave 8 — `NextGen3DWorldView.kt` Bob-only `FilamentBobFace` allocation parity (`withFace`), plus `CarrotCityHubEngineTest` (10 tests), `PlayerProfileStateTest` (4 tests), `FilamentBudgetProfileTest` (3 tests). 271/271 JVM unit tests across 42 classes.
@@ -20,7 +22,7 @@
   - `BobSkin` enum with CLASSIC/ADVENTURE variants; skin toggle button wired in HUD.
   - Generation-aware GLB validator (`tools/validate_bobs_bunny_glbs.py`): auto-detects legacy vs. Blender-era assets and applies the correct validation profile.
   - All 3D test suites green: `test_rig_skinning.py` (12 tests / 47 subtests), `test_generator_reproducibility.py`, `test_bob_dual_skin_contract.py`, `test_legacy_static_world_basis.py`.
-  - Kotlin unit tests green (271 tests / 42 classes): `CartoonChaosCombatEngineTest` (40 tests), `CosmicCourtEngineTest` (39 tests), `CartoonStageEngineTest` (21 tests), `LevelBuilderTest` (15 tests), `CarrotCityHubEngineTest` (10 tests), `PlayerProfileStateTest` (4 tests), `FilamentBudgetProfileTest` (3 tests), `StageRenderOptimizerTest` (5 tests), `CityVitalityAndCombatWindowTest` (2 tests), `GameCatalogIntegrityTest` (3 tests), `CharacterAssetRegistryTest`, `VillainAssetRegistryTest` (7 tests), `WorldAssetRegistryTest` (5 tests), `GlbManifestUnitTest` (25-entry SHA256 manifest + dual-skin Bob LOD parsing).
+  - Kotlin unit tests green (411+ tests / 51 classes): `CartoonChaosCombatEngineTest` (40), `CosmicCourtEngineTest` (39), `CartoonStageEngineTest` (21), `LevelBuilderTest` (15), `CarrotCityHubEngineTest` (10), `PlayerProfileStateTest` (4), `FilamentBudgetProfileTest` (3), `StageRenderOptimizerTest` (5), `CityVitalityAndCombatWindowTest` (2), `GameCatalogIntegrityTest` (3), `CharacterAssetRegistryTest`, `VillainAssetRegistryTest` (7), `WorldAssetRegistryTest` (5), `GlbManifestUnitTest`, `BobLodResolverTest` (11), `BiomeAndMutatorIntegrityTest` (11), `TrophyAndQuestEvaluationTest`, `CityMusicDirectorEdgeCaseTest`, `CourtBallisticsExtendedTest`, `GameProgressRepositoryTest`, `PlayerProfileStateDerivedTest`, `CarrotStyleComboAdvancedTest`, `CosmicCourtAdvancedTest`, `LevelBuilderEdgeCaseTest`.
   - Headless Blender rigging pipeline (`scripts/blender/rig_meshy_bob.py`) for unrigged Meshy models.
   - `WorldAssetRegistry`: centralized `BiomeTheme → world GLB` path resolution for all 15 biomes, `BiomeSkyRgb` stage sky lighting, named scene constants.
   - `VillainAssetRegistry`: centralized `EnemyKind → GLB` mapping for all 12 enemies (6 minions + 6 bosses), eliminates crash-on-spawn for unregistered kinds.
@@ -54,7 +56,7 @@
 
 ## Next Single Priority Task
 
-1. Wave 11: Final SERAPH-ZERO wave — end-to-end integration smoke tests, remaining edge-case coverage, and production readiness audit.
+1. ~~Wave 11~~ — COMPLETE. All 11 SERAPH-ZERO waves merged (PRs #30–#41).
 2. Runtime smoke test on physical Android device (SM-T227U or equivalent) to verify Filament PBR rendering of both Bob skins, all 12 enemy kinds rendering without crash, animation playback, skin toggle, and LOD switching with GPU.
 3. Any device-smoke fixes go into **one** PR branch off fresh `origin/main`.
 4. After runtime qualification, generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
