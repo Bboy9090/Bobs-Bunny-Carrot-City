@@ -2,9 +2,10 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `f4fda3d` (verified 2026-12-23 after squash-merging `#38`)
+- **Blessed `main` SHA:** `af7c1f8` (verified 2026-12-24 after squash-merging `#39`)
 - **Open Feature/Fix PRs:** `0`
 - **Playable Build Status:**
+  - `main` includes `#39` (`feat/wave9-persistence-tests`): Wave 9 — `GameProgressRepositoryTest` (JVM persistence & durability tests for save/load, idempotency, corruption recovery). Test count rising.
   - `main` includes `#38` (`feat/wave8-hub-engine-and-render-parity`): Wave 8 — `NextGen3DWorldView.kt` Bob-only `FilamentBobFace` allocation parity (`withFace`), plus `CarrotCityHubEngineTest` (10 tests), `PlayerProfileStateTest` (4 tests), `FilamentBudgetProfileTest` (3 tests). 271/271 JVM unit tests across 42 classes.
   - `main` includes `#37` (`feat/wave7-filament-render-and-coverage`): Wave 7 — `StageRenderOptimizer` (`planStageEnemyPools`, `stageEnemyClip`, `isStageActorInView`), `FilamentBudgetProfile` / `resolveModelBudgetProfile`, shared enemy GLB pooling + Bob-only face allocation + per-actor `TransformChangeGate` + zero-allocation `enemyDrawCounts` draw loop + offscreen goal culling in `StageFilamentView.kt`, plus `StageRenderOptimizerTest` (5 tests), `CityVitalityAndCombatWindowTest` (2 tests), `GameCatalogIntegrityTest` (3 tests). 254/254 JVM unit tests across 39 classes.
   - `main` includes `#36` (`feat/wave6-animation-performance`): Wave 6 — `CartoonChaosCombatEngineTest` (40 tests: combo chains L1→L2→L3, anti-spam diminishing returns, Chaos Chain multiplier tiers, dodge invuln & parry windows, teamwork energy, all 7 Duo Finisher types, NaN safety), `CosmicCourtEngineTest` (39 tests: shooting/scoring, passing, crossover/ankle breaker, steal/block, specials, clock/overtime, rematch, ball events, NaN safety). 244 total Kotlin tests.
@@ -52,7 +53,7 @@
 
 ## Next Single Priority Task
 
-1. Wave 9: `GameProgressRepository` persistence/durability/idempotency JVM unit tests & remaining untested pure helpers.
+1. Wave 10: Continue SERAPH-ZERO production — audio engine test coverage, UI integration tests, remaining untested production classes, and final integration hardening.
 2. Runtime smoke test on physical Android device (SM-T227U or equivalent) to verify Filament PBR rendering of both Bob skins, all 12 enemy kinds rendering without crash, animation playback, skin toggle, and LOD switching with GPU.
 3. Any device-smoke fixes go into **one** PR branch off fresh `origin/main`.
 4. After runtime qualification, generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
