@@ -236,4 +236,18 @@ class CartoonStageEngineTest {
         assertTrue(at30.squashStretchX < 1.3f)
         assertTrue(at30.squashStretchY > 0.7f)
     }
+    @Test fun weakerImpactDoesNotReplaceActiveStrongShake() {
+        val engine = makeEngine()
+        engine.triggerScreenShake(0.4f, 16f)
+        engine.triggerScreenShake(0.1f, 4f)
+        assertEquals(0.4f, engine.screenShakeTimer, 0f)
+        assertEquals(16f, engine.screenShakeIntensity, 0f)
+        engine.triggerScreenShake(Float.NaN, 100f)
+        engine.triggerScreenShake(1f, Float.POSITIVE_INFINITY)
+        assertEquals(0.4f, engine.screenShakeTimer, 0f)
+        assertEquals(16f, engine.screenShakeIntensity, 0f)
+        repeat(12) { engine.stepFrame(0.04f) }
+        assertEquals(0f, engine.screenShakeTimer, 0f)
+        assertEquals(0f, engine.screenShakeIntensity, 0f)
+    }
 }
