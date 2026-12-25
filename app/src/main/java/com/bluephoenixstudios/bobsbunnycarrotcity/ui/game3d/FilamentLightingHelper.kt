@@ -55,8 +55,12 @@ internal object FilamentLightingHelper {
 
         // 3-band spherical harmonic irradiance so PBR fur, cloth, and court materials
         // have rich sky/ground ambient bounce without requiring external KTX files.
+        val skyLuminance = (0.2126f * skyR + 0.7152f * skyG + 0.0722f * skyB).coerceIn(0f, 1f)
+        val ambientTint = 0.18f
         val sh = floatArrayOf(
-            0.85f, 0.90f, 1.00f,
+            0.85f + ambientTint * (skyR - skyLuminance),
+            0.90f + ambientTint * (skyG - skyLuminance),
+            1.00f + ambientTint * (skyB - skyLuminance),
             0.12f, 0.16f, 0.22f,
             0.05f, 0.05f, 0.06f,
             -0.06f, -0.05f, -0.03f,
