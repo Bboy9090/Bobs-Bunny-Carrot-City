@@ -207,4 +207,33 @@ class CartoonStageEngineTest {
         engine.stepFrame(0.016f)
         assertTrue(engine.isStageFailed)
     }
+    @Test fun invalidFrameTimesDoNotAdvanceOrCorruptStage() {
+        val engine = makeEngine()
+        engine.inputRight = true
+        val startX = engine.playerX
+        for (dt in listOf(0f, -0.01f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            engine.stepFrame(dt)
+            assertEquals(0, engine.frameTick)
+            assertEquals(0f, engine.stageTimeSeconds, 0f)
+            assertEquals(startX, engine.playerX, 0f)
+        }
+        engine.stepFrame(1f / 60f)
+        assertEquals(1, engine.frameTick)
+        assertTrue(engine.playerX > startX)
+    }
+
+    @Test fun squashRecoveryMatchesAt30And60Hz() {
+        val at30 = makeEngine()
+        val at60 = makeEngine()
+        for (engine in listOf(at30, at60)) {
+            engine.squashStretchX = 1.3f
+            engine.squashStretchY = 0.7f
+        }
+        at30.stepFrame(1f / 30f)
+        repeat(2) { at60.stepFrame(1f / 60f) }
+        assertEquals(at30.squashStretchX, at60.squashStretchX, 0.0001f)
+        assertEquals(at30.squashStretchY, at60.squashStretchY, 0.0001f)
+        assertTrue(at30.squashStretchX < 1.3f)
+        assertTrue(at30.squashStretchY > 0.7f)
+    }
 }
