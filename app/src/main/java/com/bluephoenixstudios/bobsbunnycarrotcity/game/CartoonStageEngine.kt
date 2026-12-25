@@ -23,6 +23,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PowerUpType
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.StageConfig
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
@@ -83,8 +84,10 @@ class CartoonStageEngine(
     var squashStretchY by mutableFloatStateOf(1f)
 
     fun triggerScreenShake(duration: Float = 0.25f, intensity: Float = 10f) {
-        screenShakeTimer = duration
-        screenShakeIntensity = intensity
+        if (!duration.isFinite() || !intensity.isFinite() || duration <= 0f || intensity <= 0f) return
+        // A minor landing or pickup must not interrupt a stronger combat impact.
+        screenShakeIntensity = if (screenShakeTimer > 0f) maxOf(screenShakeIntensity, intensity) else intensity
+        screenShakeTimer = maxOf(screenShakeTimer, duration)
     }
 
     // World 3 Rhythm Beat pulse & World 6 Molten Salsa level
@@ -392,8 +395,8 @@ class CartoonStageEngine(
     private val strideAudio=StrideCue(105f,45f)
 
     fun stepFrame(rawDt: Float) {
-        if (isStageCleared || isStageFailed) return
-        val dt = rawDt.coerceIn(0.001f, 0.04f)
+        if (isStageCleared || isStageFailed || !rawDt.isFinite() || rawDt <= 0f) return
+        val dt = rawDt.coerceAtMost(0.04f)
         val enemyTimeScale = (if (activePowerUp == PowerUpType.SWAG_SHADES) 0.42f else 1.0f) * weatherMutator.speedScale
 
         stageTimeSeconds += dt
@@ -435,7 +438,10 @@ class CartoonStageEngine(
 
         if (invulnerableTimer > 0f) invulnerableTimer = (invulnerableTimer - dt).coerceAtLeast(0f)
         if (trollDashTimer > 0f) trollDashTimer = (trollDashTimer - dt).coerceAtLeast(0f)
-        if (screenShakeTimer > 0f) screenShakeTimer = (screenShakeTimer - dt).coerceAtLeast(0f)
+        if (screenShakeTimer > 0f) {
+            screenShakeTimer = (screenShakeTimer - dt).coerceAtLeast(0f)
+            if (screenShakeTimer == 0f) screenShakeIntensity = 0f
+        }
 
         // Dynamic cartoon squash & stretch decay
         val targetSquashX: Float
@@ -462,8 +468,10 @@ class CartoonStageEngine(
                 targetSquashY = 1.0f
             }
         }
-        squashStretchX += (targetSquashX - squashStretchX) * (dt * 12f).coerceIn(0f, 1f)
-        squashStretchY += (targetSquashY - squashStretchY) * (dt * 12f).coerceIn(0f, 1f)
+        // Match the authored 60 Hz response while keeping deformation stable at other refresh rates.
+        val squashBlend = 1f - exp(-13.388613f * dt)
+        squashStretchX += (targetSquashX - squashStretchX) * squashBlend
+        squashStretchY += (targetSquashY - squashStretchY) * squashBlend
 
         if (pancakeTimer > 0f) {
             pancakeTimer = (pancakeTimer - dt).coerceAtLeast(0f)
