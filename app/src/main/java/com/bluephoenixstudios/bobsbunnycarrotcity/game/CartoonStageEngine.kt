@@ -84,8 +84,10 @@ class CartoonStageEngine(
     var squashStretchY by mutableFloatStateOf(1f)
 
     fun triggerScreenShake(duration: Float = 0.25f, intensity: Float = 10f) {
-        screenShakeTimer = duration
-        screenShakeIntensity = intensity
+        if (!duration.isFinite() || !intensity.isFinite() || duration <= 0f || intensity <= 0f) return
+        // A minor landing or pickup must not interrupt a stronger combat impact.
+        screenShakeIntensity = if (screenShakeTimer > 0f) maxOf(screenShakeIntensity, intensity) else intensity
+        screenShakeTimer = maxOf(screenShakeTimer, duration)
     }
 
     // World 3 Rhythm Beat pulse & World 6 Molten Salsa level
@@ -436,7 +438,10 @@ class CartoonStageEngine(
 
         if (invulnerableTimer > 0f) invulnerableTimer = (invulnerableTimer - dt).coerceAtLeast(0f)
         if (trollDashTimer > 0f) trollDashTimer = (trollDashTimer - dt).coerceAtLeast(0f)
-        if (screenShakeTimer > 0f) screenShakeTimer = (screenShakeTimer - dt).coerceAtLeast(0f)
+        if (screenShakeTimer > 0f) {
+            screenShakeTimer = (screenShakeTimer - dt).coerceAtLeast(0f)
+            if (screenShakeTimer == 0f) screenShakeIntensity = 0f
+        }
 
         // Dynamic cartoon squash & stretch decay
         val targetSquashX: Float
