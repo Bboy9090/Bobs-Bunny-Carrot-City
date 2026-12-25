@@ -23,6 +23,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PowerUpType
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.StageConfig
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
@@ -392,8 +393,8 @@ class CartoonStageEngine(
     private val strideAudio=StrideCue(105f,45f)
 
     fun stepFrame(rawDt: Float) {
-        if (isStageCleared || isStageFailed) return
-        val dt = rawDt.coerceIn(0.001f, 0.04f)
+        if (isStageCleared || isStageFailed || !rawDt.isFinite() || rawDt <= 0f) return
+        val dt = rawDt.coerceAtMost(0.04f)
         val enemyTimeScale = (if (activePowerUp == PowerUpType.SWAG_SHADES) 0.42f else 1.0f) * weatherMutator.speedScale
 
         stageTimeSeconds += dt
@@ -462,8 +463,10 @@ class CartoonStageEngine(
                 targetSquashY = 1.0f
             }
         }
-        squashStretchX += (targetSquashX - squashStretchX) * (dt * 12f).coerceIn(0f, 1f)
-        squashStretchY += (targetSquashY - squashStretchY) * (dt * 12f).coerceIn(0f, 1f)
+        // Match the authored 60 Hz response while keeping deformation stable at other refresh rates.
+        val squashBlend = 1f - exp(-13.388613f * dt)
+        squashStretchX += (targetSquashX - squashStretchX) * squashBlend
+        squashStretchY += (targetSquashY - squashStretchY) * squashBlend
 
         if (pancakeTimer > 0f) {
             pancakeTimer = (pancakeTimer - dt).coerceAtLeast(0f)
