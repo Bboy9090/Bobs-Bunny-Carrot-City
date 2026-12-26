@@ -172,6 +172,7 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
                 stageConfig = current.stage,
                 profile = profile,
                 soundEngine = soundEngine,
+                onSelectBobSkin = repository::selectBobSkin,
                 onStageCompleted = { carrots, shards, stars, clearTimeSec ->
                     if (current.stage.customStudioBlocks != null) {
                         // A player-authored play test cannot mint progression rewards.

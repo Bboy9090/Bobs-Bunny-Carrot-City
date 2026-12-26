@@ -85,7 +85,8 @@ data class DioramaFrameSnapshot(
     val particles: List<DioramaParticle>,
     val stageTimeSeconds: Float = 0f,
     val specialDuration: Float = 0f,
-    val biome: BiomeTheme = BiomeTheme.FOREST_OUTSKIRTS
+    val biome: BiomeTheme = BiomeTheme.FOREST_OUTSKIRTS,
+    val screenShakeIntensity: Float = 0f
 ) {
     companion object {
         /**
@@ -128,10 +129,22 @@ data class DioramaFrameSnapshot(
                 particles = engine.particles.mapFrozen { DioramaParticle(it.x, it.y, it.color, it.alpha) },
                 stageTimeSeconds = engine.stageTimeSeconds,
                 specialDuration = engine.specialDuration,
-                biome = engine.stageConfig.biome
+                biome = engine.stageConfig.biome,
+                screenShakeIntensity = engine.screenShakeIntensity
             )
         }
     }
+}
+
+/**
+ * Shared bounded camera-impact envelope for the two 3D stage renderers.
+ * Intensity 18 is the strongest authored stage impact; preserve each renderer's
+ * previous amplitude cap while allowing weaker impacts and smooth expiry.
+ */
+internal fun stageImpactStrength(timer: Float, intensity: Float, motionEnabled: Boolean = true): Float {
+    if (!motionEnabled) return 0f
+    if (!timer.isFinite() || !intensity.isFinite() || timer <= 0f || intensity <= 0f) return 0f
+    return (timer / 0.35f).coerceIn(0f, 1f) * (intensity / 18f).coerceIn(0f, 1f)
 }
 
 /**
