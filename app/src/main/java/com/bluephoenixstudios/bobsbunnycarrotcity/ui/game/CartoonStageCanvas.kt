@@ -29,6 +29,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlatformKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PowerUpType
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.SwagItem
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.stageImpactStrength
 import androidx.compose.ui.tooling.preview.Preview
 import kotlin.math.abs
 import kotlin.math.cos
@@ -78,12 +79,11 @@ fun CartoonStageCanvas(
         val camX = engine.cameraX
 
         // Hardened Screen Shake with dampened sine/cosine vibration
-        val shakeX = if (engine.screenShakeTimer > 0f) {
-            sin(tick * 2.1f) * engine.screenShakeIntensity * (engine.screenShakeTimer / 0.35f).coerceIn(0f, 1f)
-        } else 0f
-        val shakeY = if (engine.screenShakeTimer > 0f) {
-            cos(tick * 2.7f) * engine.screenShakeIntensity * (engine.screenShakeTimer / 0.35f).coerceIn(0f, 1f)
-        } else 0f
+        val impactPixels = 18f * stageImpactStrength(
+            engine.screenShakeTimer, engine.screenShakeIntensity, android.animation.ValueAnimator.areAnimatorsEnabled()
+        )
+        val shakeX = sin(tick * 2.1f) * impactPixels
+        val shakeY = cos(tick * 2.7f) * impactPixels
 
         // =========================================================================
         // 1. ATMOSPHERIC SKY & COLOR AMBIANCE (MULTI-STOP RAMP + HALTONE + SUNBURST)

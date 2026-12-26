@@ -85,9 +85,16 @@ class CartoonStageEngine(
 
     fun triggerScreenShake(duration: Float = 0.25f, intensity: Float = 10f) {
         if (!duration.isFinite() || !intensity.isFinite() || duration <= 0f || intensity <= 0f) return
-        // A minor landing or pickup must not interrupt a stronger combat impact.
-        screenShakeIntensity = if (screenShakeTimer > 0f) maxOf(screenShakeIntensity, intensity) else intensity
-        screenShakeTimer = maxOf(screenShakeTimer, duration)
+        // Intensity and duration belong to the same impact. A weak landing
+        // cannot replace or prolong an active stronger hit; a new stronger hit
+        // uses its own duration instead of inheriting a previous weak timer.
+        if (screenShakeTimer > 0f && intensity < screenShakeIntensity) return
+        if (screenShakeTimer > 0f && intensity == screenShakeIntensity) {
+            screenShakeTimer = maxOf(screenShakeTimer, duration)
+        } else {
+            screenShakeIntensity = intensity
+            screenShakeTimer = duration
+        }
     }
 
     // World 3 Rhythm Beat pulse & World 6 Molten Salsa level

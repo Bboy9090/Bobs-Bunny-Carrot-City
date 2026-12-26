@@ -4,6 +4,8 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +83,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.GameCatalog
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.Cartoon3DDioramaView
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.StageFilamentView
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.BobSkin
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageHeroModelPath
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.resolveBobLod
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +97,7 @@ fun GamePlayScreen(
     stageConfig: StageConfig,
     profile: PlayerProfileState,
     soundEngine: CartoonSoundEngine,
+    onSelectBobSkin: (BobSkin) -> Unit,
     onStageCompleted: (carrotsEarned: Int, shardsEarned: Int, starsEarned: Int, clearTimeSeconds: Float) -> Unit,
     onExitToMenu: () -> Unit
 ) {
@@ -784,7 +788,7 @@ fun GamePlayScreen(
                     colors = CardDefaults.cardColors(containerColor = Color(0xF21E1B2E))
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val title = when {
@@ -827,6 +831,17 @@ fun GamePlayScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
                             )
+                        }
+                        if (isPaused && !engine.isStageCleared && !engine.isStageFailed &&
+                            use3DDiorama && stageConfig.code == "W1-1" && activeHero == PlayableHero.BOBS_BUNNY) {
+                            val nextSkin = if (profile.bobSkin == BobSkin.CLASSIC) BobSkin.ADVENTURE else BobSkin.CLASSIC
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { clearInputs(); onSelectBobSkin(nextSkin) },
+                                modifier = Modifier.testTag("gameplay_bob_skin_switch")
+                            ) {
+                                Text("Switch to ${nextSkin.displayName}", color = Color.White)
+                            }
                         }
                         Spacer(modifier = Modifier.height(18.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

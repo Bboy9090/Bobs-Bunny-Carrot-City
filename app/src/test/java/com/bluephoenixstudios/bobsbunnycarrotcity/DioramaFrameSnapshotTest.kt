@@ -7,6 +7,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.GameCatalog
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.DioramaFrameBridge
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.DioramaFrameSnapshot
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.stageImpactStrength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
@@ -59,6 +60,37 @@ class DioramaFrameSnapshotTest {
         bridge.publish(engine)
         assertEquals(engine.playerX, bridge.snapshot().playerX)
         assertNotSame(original, bridge.snapshot())
+    }
+
+    @Test
+    fun impactStrengthSurvivesSnapshotAndPublication() {
+        val engine = newEngine()
+        val bridge = DioramaFrameBridge(engine)
+        engine.triggerScreenShake(0.4f, 18f)
+        bridge.publish(engine)
+        val strong = bridge.snapshot()
+        engine.triggerScreenShake(0.1f, 4.5f)
+        bridge.publish(engine)
+        assertEquals(18f, strong.screenShakeIntensity, 0f)
+        assertEquals(18f, bridge.snapshot().screenShakeIntensity, 0f)
+        assertEquals(1f, stageImpactStrength(strong.screenShakeTimer, strong.screenShakeIntensity), 0f)
+        assertEquals(0.25f, stageImpactStrength(0.35f, 4.5f), 0f)
+        assertEquals(0.5f, stageImpactStrength(0.175f, 18f), 0f)
+        repeat(12) { engine.stepFrame(0.04f) }
+        bridge.publish(engine)
+        assertEquals(0f, bridge.snapshot().screenShakeIntensity, 0f)
+        assertEquals(0f, stageImpactStrength(bridge.snapshot().screenShakeTimer, bridge.snapshot().screenShakeIntensity), 0f)
+        assertEquals(18f, strong.screenShakeIntensity, 0f)
+    }
+
+    @Test
+    fun invalidAndExpiredImpactsAreNeutralAndExtremeValuesStayBounded() {
+        for (invalid in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -1f, 0f)) {
+            assertEquals(0f, stageImpactStrength(invalid, 18f), 0f)
+            assertEquals(0f, stageImpactStrength(0.35f, invalid), 0f)
+        }
+        assertEquals(1f, stageImpactStrength(100f, 100f), 0f)
+        assertEquals(0f, stageImpactStrength(0.35f, 18f, motionEnabled = false), 0f)
     }
 
     @Test
