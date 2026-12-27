@@ -2,10 +2,13 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `8d0ce92` (verified 2026-12-24 after squash-merging `#41`)
+- **Blessed `main` SHA:** `7e663b6` (verified 2026-12-27 after squash-merging `#44`)
 - **Open Feature/Fix PRs:** `0`
 - **SERAPH-ZERO Status:** ALL 11 WAVES COMPLETE (PRs #30–#41 merged)
 - **Playable Build Status:**
+  - `main` includes `#44` (`feat/title-screen-game-flow`): Traditional game flow — TitleScreen ("TAP TO START"), MainMenuScreen (Story Mode / Free Play / Multiplayer / Settings), app launches at title screen, Story Mode routes to 3D Carrot City, Free Play routes to stage roster Hub. Scrollable menu for short landscape screens. 417 Kotlin tests passing.
+  - `main` includes `#43` (`feat/g14-g15-stage-impact-skin`): G14-G15 graded 3D camera impact and live stage skin selection.
+  - `main` includes `#42` (`feat/g12-ambient-lighting`): G12-G16 cinematic gameplay evolution — G12 ambient lighting.
   - `main` includes `#41` (`feat/wave11-final-integration`): Wave 11 (FINAL) — `PlayerProfileStateDerivedTest` (player profile derived state), `CarrotStyleComboAdvancedTest` (advanced combo chains), `CosmicCourtAdvancedTest` (advanced court scenarios), `LevelBuilderEdgeCaseTest` (level builder edge cases). 76 new tests → 411+ total Kotlin tests across 51 classes.
   - `main` includes `#40` (`feat/wave10-audio-ui-integration`): Wave 10 — `BobLodResolverTest` (11 tests), `BiomeAndMutatorIntegrityTest` (11 tests), `TrophyAndQuestEvaluationTest`, `CityMusicDirectorEdgeCaseTest`, `CourtBallisticsExtendedTest`. 341 total Kotlin tests across 47 classes.
   - `main` includes `#39` (`feat/wave9-persistence-tests`): Wave 9 — `GameProgressRepositoryTest` (JVM persistence & durability tests for save/load, idempotency, corruption recovery). Test count rising.
@@ -57,6 +60,7 @@
 ## Next Single Priority Task
 
 1. ~~Wave 11~~ — COMPLETE. All 11 SERAPH-ZERO waves merged (PRs #30–#41).
-2. Runtime smoke test on physical Android device (SM-T227U or equivalent) to verify Filament PBR rendering of both Bob skins, all 12 enemy kinds rendering without crash, animation playback, skin toggle, and LOD switching with GPU.
-3. Any device-smoke fixes go into **one** PR branch off fresh `origin/main`.
-4. After runtime qualification, generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
+2. ~~Runtime smoke test~~ — PASSED on SM-T227U (all 5 checkpoints green).
+3. ~~Title screen & game flow~~ — COMPLETE (PR #44 merged). App now launches: Title → MainMenu → Story Mode (3D City) / Free Play (Hub).
+4. Enrich Story Mode: add narrative intro, mission discovery system, and NPC quest flow in the 3D Carrot City open world.
+5. Generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
