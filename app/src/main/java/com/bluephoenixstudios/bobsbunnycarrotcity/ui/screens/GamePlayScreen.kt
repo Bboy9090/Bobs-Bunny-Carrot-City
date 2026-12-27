@@ -141,7 +141,7 @@ fun GamePlayScreen(
     var attemptKey by remember { mutableStateOf(0) }
     var isPaused by remember { mutableStateOf(false) }
     var fallbackNotice by remember(stageConfig.id) { mutableStateOf<String?>(null) }
-    var use3DDiorama by remember(stageConfig.id) { mutableStateOf(stageConfig.code == "W1-1") }
+    var use3DDiorama by remember(stageConfig.id) { mutableStateOf(true) }
     var rewardCommitted by remember(stageConfig.id, attemptKey) { mutableStateOf(false) }
 
     val engine = remember(stageConfig, attemptKey, activeHero.id, activeMutator.id) {

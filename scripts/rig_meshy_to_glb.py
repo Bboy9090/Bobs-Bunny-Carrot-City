@@ -279,7 +279,7 @@ def main():
     pad4(out_bin)
 
     # --- Write morph targets (zeros for now) ---
-    morph_names = ['smile', 'blink', 'surprise', 'angry'][:args.morph_count]
+    morph_names = ['Smile', 'Frown', 'Surprise', 'Angry', 'Smirk', 'Determined'][:args.morph_count]
     morph_zero = bytes(len(positions) * 12)
     morph_offsets = []
     for _ in range(args.morph_count):
