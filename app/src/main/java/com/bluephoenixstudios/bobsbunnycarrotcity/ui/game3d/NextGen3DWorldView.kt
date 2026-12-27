@@ -28,6 +28,7 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.model.EnemyKind
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.NEW_CARROT_CITY_WORLD_PATH
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.SKY_DOME_PATH
+import com.bluephoenixstudios.bobsbunnycarrotcity.model.cityNpcModelPath
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageEnemyModelPath
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.stageHeroModelPath
 import com.google.android.filament.Camera
@@ -349,12 +350,12 @@ private class NextGenFilamentHost(
         loadInstancedGroup(slyBuffer,2,targetHeight=2.05f).forEachIndexed { i,actor -> cityEnemies[i]=actor }
         cityEnemies[2]=loadAssetFromAssets(context,stageEnemyModelPath(EnemyKind.WRENCH_FOX),targetHeight=2.05f)
         cityCarrots += loadInstancedGroup(FilamentProceduralGlb.createCarrotCollectibleGlb(),cityEngine.collectibles.size)
-        // Portal, NPC bases and target use identical mesh/material data. Portal uses
-        // ground offset from the asset; markers use zero, as before.
-        val markers=loadInstancedGroup(FilamentProceduralGlb.createPortalPadGlb(),cityEngine.npcs.size+1,groundAtZero=true)
+        // NPC character models loaded from registry; target marker stays procedural.
+        for (npc in cityEngine.npcs) {
+            npcMarkers += loadAssetFromAssets(context, cityNpcModelPath(npc.id), targetHeight = 1.6f)
+        }
         cityPortal=loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb())
-        npcMarkers += markers.take(cityEngine.npcs.size)
-        enemyTargetMarker=markers.getOrNull(cityEngine.npcs.size)
+        enemyTargetMarker=loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb(),groundAtZero=true)
         impactBursts+=loadInstancedGroup(FilamentProceduralGlb.createCombatImpactGlb(),cityEngine.enemies.size,groundAtZero=true)
 
         // Sky & cloud assets (shared across both scenes)
@@ -617,7 +618,11 @@ private class NextGenFilamentHost(
             placeActor(it, 14f, 0.02f, 8f, elapsedSec * 0.7f)
         }
         cityEngine.npcs.forEachIndexed { idx, npc ->
-            npcMarkers.getOrNull(idx)?.let { placeActor(it, npc.x, 0.04f, npc.z, 0f, scaleMult = 0.30f) }
+            npcMarkers.getOrNull(idx)?.let { actor ->
+                val facePlayer = travelYaw(0f, 0f, cityEngine.playerX - npc.x, cityEngine.playerZ - npc.z)
+                placeActor(actor, npc.x, 0f, npc.z, facePlayer)
+                animateCityCharacter(actor, CityCharacterClip("idle", true), cityAnimationSeconds)
+            }
         }
         enemyTargetMarker?.let { marker ->
             val target = cityEngine.nearestCombatTarget()

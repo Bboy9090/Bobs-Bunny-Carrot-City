@@ -9,3 +9,11 @@ internal fun stageHeroModelPath(hero: PlayableHero, bobPath: String): String = w
     PlayableHero.COSMIC_EMPRESS_BUNZILLA -> "models/villains/empress_bunzilla.glb"
     PlayableHero.REFORMED_DON_FOXONE -> "models/villains/don_foxone.glb"
 }
+
+internal fun cityNpcModelPath(npcId: String): String = when (npcId) {
+    "npc_dj_turnip" -> "models/npcs/dj_turnip_beat.glb"
+    "npc_mayor_marrow" -> "models/npcs/mayor_marrow.glb"
+    "npc_diggs_mole" -> "models/npcs/diggs_mole.glb"
+    "npc_coach_parsnip" -> "models/npcs/prof_parsnip.glb"
+    else -> "models/npcs/mayor_marrow.glb"
+}

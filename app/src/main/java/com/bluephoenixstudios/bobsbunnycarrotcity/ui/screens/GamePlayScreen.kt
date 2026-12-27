@@ -80,7 +80,6 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.game.CartoonStageEngine
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.FixedStepGameClock
 import com.bluephoenixstudios.bobsbunnycarrotcity.game.hasHeldBinding
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.GameCatalog
-import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.Cartoon3DDioramaView
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.game3d.StageFilamentView
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.PlayableHero
 import com.bluephoenixstudios.bobsbunnycarrotcity.model.BobSkin
@@ -317,22 +316,12 @@ fun GamePlayScreen(
         // example 960x540 at 240dpi); wide layouts keep the established HUD.
         val compactHeader = maxWidth < 720.dp
 
-        // 1. Live 3D Diorama (W1-1 Vertical Slice) or 2.5D Cartoon Stage Canvas
-        if (use3DDiorama && stageConfig.code == "W1-1") {
+        // 1. Live 3D Stage (Filament with GLB models) or 2.5D Cartoon Stage Canvas
+        if (use3DDiorama) {
             StageFilamentView(frames = dioramaFrames, bobPath = stageHeroModelPath(activeHero, bobStagePath), budgetPath = bobStagePath, paused = isPaused || engine.isStageCleared || engine.isStageFailed, onUnavailable = { cause ->
                 use3DDiorama = false
                 fallbackNotice = "Rigged 3D unavailable: $cause. Classic 2D remains playable."
             })
-        } else if (use3DDiorama) {
-            Cartoon3DDioramaView(
-                engine = engine,
-                frames = dioramaFrames,
-                paused = isPaused || engine.isStageCleared || engine.isStageFailed,
-                on3DUnavailable = { cause ->
-                    use3DDiorama = false
-                    fallbackNotice = "3D unavailable: $cause. Classic 2D remains playable."
-                }
-            )
         } else {
             CartoonStageCanvas(
                 engine = engine,
