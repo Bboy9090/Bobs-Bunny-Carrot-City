@@ -448,13 +448,17 @@ fun NextGenVerticalSliceScreen(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .systemBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
+            val joystickSize = 120.dp
             val directions: @Composable () -> Unit = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HoldMovePad("◀", "Move left") { setDirection("left", it) }
-                    HoldMovePad("▲", "Move forward") { setDirection("up", it) }
-                    HoldMovePad("▼", "Move backward") { setDirection("down", it) }
-                    HoldMovePad("▶", "Move right") { setDirection("right", it) }
-                }
+                VirtualJoystick4Way(
+                    outerSize = joystickSize,
+                    onOutputChanged = { output ->
+                        setDirection("left", output.left)
+                        setDirection("right", output.right)
+                        setDirection("up", output.up)
+                        setDirection("down", output.down)
+                    }
+                )
             }
             val actions: @Composable () -> Unit = {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
