@@ -11,7 +11,8 @@ Usage:
     --template assets/models/villains/mecha_fox.glb \
     --mesh /tmp/meshy_downloads/roxy_sparks.glb \
     --output assets/models/characters/roxy_sparks.glb \
-    --target-verts 6500 --morph-count 4 --target-height 1.95
+    --target-verts 6500 --morph-count 4 --target-height 1.95 \
+    --tex-size 512
 """
 
 import argparse
@@ -24,6 +25,7 @@ from io import BytesIO
 
 import numpy as np
 import trimesh
+from scipy.spatial import cKDTree
 
 
 def read_glb(path):
@@ -160,6 +162,43 @@ def add_acc(out_json, bv_idx, comp_type, count, acc_type, min_vals=None, max_val
     return idx
 
 
+def extract_meshy_uvs(mesh_json, mesh_bin):
+    """Extract UV coordinates from the original Meshy GLB."""
+    meshes = mesh_json.get('meshes', [])
+    if not meshes:
+        return None, None
+    prim = meshes[0]['primitives'][0]
+    attrs = prim.get('attributes', {})
+    if 'TEXCOORD_0' not in attrs:
+        return None, None
+    uvs = read_accessor(mesh_json, mesh_bin, attrs['TEXCOORD_0'])
+    positions = read_accessor(mesh_json, mesh_bin, attrs['POSITION'])
+    return np.array(positions), np.array(uvs)
+
+
+def transfer_uvs(orig_positions, orig_uvs, new_positions):
+    """Transfer UVs from original mesh to decimated mesh via nearest-vertex lookup."""
+    tree = cKDTree(orig_positions)
+    _, indices = tree.query(new_positions, k=1)
+    return orig_uvs[indices]
+
+
+def compress_texture(image_data, mime_type, target_size=512):
+    """Resize texture to target_size x target_size, return as JPEG bytes."""
+    from PIL import Image
+    img = Image.open(BytesIO(image_data))
+    if img.mode == 'RGBA':
+        bg = Image.new('RGB', img.size, (128, 128, 128))
+        bg.paste(img, mask=img.split()[3])
+        img = bg
+    elif img.mode != 'RGB':
+        img = img.convert('RGB')
+    img = img.resize((target_size, target_size), Image.LANCZOS)
+    out = BytesIO()
+    img.save(out, format='JPEG', quality=80, optimize=True)
+    return out.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--template', required=True)
@@ -168,12 +207,15 @@ def main():
     parser.add_argument('--target-verts', type=int, default=6500)
     parser.add_argument('--morph-count', type=int, default=4)
     parser.add_argument('--target-height', type=float, default=0)
+    parser.add_argument('--tex-size', type=int, default=512)
     args = parser.parse_args()
 
     print(f"Loading template: {args.template}")
     tmpl_json, tmpl_bin = read_glb(args.template)
 
     print(f"Loading Meshy mesh: {args.mesh}")
+    mesh_json, mesh_bin = read_glb(args.mesh)
+
     scene = trimesh.load(args.mesh, force='scene')
     geometries = list(scene.geometry.values())
     if not geometries:
@@ -181,12 +223,15 @@ def main():
         sys.exit(1)
 
     mesh = geometries[0]
-    if hasattr(mesh, 'visual') and hasattr(mesh.visual, 'material'):
-        orig_visual = mesh.visual
-    else:
-        orig_visual = None
-
+    orig_verts = np.array(mesh.vertices, copy=True)
     print(f"  Original: {len(mesh.vertices)} verts, {len(mesh.faces)} faces")
+
+    # Extract UVs from original Meshy GLB (via raw glTF, not trimesh, for reliability)
+    orig_positions_gltf, orig_uvs_gltf = extract_meshy_uvs(mesh_json, mesh_bin)
+    if orig_uvs_gltf is not None:
+        print(f"  Original UVs: {len(orig_uvs_gltf)} from glTF accessor")
+    else:
+        print("  WARNING: No UVs found in Meshy GLB")
 
     # Decimate
     target_faces = args.target_verts * 2
@@ -202,6 +247,18 @@ def main():
         mesh = trimesh.Trimesh(vertices=verts_out, faces=faces_out, process=False)
         print(f"  After decimation: {len(mesh.vertices)} verts, {len(mesh.faces)} faces")
 
+    # Transfer UVs from original to decimated mesh
+    if orig_uvs_gltf is not None and orig_positions_gltf is not None:
+        decimated_uvs = transfer_uvs(
+            orig_positions_gltf.astype(np.float64),
+            orig_uvs_gltf.astype(np.float64),
+            np.array(mesh.vertices, dtype=np.float64)
+        )
+        print(f"  Transferred {len(decimated_uvs)} UVs via nearest-vertex")
+    else:
+        decimated_uvs = np.full((len(mesh.vertices), 2), 0.5)
+        print("  WARNING: Using fallback UVs (0.5, 0.5)")
+
     # Scale to target height
     if args.target_height > 0:
         bounds = mesh.bounds
@@ -209,12 +266,8 @@ def main():
         if h > 0:
             scale = args.target_height / h
             mesh.apply_scale(scale)
-            center_y = (mesh.bounds[0][1] + mesh.bounds[1][1]) / 2
             mesh.apply_translation([0, -mesh.bounds[0][1], 0])
             print(f"  Scaled to height {args.target_height}")
-
-    # Extract texture from original Meshy GLB
-    mesh_json, mesh_bin = read_glb(args.mesh)
 
     # Get skeleton info from template
     joint_indices = tmpl_json['skins'][0]['joints']
@@ -226,71 +279,8 @@ def main():
     print("Computing skinning weights...")
     joints_data, weights_data = compute_skinning(positions, joint_world_pos, joint_indices)
 
-    # Build output GLB
-    out_json = json.loads(json.dumps(tmpl_json))
-    out_bin = BytesIO()
-    out_bin.write(tmpl_bin)
-    pad4(out_bin)
-    tmpl_end = out_bin.tell()
-
-    # --- Write mesh position data ---
-    pos_data = pack_vec(positions, 'f', 3)
-    pos_offset = out_bin.tell()
-    out_bin.write(pos_data)
-    pad4(out_bin)
-    pos_min = [min(p[i] for p in positions) for i in range(3)]
-    pos_max = [max(p[i] for p in positions) for i in range(3)]
-
-    # --- Write mesh normal data ---
-    normals = [(n[0], n[1], n[2]) for n in mesh.vertex_normals]
-    norm_data = pack_vec(normals, 'f', 3)
-    norm_offset = out_bin.tell()
-    out_bin.write(norm_data)
-    pad4(out_bin)
-
-    # --- Write UV data ---
-    has_uv = hasattr(mesh.visual, 'uv') and mesh.visual.uv is not None and len(mesh.visual.uv) > 0
-    if has_uv:
-        uvs = [(u[0], u[1]) for u in mesh.visual.uv]
-    else:
-        uvs = [(0.5, 0.5)] * len(positions)
-    uv_data = pack_vec(uvs, 'f', 2)
-    uv_offset = out_bin.tell()
-    out_bin.write(uv_data)
-    pad4(out_bin)
-
-    # --- Write index data ---
-    indices = mesh.faces.flatten().tolist()
-    idx_data = pack_vec(indices, 'I', 1)
-    idx_offset = out_bin.tell()
-    out_bin.write(idx_data)
-    pad4(out_bin)
-
-    # --- Write joint indices ---
-    j_data = pack_vec(joints_data, 'H', 4)
-    j_offset = out_bin.tell()
-    out_bin.write(j_data)
-    pad4(out_bin)
-
-    # --- Write weights ---
-    w_data = pack_vec(weights_data, 'f', 4)
-    w_offset = out_bin.tell()
-    out_bin.write(w_data)
-    pad4(out_bin)
-
-    # --- Write morph targets (zeros for now) ---
-    morph_names = ['Smile', 'Frown', 'Surprise', 'Angry', 'Smirk', 'Determined'][:args.morph_count]
-    morph_zero = bytes(len(positions) * 12)
-    morph_offsets = []
-    for _ in range(args.morph_count):
-        morph_offsets.append(out_bin.tell())
-        out_bin.write(morph_zero)
-        pad4(out_bin)
-
-    # --- Copy texture image from Meshy GLB ---
-    tex_offset = None
-    tex_length = 0
-    tex_mime = 'image/png'
+    # Compress texture from Meshy GLB
+    tex_compressed = None
     mesh_images = mesh_json.get('images', [])
     if mesh_images:
         img = mesh_images[0]
@@ -298,95 +288,202 @@ def main():
             ibv = mesh_json['bufferViews'][img['bufferView']]
             ioff = ibv.get('byteOffset', 0)
             ilen = ibv['byteLength']
-            tex_data = mesh_bin[ioff:ioff + ilen]
-            tex_offset = out_bin.tell()
-            tex_length = len(tex_data)
-            tex_mime = img.get('mimeType', 'image/png')
-            out_bin.write(tex_data)
-            pad4(out_bin)
-            print(f"  Texture: {tex_length} bytes ({tex_mime})")
+            raw_tex = mesh_bin[ioff:ioff + ilen]
+            print(f"  Raw texture: {len(raw_tex)/1024:.0f} KB ({img.get('mimeType', '?')})")
+            tex_compressed = compress_texture(raw_tex, img.get('mimeType', 'image/jpeg'), args.tex_size)
+            print(f"  Compressed texture: {len(tex_compressed)/1024:.0f} KB (JPEG {args.tex_size}x{args.tex_size})")
+
+    # Build output GLB — keep only skeleton data from template
+    # We need: nodes, skins, animations and their buffer views/accessors
+    # We strip: template mesh data, materials, images, textures, samplers
+    out_json = json.loads(json.dumps(tmpl_json))
+
+    # Identify which buffer views are used by animations (keep those)
+    anim_bvs = set()
+    anim_accs = set()
+    for anim in out_json.get('animations', []):
+        for sampler in anim.get('samplers', []):
+            anim_accs.add(sampler['input'])
+            anim_accs.add(sampler['output'])
+    # Also keep skin's inverseBindMatrices
+    for skin in out_json.get('skins', []):
+        if 'inverseBindMatrices' in skin:
+            anim_accs.add(skin['inverseBindMatrices'])
+    for acc_idx in anim_accs:
+        acc = out_json['accessors'][acc_idx]
+        anim_bvs.add(acc['bufferView'])
+
+    # Copy only needed template binary data (animation + skin data)
+    out_bin = BytesIO()
+    bv_remap = {}
+    for old_bv_idx in sorted(anim_bvs):
+        bv = tmpl_json['bufferViews'][old_bv_idx]
+        offset = bv.get('byteOffset', 0)
+        length = bv['byteLength']
+        data = tmpl_bin[offset:offset + length]
+        new_offset = out_bin.tell()
+        out_bin.write(data)
+        pad4(out_bin)
+        bv_remap[old_bv_idx] = (new_offset, length)
+
+    # Rebuild buffer views for kept data
+    new_buffer_views = []
+    old_to_new_bv = {}
+    for old_bv_idx in sorted(anim_bvs):
+        new_offset, length = bv_remap[old_bv_idx]
+        old_bv = tmpl_json['bufferViews'][old_bv_idx]
+        new_bv = {'buffer': 0, 'byteOffset': new_offset, 'byteLength': length}
+        if 'byteStride' in old_bv:
+            new_bv['byteStride'] = old_bv['byteStride']
+        old_to_new_bv[old_bv_idx] = len(new_buffer_views)
+        new_buffer_views.append(new_bv)
+
+    # Rebuild accessors for kept data
+    new_accessors = []
+    old_to_new_acc = {}
+    for old_acc_idx in sorted(anim_accs):
+        old_acc = tmpl_json['accessors'][old_acc_idx]
+        new_acc = dict(old_acc)
+        new_acc['bufferView'] = old_to_new_bv[old_acc['bufferView']]
+        old_to_new_acc[old_acc_idx] = len(new_accessors)
+        new_accessors.append(new_acc)
+
+    # Update animation references
+    for anim in out_json.get('animations', []):
+        for sampler in anim.get('samplers', []):
+            sampler['input'] = old_to_new_acc[sampler['input']]
+            sampler['output'] = old_to_new_acc[sampler['output']]
+    # Update skin references
+    for skin in out_json.get('skins', []):
+        if 'inverseBindMatrices' in skin:
+            skin['inverseBindMatrices'] = old_to_new_acc[skin['inverseBindMatrices']]
+
+    out_json['bufferViews'] = new_buffer_views
+    out_json['accessors'] = new_accessors
+
+    # Now append new mesh data
+    vc = len(positions)
+
+    # Position
+    pos_data = pack_vec(positions, 'f', 3)
+    pos_offset = out_bin.tell()
+    out_bin.write(pos_data)
+    pad4(out_bin)
+    pos_min = [min(p[i] for p in positions) for i in range(3)]
+    pos_max = [max(p[i] for p in positions) for i in range(3)]
+
+    # Normals
+    normals = [(n[0], n[1], n[2]) for n in mesh.vertex_normals]
+    norm_data = pack_vec(normals, 'f', 3)
+    norm_offset = out_bin.tell()
+    out_bin.write(norm_data)
+    pad4(out_bin)
+
+    # UVs (transferred from original mesh)
+    uvs = [(float(u[0]), float(u[1])) for u in decimated_uvs]
+    uv_data = pack_vec(uvs, 'f', 2)
+    uv_offset = out_bin.tell()
+    out_bin.write(uv_data)
+    pad4(out_bin)
+
+    # Indices
+    indices = mesh.faces.flatten().tolist()
+    ic = len(indices)
+    idx_data = pack_vec(indices, 'I', 1)
+    idx_offset = out_bin.tell()
+    out_bin.write(idx_data)
+    pad4(out_bin)
+
+    # Joint indices
+    j_data = pack_vec(joints_data, 'H', 4)
+    j_offset = out_bin.tell()
+    out_bin.write(j_data)
+    pad4(out_bin)
+
+    # Weights
+    w_data = pack_vec(weights_data, 'f', 4)
+    w_offset = out_bin.tell()
+    out_bin.write(w_data)
+    pad4(out_bin)
+
+    # Morph targets (zero displacements)
+    morph_names = ['Smile', 'Frown', 'Surprise', 'Angry', 'Smirk', 'Determined'][:args.morph_count]
+    morph_zero = bytes(vc * 12)
+    morph_offsets = []
+    for _ in range(args.morph_count):
+        morph_offsets.append(out_bin.tell())
+        out_bin.write(morph_zero)
+        pad4(out_bin)
+
+    # Compressed texture
+    tex_bv_idx = None
+    if tex_compressed:
+        tex_offset = out_bin.tell()
+        out_bin.write(tex_compressed)
+        pad4(out_bin)
 
     final_bin = out_bin.getvalue()
-    vc = len(positions)
-    ic = len(indices)
 
-    # Update buffer
-    out_json['buffers'] = [{'byteLength': len(final_bin)}]
-
-    # Clear old mesh-related buffer views/accessors but keep skeleton ones
-    # We need to preserve template's animation data buffer views
-    # Strategy: append new buffer views, remap mesh to them
-    bv_base = len(out_json['bufferViews'])
-    ac_base = len(out_json['accessors'])
-
-    # Position BV+Acc
+    # Add buffer views and accessors for mesh data
     pos_bv = add_bv(out_json, pos_offset, pos_data, target=34962)
     pos_ac = add_acc(out_json, pos_bv, 5126, vc, 'VEC3', pos_min, pos_max)
 
-    # Normal BV+Acc
     norm_bv = add_bv(out_json, norm_offset, norm_data, target=34962)
     norm_ac = add_acc(out_json, norm_bv, 5126, vc, 'VEC3')
 
-    # UV BV+Acc
     uv_bv = add_bv(out_json, uv_offset, uv_data, target=34962)
     uv_ac = add_acc(out_json, uv_bv, 5126, vc, 'VEC2')
 
-    # Index BV+Acc
     idx_bv = add_bv(out_json, idx_offset, idx_data, target=34963)
     idx_ac = add_acc(out_json, idx_bv, 5125, ic, 'SCALAR')
 
-    # Joint BV+Acc
     j_bv = add_bv(out_json, j_offset, j_data, target=34962)
     j_ac = add_acc(out_json, j_bv, 5123, vc, 'VEC4')
 
-    # Weight BV+Acc
     w_bv = add_bv(out_json, w_offset, w_data, target=34962)
     w_ac = add_acc(out_json, w_bv, 5126, vc, 'VEC4')
 
-    # Morph BV+Acc
     morph_acs = []
     for mo in morph_offsets:
         mbv = add_bv(out_json, mo, morph_zero)
         mac = add_acc(out_json, mbv, 5126, vc, 'VEC3')
         morph_acs.append(mac)
 
-    # Texture image BV + image + sampler + texture + material
-    if tex_offset is not None:
-        tex_bv = add_bv(out_json, tex_offset, final_bin[tex_offset:tex_offset+tex_length])
-        img_idx = len(out_json.get('images', []))
-        if 'images' not in out_json:
-            out_json['images'] = []
-        out_json['images'].append({'bufferView': tex_bv, 'mimeType': tex_mime})
+    # Build single clean material with compressed texture
+    out_json['samplers'] = [{
+        'magFilter': 9729, 'minFilter': 9987,
+        'wrapS': 10497, 'wrapT': 10497
+    }]
 
-        samp_idx = len(out_json.get('samplers', []))
-        if 'samplers' not in out_json:
-            out_json['samplers'] = []
-        out_json['samplers'].append({
-            'magFilter': 9729, 'minFilter': 9987,
-            'wrapS': 10497, 'wrapT': 10497
-        })
-
-        tex_idx = len(out_json.get('textures', []))
-        if 'textures' not in out_json:
-            out_json['textures'] = []
-        out_json['textures'].append({'sampler': samp_idx, 'source': img_idx})
-
-        mat_idx = len(out_json.get('materials', []))
-        if 'materials' not in out_json:
-            out_json['materials'] = []
-        out_json['materials'].append({
-            'name': 'meshy_pbr',
+    if tex_compressed:
+        tex_bv_idx = add_bv(out_json, tex_offset, tex_compressed)
+        out_json['images'] = [{'bufferView': tex_bv_idx, 'mimeType': 'image/jpeg'}]
+        out_json['textures'] = [{'sampler': 0, 'source': 0}]
+        out_json['materials'] = [{
+            'name': 'Material',
             'pbrMetallicRoughness': {
-                'baseColorTexture': {'index': tex_idx},
+                'baseColorTexture': {'index': 0, 'texCoord': 0},
+                'baseColorFactor': [1.0, 1.0, 1.0, 1.0],
                 'metallicFactor': 0.0,
                 'roughnessFactor': 0.7
             },
             'doubleSided': False
-        })
+        }]
+        mat_idx = 0
     else:
+        out_json['images'] = []
+        out_json['textures'] = []
+        out_json['materials'] = [{
+            'name': 'Material',
+            'pbrMetallicRoughness': {
+                'baseColorFactor': [0.8, 0.8, 0.8, 1.0],
+                'metallicFactor': 0.0,
+                'roughnessFactor': 0.9
+            }
+        }]
         mat_idx = 0
 
-    # Update mesh primitive
+    # Build mesh primitive
     new_prim = {
         'attributes': {
             'POSITION': pos_ac,
@@ -400,14 +497,16 @@ def main():
         'targets': [{'POSITION': mac} for mac in morph_acs],
     }
 
-    out_json['meshes'][0]['primitives'] = [new_prim]
-    out_json['meshes'][0]['extras'] = {'targetNames': morph_names}
-    out_json['meshes'][0].pop('weights', None)
+    out_json['meshes'] = [{'name': 'Mesh', 'primitives': [new_prim],
+                           'extras': {'targetNames': morph_names}}]
 
-    # Update mesh node weights
-    for ni, node in enumerate(out_json['nodes']):
+    # Update node mesh weights
+    for node in out_json['nodes']:
         if 'mesh' in node:
             node['weights'] = [0.0] * len(morph_names)
+
+    # Update buffer size
+    out_json['buffers'] = [{'byteLength': len(final_bin)}]
 
     print(f"Writing: {args.output}")
     os.makedirs(os.path.dirname(args.output) or '.', exist_ok=True)
@@ -420,14 +519,18 @@ def main():
     va = vj.get('animations', [])
     vm = vj.get('materials', [])
     vp = vj['meshes'][0]['primitives'][0]
+    n_mats = len(vm)
+    n_imgs = len(vj.get('images', []))
     ht = any('baseColorTexture' in m.get('pbrMetallicRoughness', {}) for m in vm)
     print(f"\nVerification:")
     print(f"  Size: {sz/1024:.0f} KB")
     print(f"  Joints: {len(vs[0]['joints']) if vs else 0}")
     print(f"  Animations: {len(va)}")
+    print(f"  Materials: {n_mats}, Images: {n_imgs}")
     print(f"  Has texture: {ht}")
     print(f"  Has skinning: {'JOINTS_0' in vp['attributes']}")
     print(f"  Morph targets: {len(vp.get('targets', []))}")
+    print(f"  Material idx on mesh: {vp['material']}")
     print("Done!")
 
 

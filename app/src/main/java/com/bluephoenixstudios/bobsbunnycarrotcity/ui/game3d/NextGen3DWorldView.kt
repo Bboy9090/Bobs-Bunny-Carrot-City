@@ -352,7 +352,7 @@ private class NextGenFilamentHost(
         cityCarrots += loadInstancedGroup(FilamentProceduralGlb.createCarrotCollectibleGlb(),cityEngine.collectibles.size)
         // NPC character models loaded from registry; target marker stays procedural.
         for (npc in cityEngine.npcs) {
-            npcMarkers += loadAssetFromAssets(context, cityNpcModelPath(npc.id), targetHeight = 1.6f)
+            loadAssetFromAssets(context, cityNpcModelPath(npc.id), targetHeight = 1.6f)?.let { npcMarkers.add(it) }
         }
         cityPortal=loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb())
         enemyTargetMarker=loadGlbBuffer(FilamentProceduralGlb.createPortalPadGlb(),groundAtZero=true)
