@@ -39,12 +39,16 @@ import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.CarrotCityLifeScree
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.CartoonStudioScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.GamePlayScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.HomeHubScreen
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.MainMenuScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.MasterRoadmapScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.NextGenVerticalSliceScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.SwagShopScreen
+import com.bluephoenixstudios.bobsbunnycarrotcity.ui.screens.TitleScreen
 import com.bluephoenixstudios.bobsbunnycarrotcity.ui.theme.MyApplicationTheme
 
 private sealed interface AppDestination {
+    data object Title : AppDestination
+    data object MainMenu : AppDestination
     data object Hub : AppDestination
     data class StagePlay(val stage: StageConfig) : AppDestination
     data object CityLife : AppDestination
@@ -83,7 +87,7 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
     var musicLevel by remember { mutableStateOf(soundEngine.musicVolume) }
     var sfxLevel by remember { mutableStateOf(soundEngine.sfxVolume) }
     var destination by remember {
-        mutableStateOf<AppDestination>(AppDestination.Hub)
+        mutableStateOf<AppDestination>(AppDestination.Title)
     }
 
     DisposableEffect(lifecycle,soundEngine) {
@@ -107,6 +111,7 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
             AppDestination.NextGen3DCity -> MusicScene.CITY
             AppDestination.CityLife -> MusicScene.CITY
             AppDestination.Multiplayer -> MusicScene.CHASE
+            AppDestination.Title, AppDestination.MainMenu -> MusicScene.HUB
             else -> MusicScene.HUB
         })
     }
@@ -126,12 +131,42 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
         AppDestination.CartoonStudio(StudioLevel.encode(StudioLevel.Layout(stage.biome, blocks)))
     } ?: AppDestination.Hub
 
-    BackHandler(enabled = destination !is AppDestination.Hub) {
+    BackHandler(enabled = destination !is AppDestination.Title) {
         val active = destination
-        destination = if (active is AppDestination.StagePlay) exitStage(active.stage) else AppDestination.Hub
+        destination = when {
+            active is AppDestination.MainMenu -> AppDestination.Title
+            active is AppDestination.StagePlay -> exitStage(active.stage)
+            active is AppDestination.Hub -> AppDestination.MainMenu
+            else -> AppDestination.MainMenu
+        }
     }
 
     when (val current = destination) {
+        is AppDestination.Title -> {
+            TitleScreen(
+                onStart = {
+                    soundEngine.playBoing()
+                    destination = AppDestination.MainMenu
+                }
+            )
+        }
+        is AppDestination.MainMenu -> {
+            MainMenuScreen(
+                onStoryMode = {
+                    soundEngine.play(AudioCue.SWITCH)
+                    destination = AppDestination.NextGen3DCity
+                },
+                onFreePlay = {
+                    soundEngine.playJump()
+                    destination = AppDestination.Hub
+                },
+                onMultiplayer = {
+                    soundEngine.playBoing()
+                    destination = AppDestination.Multiplayer
+                },
+                onSettings = { showAudioSettings = true }
+            )
+        }
         is AppDestination.Hub -> {
             HomeHubScreen(
                 profile = profile,
@@ -270,7 +305,7 @@ private fun BobsBunnyCarrotCityApp(repository: GameProgressRepository) {
                 onSaveCourtMatch = { matchId, won, carrots, shards ->
                     repository.recordCosmicCourtMatch(matchId, won, carrots, shards)
                 },
-                onExitToHub = { destination = AppDestination.Hub }
+                onExitToHub = { destination = AppDestination.MainMenu }
             )
         }
     }
