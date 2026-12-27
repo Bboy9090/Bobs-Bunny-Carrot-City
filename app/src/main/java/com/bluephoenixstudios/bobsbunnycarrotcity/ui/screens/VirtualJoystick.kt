@@ -71,6 +71,7 @@ internal fun VirtualJoystick(
     modifier: Modifier = Modifier
 ) {
     val currentCallback by rememberUpdatedState(onOutputChanged)
+    var rawOffset by remember { mutableStateOf(Offset.Zero) }
     var thumbOffset by remember { mutableStateOf(Offset.Zero) }
     var lastOutput by remember { mutableStateOf(JOYSTICK_IDLE) }
     var dragging by remember { mutableStateOf(false) }
@@ -114,10 +115,9 @@ internal fun VirtualJoystick(
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        val centerX = size.width / 2f
-                        val centerY = size.height / 2f
-                        val newX = thumbOffset.x + dragAmount.x
-                        val newY = thumbOffset.y + dragAmount.y
+                        val newX = rawOffset.x + dragAmount.x
+                        val newY = rawOffset.y + dragAmount.y
+                        rawOffset = Offset(newX, newY)
                         val dist = sqrt(newX * newX + newY * newY)
                         val maxPx = maxThumbRadius * (size.width / outerPx)
                         thumbOffset = if (dist > maxPx) {
@@ -127,15 +127,17 @@ internal fun VirtualJoystick(
                             Offset(newX, newY)
                         }
                         val radiusPx = size.width / 2f
-                        emit(resolveJoystickOutput(thumbOffset.x, thumbOffset.y, radiusPx))
+                        emit(resolveJoystickOutput(rawOffset.x, rawOffset.y, radiusPx))
                     },
                     onDragEnd = {
                         dragging = false
+                        rawOffset = Offset.Zero
                         thumbOffset = Offset.Zero
                         emit(JOYSTICK_IDLE)
                     },
                     onDragCancel = {
                         dragging = false
+                        rawOffset = Offset.Zero
                         thumbOffset = Offset.Zero
                         emit(JOYSTICK_IDLE)
                     }
@@ -200,6 +202,7 @@ internal fun VirtualJoystick4Way(
     modifier: Modifier = Modifier
 ) {
     val currentCallback by rememberUpdatedState(onOutputChanged)
+    var rawOffset by remember { mutableStateOf(Offset.Zero) }
     var thumbOffset by remember { mutableStateOf(Offset.Zero) }
     var lastOutput by remember { mutableStateOf(FOUR_WAY_IDLE) }
     var dragging by remember { mutableStateOf(false) }
@@ -243,8 +246,9 @@ internal fun VirtualJoystick4Way(
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        val newX = thumbOffset.x + dragAmount.x
-                        val newY = thumbOffset.y + dragAmount.y
+                        val newX = rawOffset.x + dragAmount.x
+                        val newY = rawOffset.y + dragAmount.y
+                        rawOffset = Offset(newX, newY)
                         val dist = sqrt(newX * newX + newY * newY)
                         val maxPx = maxThumbRadius * (size.width / outerPx)
                         thumbOffset = if (dist > maxPx) {
@@ -254,15 +258,17 @@ internal fun VirtualJoystick4Way(
                             Offset(newX, newY)
                         }
                         val radiusPx = size.width / 2f
-                        emit(resolveFourWayJoystickOutput(thumbOffset.x, thumbOffset.y, radiusPx))
+                        emit(resolveFourWayJoystickOutput(rawOffset.x, rawOffset.y, radiusPx))
                     },
                     onDragEnd = {
                         dragging = false
+                        rawOffset = Offset.Zero
                         thumbOffset = Offset.Zero
                         emit(FOUR_WAY_IDLE)
                     },
                     onDragCancel = {
                         dragging = false
+                        rawOffset = Offset.Zero
                         thumbOffset = Offset.Zero
                         emit(FOUR_WAY_IDLE)
                     }

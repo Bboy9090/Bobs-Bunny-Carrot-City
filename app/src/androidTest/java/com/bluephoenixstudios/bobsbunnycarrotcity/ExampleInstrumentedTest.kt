@@ -400,9 +400,7 @@ class ExampleInstrumentedTest {
             composeRule.onNodeWithTag("gameplay_pause").assertIsDisplayed()
             assertNodeWithinViewport("gameplay_pause")
             listOf(
-                "gameplay_control_left",
-                "gameplay_control_burrow",
-                "gameplay_control_right",
+                "gameplay_joystick",
                 "gameplay_control_drone",
                 "gameplay_control_special",
                 "gameplay_control_jump"

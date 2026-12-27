@@ -73,9 +73,12 @@ class StageSkinSwapInstrumentedTest {
         }
 
         val classic = awaitActor("initial Classic skin") { it.modelPath.contains("bobs_bunny_classic") }
-        composeRule.onNodeWithTag("gameplay_control_right").performTouchInput { down(center) }
+        composeRule.onNodeWithTag("gameplay_joystick").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(width * 0.5f, 0f))
+        }
         composeRule.mainClock.advanceTimeBy(350)
-        composeRule.onNodeWithTag("gameplay_control_right").performTouchInput { up() }
+        composeRule.onNodeWithTag("gameplay_joystick").performTouchInput { up() }
         val moved = awaitActor("moving Classic skin") {
             it.modelPath.contains("bobs_bunny_classic") && it.frame.playerX > classic.frame.playerX + 1f
         }
