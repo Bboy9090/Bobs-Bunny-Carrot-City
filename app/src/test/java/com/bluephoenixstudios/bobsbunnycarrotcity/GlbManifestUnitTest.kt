@@ -16,7 +16,7 @@ class GlbManifestUnitTest {
         val manifestFile = File(modelsDir, "SHA256SUMS")
         assertTrue("Missing SHA256SUMS manifest", manifestFile.isFile)
         val lines = manifestFile.readLines().map { it.trim() }.filter { it.isNotEmpty() }
-        assertEquals("Unexpected model count in SHA256SUMS", 25, lines.size)
+        assertEquals("Unexpected model count in SHA256SUMS", 30, lines.size)
 
         val seen = mutableSetOf<String>()
         val pathRegex = Regex("(characters|villains|worlds|sky)/[a-z0-9_]+\\.glb")
@@ -66,7 +66,7 @@ class GlbManifestUnitTest {
             }
         }
 
-        assertEquals(12, animated)
+        assertEquals(17, animated)
         assertEquals(11, worlds)
         assertEquals(2, skies)
     }

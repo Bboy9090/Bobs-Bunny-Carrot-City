@@ -35,9 +35,29 @@ class VillainAssetRegistryTest {
         assertEquals("models/villains/sly_scout_fox.glb", stageEnemyModelPath(EnemyKind.SLY_SCOUT))
         assertEquals("models/villains/sly_scout_fox.glb", stageEnemyModelPath(EnemyKind.STREET_SWEEPER))
         assertEquals("models/villains/wrench_fox.glb", stageEnemyModelPath(EnemyKind.WRENCH_FOX))
+        assertEquals("models/villains/mecha_fox.glb", stageEnemyModelPath(EnemyKind.MECHA_FOX))
+        assertEquals("models/villains/gladiator_fox.glb", stageEnemyModelPath(EnemyKind.GLADIATOR_FOX))
+        assertEquals("models/villains/illusion_phantom.glb", stageEnemyModelPath(EnemyKind.ILLUSION_PHANTOM))
         assertEquals("models/villains/don_foxone.glb", stageEnemyModelPath(EnemyKind.DON_FOXONE_BOSS))
         assertEquals("models/villains/great_furtini.glb", stageEnemyModelPath(EnemyKind.GREAT_FURTINI_BOSS))
         assertEquals("models/villains/empress_bunzilla.glb", stageEnemyModelPath(EnemyKind.EMPRESS_BUNZILLA_BOSS))
+        assertEquals("models/villains/golden_guardian_boss.glb", stageEnemyModelPath(EnemyKind.GOLDEN_GUARDIAN_BOSS))
+        assertEquals("models/villains/omega_animator_boss.glb", stageEnemyModelPath(EnemyKind.OMEGA_ANIMATOR_BOSS))
+    }
+
+    @Test fun previouslySharedEnemiesNowHaveUniqueModels() {
+        val mecha = stageEnemyModelPath(EnemyKind.MECHA_FOX)
+        val gladiator = stageEnemyModelPath(EnemyKind.GLADIATOR_FOX)
+        val phantom = stageEnemyModelPath(EnemyKind.ILLUSION_PHANTOM)
+        val guardian = stageEnemyModelPath(EnemyKind.GOLDEN_GUARDIAN_BOSS)
+        val omega = stageEnemyModelPath(EnemyKind.OMEGA_ANIMATOR_BOSS)
+        val uniquePaths = setOf(mecha, gladiator, phantom, guardian, omega)
+        assertEquals("All 5 previously-shared enemies must have distinct GLBs", 5, uniquePaths.size)
+        assertFalse("MECHA_FOX must not share wrench_fox", mecha.contains("wrench_fox"))
+        assertFalse("GLADIATOR_FOX must not share sly_scout_fox", gladiator.contains("sly_scout_fox"))
+        assertFalse("ILLUSION_PHANTOM must not share great_furtini", phantom.contains("great_furtini"))
+        assertFalse("GOLDEN_GUARDIAN_BOSS must not share don_foxone", guardian.contains("don_foxone"))
+        assertFalse("OMEGA_ANIMATOR_BOSS must not share empress_bunzilla", omega.contains("empress_bunzilla"))
     }
 
     @Test fun everyGameCatalogStageSpawnsEnemiesWithValidAssets() {
@@ -46,7 +66,12 @@ class VillainAssetRegistryTest {
             "models/villains/wrench_fox.glb",
             "models/villains/don_foxone.glb",
             "models/villains/great_furtini.glb",
-            "models/villains/empress_bunzilla.glb"
+            "models/villains/empress_bunzilla.glb",
+            "models/villains/mecha_fox.glb",
+            "models/villains/gladiator_fox.glb",
+            "models/villains/illusion_phantom.glb",
+            "models/villains/golden_guardian_boss.glb",
+            "models/villains/omega_animator_boss.glb"
         )
         for (stage in GameCatalog.stages) {
             val built = LevelBuilder.buildStage(stage)
@@ -66,7 +91,12 @@ class VillainAssetRegistryTest {
             "models/villains/wrench_fox.glb",
             "models/villains/don_foxone.glb",
             "models/villains/great_furtini.glb",
-            "models/villains/empress_bunzilla.glb"
+            "models/villains/empress_bunzilla.glb",
+            "models/villains/mecha_fox.glb",
+            "models/villains/gladiator_fox.glb",
+            "models/villains/illusion_phantom.glb",
+            "models/villains/golden_guardian_boss.glb",
+            "models/villains/omega_animator_boss.glb"
         )
         for (kind in EnemyKind.entries) {
             val path = stageEnemyModelPath(kind)

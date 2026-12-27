@@ -2,8 +2,8 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `7e663b6` (verified 2026-12-27 after squash-merging `#44`)
-- **Open Feature/Fix PRs:** `0`
+- **Blessed `main` SHA:** `7e663b6` (verified 2026-12-27 after squash-merging `#44`; unique enemy models PR pending)
+- **Open Feature/Fix PRs:** `1` (unique enemy models)
 - **SERAPH-ZERO Status:** ALL 11 WAVES COMPLETE (PRs #30–#41 merged)
 - **Playable Build Status:**
   - `main` includes `#44` (`feat/title-screen-game-flow`): Traditional game flow — TitleScreen ("TAP TO START"), MainMenuScreen (Story Mode / Free Play / Multiplayer / Settings), app launches at title screen, Story Mode routes to 3D Carrot City, Free Play routes to stage roster Hub. Scrollable menu for short landscape screens. 417 Kotlin tests passing.
@@ -29,7 +29,7 @@
   - Headless Blender rigging pipeline (`scripts/blender/rig_meshy_bob.py`) for unrigged Meshy models.
   - `WorldAssetRegistry`: centralized `BiomeTheme → world GLB` path resolution for all 15 biomes, `BiomeSkyRgb` stage sky lighting, named scene constants.
   - `VillainAssetRegistry`: centralized `EnemyKind → GLB` mapping for all 12 enemies (6 minions + 6 bosses), eliminates crash-on-spawn for unregistered kinds.
-  - Villain GLBs on disk: `sly_scout_fox.glb`, `wrench_fox.glb`, `don_foxone.glb`, `great_furtini.glb`, `empress_bunzilla.glb` (5 canonical models shared across 12 kinds).
+  - Villain GLBs on disk: `sly_scout_fox.glb`, `wrench_fox.glb`, `don_foxone.glb`, `great_furtini.glb`, `empress_bunzilla.glb`, `zephyr_drone_boss.glb`, `mecha_fox.glb`, `gladiator_fox.glb`, `illusion_phantom.glb`, `golden_guardian_boss.glb`, `omega_animator_boss.glb` (11 models covering all 12 kinds; STREET_SWEEPER shares sly_scout_fox).
   - Prior features preserved: sky dome, cloud ring, cosmic court arena, 10 worlds, `CarrotStyleComboEngine`, `24K Carrot Crown Finale`, iOS/Android bundle config.
 
 ## Production Assets (Do Not Delete)
