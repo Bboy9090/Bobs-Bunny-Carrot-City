@@ -588,18 +588,24 @@ private class NextGenFilamentHost(
             if (enemy.defeated) {
                 setVisible(actor,false)
             } else {
-                setVisible(actor,true)
-                val yaw = travelYaw(enemy.actualVx,0f,
-                    cityEngine.playerX-enemy.x,cityEngine.playerZ-enemy.z)
-                placeActor(actor, enemy.x, enemy.y, enemy.z, yaw, scaleY = if (enemy.flattenedTimer > 0f) 0.38f else 1f)
-                val clip=enemyCityClip(enemy,cityEngine.isDefeated)
-                val phase=when {
-                    enemy.attackWindup>0f -> actionPhase(enemy.attackWindup+.25f,.65f)
-                    enemy.attackFollowThrough>0f -> actionPhase(enemy.attackFollowThrough,.65f)
-                    enemy.hitStunTimer>0f -> actionPhase(enemy.hitStunTimer,.75f)
-                    else -> null
+                val dx = cityEngine.playerX - enemy.x
+                val dz = cityEngine.playerZ - enemy.z
+                val distSq = dx * dx + dz * dz
+                if (distSq > 25f * 25f) {
+                    setVisible(actor, false)
+                } else {
+                    setVisible(actor,true)
+                    val yaw = travelYaw(enemy.actualVx,0f, dx, dz)
+                    placeActor(actor, enemy.x, enemy.y, enemy.z, yaw, scaleY = if (enemy.flattenedTimer > 0f) 0.38f else 1f)
+                    val clip=enemyCityClip(enemy,cityEngine.isDefeated)
+                    val phase=when {
+                        enemy.attackWindup>0f -> actionPhase(enemy.attackWindup+.25f,.65f)
+                        enemy.attackFollowThrough>0f -> actionPhase(enemy.attackFollowThrough,.65f)
+                        enemy.hitStunTimer>0f -> actionPhase(enemy.hitStunTimer,.75f)
+                        else -> null
+                    }
+                    animateCityCharacter(actor,clip,cityAnimationSeconds,phase=phase)
                 }
-                animateCityCharacter(actor,clip,cityAnimationSeconds,phase=phase)
             }
         }
 
@@ -608,9 +614,15 @@ private class NextGenFilamentHost(
             if (col.collected) {
                 setVisible(actor,false)
             } else {
-                setVisible(actor,true)
-                val hoverY = col.y + sin(elapsedSec * 3.2f + idx) * 0.12f
-                placeActor(actor, col.x, hoverY, col.z, elapsedSec * 1.8f + idx,scaleMult=if(col.isGoldenShard)1.4f else 1f)
+                val dx = cityEngine.playerX - col.x
+                val dz = cityEngine.playerZ - col.z
+                if (dx * dx + dz * dz > 18f * 18f) {
+                    setVisible(actor, false)
+                } else {
+                    setVisible(actor,true)
+                    val hoverY = col.y + sin(elapsedSec * 3.2f + idx) * 0.12f
+                    placeActor(actor, col.x, hoverY, col.z, elapsedSec * 1.8f + idx,scaleMult=if(col.isGoldenShard)1.4f else 1f)
+                }
             }
         }
 
@@ -619,9 +631,18 @@ private class NextGenFilamentHost(
         }
         cityEngine.npcs.forEachIndexed { idx, npc ->
             npcMarkers.getOrNull(idx)?.let { actor ->
-                val facePlayer = travelYaw(0f, 0f, cityEngine.playerX - npc.x, cityEngine.playerZ - npc.z)
-                placeActor(actor, npc.x, 0f, npc.z, facePlayer)
-                animateCityCharacter(actor, CityCharacterClip("idle", true), cityAnimationSeconds)
+                val dx = cityEngine.playerX - npc.x
+                val dz = cityEngine.playerZ - npc.z
+                val distSq = dx * dx + dz * dz
+                if (distSq > 20f * 20f) {
+                    setVisible(actor, false)
+                } else {
+                    val facePlayer = travelYaw(0f, 0f, dx, dz)
+                    placeActor(actor, npc.x, 0f, npc.z, facePlayer)
+                    if (distSq < 12f * 12f) {
+                        animateCityCharacter(actor, CityCharacterClip("idle", true), cityAnimationSeconds)
+                    }
+                }
             }
         }
         enemyTargetMarker?.let { marker ->

@@ -160,11 +160,19 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
                     items.forEachIndexed { i,item -> put(item.index,actors[i]) }
                 }
             }
+            Log.i("StageFilament", "Enemy init: snapshot has ${stage.enemies.size} enemies, kinds=${stage.enemies.map { it.kind }.distinct()}")
+            val enemyPlans = planStageEnemyPools(stage.enemies)
+            Log.i("StageFilament", "Enemy plans: ${enemyPlans.joinToString { "${it.modelPath}(${it.totalInstances})" }}")
             enemies=buildMap {
-                for (plan in planStageEnemyPools(stage.enemies)) {
-                    putAll(poolByKind(bytes(plan.modelPath),plan.kindCounts))
+                for (plan in enemyPlans) {
+                    val buf = bytes(plan.modelPath)
+                    Log.i("StageFilament", "Loading enemy GLB ${plan.modelPath}: ${buf.remaining()} bytes, kinds=${plan.kindCounts}")
+                    val loaded = poolByKind(buf, plan.kindCounts)
+                    Log.i("StageFilament", "Loaded enemy pool: ${loaded.entries.joinToString { "${it.key}=${it.value.size}" }}")
+                    putAll(loaded)
                 }
             }
+            Log.i("StageFilament", "Enemy init complete: ${enemies.size} kinds, ${enemies.values.sumOf { it.size }} total actors")
             // This scenic forest is distinct from the collision terrain; use compact
             // batched tiles near the camera, never duplicate the whole city.
             val tiles=(stage.goalX*STAGE_WORLD_SCALE/24f).toInt()+2
@@ -306,7 +314,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         } finally { renderer.endFrame() }
         lastPresentedFrame = f
         telemetry.submitted(view,bobPath)
-        if(!submitted) { submitted=true; completedFirstFrames.incrementAndGet(); Log.i("StageFilament","Stage GLB frame submitted: "+bobPath); ready() }
+        if(!submitted) { submitted=true; completedFirstFrames.incrementAndGet(); Log.i("StageFilament","Stage GLB frame submitted: "+bobPath+"; enemies in frame="+f.stageData.enemies.size+", loaded kinds="+enemies.size+", loaded actors="+enemies.values.sumOf { it.size }); ready() }
     }
     /** Read only on the UI thread; evidence belongs to this successfully submitted actor, not a requested skin. */
     internal fun presentedActor(): StagePresentedActor? {
