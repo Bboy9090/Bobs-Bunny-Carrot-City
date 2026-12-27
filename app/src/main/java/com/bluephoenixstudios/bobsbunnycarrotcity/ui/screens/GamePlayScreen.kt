@@ -665,36 +665,17 @@ fun GamePlayScreen(
             val metrics = stageControlLayout(maxWidth.value)
             val controlSize = metrics.buttonDp.dp
             val gap = metrics.gapDp.dp
+            val joystickSize = (controlSize * 2.2f).coerceIn(96.dp, 140.dp)
             val movement: @Composable () -> Unit = {
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                ArcadeHoldButton(
-                    controlSize = controlSize,
-                    label = "◀",
-                    subtitle = "LEFT",
-                    qaTag = "gameplay_control_left",
-                    color = Color(0xCC263238),
-                    onPressChanged = { updateInput(StageInputSource.TOUCH,StageInput.LEFT,it) }
-                )
-                ArcadeHoldButton(
-                    controlSize = controlSize,
-                    label = "🕳️",
-                    subtitle = "BURROW",
-                    qaTag = "gameplay_control_burrow",
-                    color = Color(0xCC795548),
-                    onPressChanged = {
-                        if(updateInput(StageInputSource.TOUCH,StageInput.BURROW,it))
+                VirtualJoystick(
+                    outerSize = joystickSize,
+                    onOutputChanged = { output ->
+                        updateInput(StageInputSource.TOUCH, StageInput.LEFT, output.left)
+                        updateInput(StageInputSource.TOUCH, StageInput.RIGHT, output.right)
+                        if (updateInput(StageInputSource.TOUCH, StageInput.BURROW, output.burrow))
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 )
-                ArcadeHoldButton(
-                    controlSize = controlSize,
-                    label = "▶",
-                    subtitle = "RIGHT",
-                    qaTag = "gameplay_control_right",
-                    color = Color(0xCC263238),
-                    onPressChanged = { updateInput(StageInputSource.TOUCH,StageInput.RIGHT,it) }
-                )
-                }
             }
             val actions: @Composable () -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
