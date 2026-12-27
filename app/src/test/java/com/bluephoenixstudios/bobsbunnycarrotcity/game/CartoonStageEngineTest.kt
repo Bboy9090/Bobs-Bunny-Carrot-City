@@ -236,6 +236,24 @@ class CartoonStageEngineTest {
         assertTrue(at30.squashStretchX < 1.3f)
         assertTrue(at30.squashStretchY > 0.7f)
     }
+    @Test fun impactDurationBelongsToWinningIntensity() {
+        val engine = makeEngine()
+        engine.triggerScreenShake(0.3f, 18f)
+        engine.triggerScreenShake(1f, 4f)
+        assertEquals(0.3f, engine.screenShakeTimer, 0f)
+        assertEquals(18f, engine.screenShakeIntensity, 0f)
+        repeat(9) { engine.stepFrame(0.04f) }
+        assertEquals(0f, engine.screenShakeTimer, 0f)
+        assertEquals(0f, engine.screenShakeIntensity, 0f)
+
+        engine.triggerScreenShake(1f, 4f)
+        engine.triggerScreenShake(0.15f, 18f)
+        assertEquals(0.15f, engine.screenShakeTimer, 0f)
+        assertEquals(18f, engine.screenShakeIntensity, 0f)
+        engine.triggerScreenShake(0.2f, 18f)
+        assertEquals(0.2f, engine.screenShakeTimer, 0f)
+    }
+
     @Test fun weakerImpactDoesNotReplaceActiveStrongShake() {
         val engine = makeEngine()
         engine.triggerScreenShake(0.4f, 16f)

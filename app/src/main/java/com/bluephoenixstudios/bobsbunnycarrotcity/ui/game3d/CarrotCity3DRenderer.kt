@@ -165,8 +165,9 @@ class CarrotCity3DRenderer(
         camX3d = DioramaCameraSmoothing.approach(camX3d, targetCamX, 7.67f, frameSeconds)
         camY3d = DioramaCameraSmoothing.approach(camY3d, targetCamY, 6.32f, frameSeconds)
 
-        val shakeX = if (frame.screenShakeTimer > 0f) sin(frame.frameTick * 2.1f) * 0.08f else 0f
-        val shakeY = if (frame.screenShakeTimer > 0f) cos(frame.frameTick * 2.7f) * 0.06f else 0f
+        val impact = stageImpactStrength(frame.screenShakeTimer, frame.screenShakeIntensity, android.animation.ValueAnimator.areAnimatorsEnabled())
+        val shakeX = sin(frame.frameTick * 2.1f) * 0.08f * impact
+        val shakeY = cos(frame.frameTick * 2.7f) * 0.06f * impact
 
         Matrix.setLookAtM(
             viewMatrix, 0,

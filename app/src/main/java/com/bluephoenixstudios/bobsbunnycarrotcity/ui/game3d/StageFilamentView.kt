@@ -83,6 +83,8 @@ internal fun StageFilamentView(frames: DioramaFrameBridge, bobPath: String, paus
     LaunchedEffect(host, ready) { if (host != null && !ready) { delay(15_000); currentFailure("Stage Filament did not submit its first frame") } }
 }
 
+internal data class StagePresentedActor(val modelPath: String, val attempt: DioramaFrameBridge, val frame: DioramaFrameSnapshot)
+
 internal class StageFilamentHost(context: Context, private val frames: DioramaFrameBridge,
                                  private val bobPath: String, private val budgetPath: String, private val ready: () -> Unit,
                                  private val failed: (String) -> Unit) : SurfaceView(context) {
@@ -118,6 +120,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
     private var running=false
     private var destroyed=false
     private var submitted=false
+    private var lastPresentedFrame: DioramaFrameSnapshot? = null
     private var loadError: String?=null
     private var gameSeconds=0f
     private val telemetry=NativeFrameWindow(context,"stage")
@@ -267,7 +270,7 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         val px=f.playerX*STAGE_WORLD_SCALE; val py=stageWorldY(f.playerY)
         val targetX=(px + (if(f.facingRight) 1.2f else -1.2f)).coerceAtLeast(1.7f)
         camX=DioramaCameraSmoothing.approach(camX,targetX,8f,dt); camY=DioramaCameraSmoothing.approach(camY,(py*.50f+1.15f).coerceIn(.9f,4.5f),7f,dt)
-        val shake=if(f.screenShakeTimer>0f)sin(gameSeconds*60f)*.045f else 0f
+        val shake=sin(gameSeconds*60f)*.045f*stageImpactStrength(f.screenShakeTimer,f.screenShakeIntensity,android.animation.ValueAnimator.areAnimatorsEnabled())
         camera.lookAt((camX+shake).toDouble(),(camY+1.4f).toDouble(),9.2,(camX+shake).toDouble(),camY.toDouble(),0.0,0.0,1.0,0.0)
         background.forEachIndexed { i,a ->
             val x=(i-1)*24f
@@ -301,8 +304,14 @@ internal class StageFilamentHost(context: Context, private val frames: DioramaFr
         }
         renderer.render(view)
         } finally { renderer.endFrame() }
+        lastPresentedFrame = f
         telemetry.submitted(view,bobPath)
         if(!submitted) { submitted=true; completedFirstFrames.incrementAndGet(); Log.i("StageFilament","Stage GLB frame submitted: "+bobPath); ready() }
+    }
+    /** Read only on the UI thread; evidence belongs to this successfully submitted actor, not a requested skin. */
+    internal fun presentedActor(): StagePresentedActor? {
+        if (destroyed || !submitted || bob?.visible != true) return null
+        return lastPresentedFrame?.let { StagePresentedActor(bobPath, frames, it) }
     }
     fun start(){ if(!running&&!destroyed){lastFrameNanos=0L;telemetry.reset();running=true;Choreographer.getInstance().postFrameCallback(callback)} }
     fun stop(){running=false;Choreographer.getInstance().removeFrameCallback(callback)}
