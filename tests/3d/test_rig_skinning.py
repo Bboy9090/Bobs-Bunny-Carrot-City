@@ -35,7 +35,6 @@ MODEL = ROOT / "assets/models/characters/bobs_bunny.glb"
 # Binary skin integrity is still validated; full structural checks are deferred
 # until these assets are re-generated through the qualified Blender pipeline.
 REPAIRED_LEGACY_ASSETS = frozenset({
-    "roxy_sparks.glb",
     "bobs_bunny_v1_backup.glb",
     "don_foxone.glb",
     "sly_scout_fox.glb",
