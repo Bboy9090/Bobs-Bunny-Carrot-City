@@ -10,6 +10,6 @@ internal fun stageControlLayout(availableDp: Float): StageControlMetrics {
     val gap = if (width >= 396f) 10f else 4f
     // joystick ≈ 2.2 × button, 3 action buttons, 2 action gaps, 1 cluster gap
     val fit = (width - 2f * gap - 8f) / 5.2f
-    return if (fit >= 48f) StageControlMetrics(fit.coerceAtMost(58f), gap, false)
+    return if (fit >= 48f && width >= 320f) StageControlMetrics(fit.coerceAtMost(58f), gap, false)
     else StageControlMetrics(((width - 2f * gap) / 3f).coerceIn(48f, 58f), gap, true)
 }
