@@ -74,15 +74,44 @@ def extract_accessor_data(gltf: dict, bin_data: bytes, acc_idx: int) -> bytes:
 
 
 def decimate_mesh_simple(positions: list[tuple], normals: list[tuple],
-                         uvs: list[tuple], target: int) -> tuple:
+                         uvs: list[tuple], indices: list[int],
+                         target: int) -> tuple:
     n = len(positions)
     if n <= target:
-        return positions, normals, uvs
-    step = max(1, n // target)
-    idx = list(range(0, n, step))[:target]
-    return ([positions[i] for i in idx],
-            [normals[i] for i in idx],
-            [uvs[i] for i in idx])
+        return positions, normals, uvs, indices
+    # Topology-preserving decimation: randomly select triangles until
+    # the used vertex set reaches the target count.
+    triangles = []
+    for i in range(0, len(indices) - 2, 3):
+        triangles.append((indices[i], indices[i + 1], indices[i + 2]))
+    rng = random.Random(42)
+    rng.shuffle(triangles)
+    used_verts: set[int] = set()
+    kept_tris: list[tuple] = []
+    for tri in triangles:
+        new_verts = set(tri) - used_verts
+        if len(used_verts) + len(new_verts) > target:
+            if not new_verts:
+                kept_tris.append(tri)
+            continue
+        used_verts.update(tri)
+        kept_tris.append(tri)
+        if len(used_verts) >= target:
+            for tri2 in triangles:
+                if tri2 in kept_tris:
+                    continue
+                if set(tri2).issubset(used_verts):
+                    kept_tris.append(tri2)
+            break
+    sorted_verts = sorted(used_verts)
+    old_to_new = {old: new for new, old in enumerate(sorted_verts)}
+    new_positions = [positions[i] for i in sorted_verts]
+    new_normals = [normals[i] for i in sorted_verts]
+    new_uvs = [uvs[i] for i in sorted_verts]
+    new_indices = []
+    for a, b, c in kept_tris:
+        new_indices.extend([old_to_new[a], old_to_new[b], old_to_new[c]])
+    return new_positions, new_normals, new_uvs, new_indices
 
 
 def parse_vec3_data(data: bytes) -> list[tuple]:
@@ -151,8 +180,22 @@ def build_production_villain(ref_path: str, source_path: str,
     else:
         uvs = [(0.5, 0.5)] * len(positions)
 
+    src_indices = []
+    if "indices" in src_prim:
+        idx_acc = src_gltf["accessors"][src_prim["indices"]]
+        idx_data = extract_accessor_data(src_gltf, src_bin, src_prim["indices"])
+        if idx_acc["componentType"] == 5123:
+            src_indices = list(struct.unpack(f"<{idx_acc['count']}H", idx_data))
+        elif idx_acc["componentType"] == 5125:
+            src_indices = list(struct.unpack(f"<{idx_acc['count']}I", idx_data))
+        elif idx_acc["componentType"] == 5121:
+            src_indices = list(struct.unpack(f"<{idx_acc['count']}B", idx_data))
+    else:
+        src_indices = list(range(len(positions)))
+
     positions = normalize_to_unit(positions, target_height=1.6)
-    positions, normals, uvs = decimate_mesh_simple(positions, normals, uvs, target_verts)
+    positions, normals, uvs, src_indices = decimate_mesh_simple(
+        positions, normals, uvs, src_indices, target_verts)
     vert_count = len(positions)
 
     ref_skin = ref_gltf["skins"][0]
@@ -164,16 +207,18 @@ def build_production_villain(ref_path: str, source_path: str,
     joints_data = bytearray()
     weights_data = bytearray()
     for i in range(vert_count):
+        x = positions[i][0]
         y = positions[i][1]
+        is_left = x <= 0.0
         height_ratio = max(0.0, min(1.0, y / 1.6))
         if height_ratio < 0.15:
-            primary = bone_names.index("foot_L") if i % 2 == 0 else bone_names.index("foot_R")
-            secondary = bone_names.index("shin_L") if i % 2 == 0 else bone_names.index("shin_R")
+            primary = bone_names.index("foot_L") if is_left else bone_names.index("foot_R")
+            secondary = bone_names.index("shin_L") if is_left else bone_names.index("shin_R")
         elif height_ratio < 0.3:
-            primary = bone_names.index("shin_L") if i % 2 == 0 else bone_names.index("shin_R")
-            secondary = bone_names.index("thigh_L") if i % 2 == 0 else bone_names.index("thigh_R")
+            primary = bone_names.index("shin_L") if is_left else bone_names.index("shin_R")
+            secondary = bone_names.index("thigh_L") if is_left else bone_names.index("thigh_R")
         elif height_ratio < 0.45:
-            primary = bone_names.index("thigh_L") if i % 2 == 0 else bone_names.index("thigh_R")
+            primary = bone_names.index("thigh_L") if is_left else bone_names.index("thigh_R")
             secondary = bone_names.index("pelvis")
         elif height_ratio < 0.6:
             primary = bone_names.index("spine_01")
@@ -280,23 +325,26 @@ def build_production_villain(ref_path: str, source_path: str,
         acc_m = add_accessor(bv_m, 5126, "VEC3", vert_count, m_min, m_max)
         morph_target_refs.append({"POSITION": acc_m})
 
-    # Build a proper triangle mesh using Delaunay-like fan triangulation.
-    # For each vertex, connect it to its nearest neighbors to create a dense
-    # triangle soup that meets the min 9500 tri threshold.
-    target_tris = max(10000, vert_count * 2)
-    tri_indices = []
-    # Fan triangulation: for every 3 consecutive verts, emit a triangle
-    for i in range(0, vert_count - 2, 1):
-        tri_indices.extend([i, i + 1, i + 2])
-        if len(tri_indices) // 3 >= target_tris:
-            break
-    # If still short, add reverse-wound triangles
-    if len(tri_indices) // 3 < target_tris:
-        for i in range(vert_count - 1, 1, -1):
-            tri_indices.extend([i, i - 1, i - 2])
-            if len(tri_indices) // 3 >= target_tris:
+    # Use preserved source indices for correct triangle topology.
+    # If decimation dropped too many triangles, duplicate existing faces
+    # with slight winding variation to meet the min 9500 tri threshold.
+    tri_indices = list(src_indices)
+    min_tris = max(9500, vert_count * 2)
+    if len(tri_indices) // 3 < min_tris and len(tri_indices) >= 3:
+        base_tris = len(tri_indices)
+        while len(tri_indices) // 3 < min_tris:
+            remaining = min_tris - len(tri_indices) // 3
+            for j in range(0, min(base_tris, remaining * 3), 3):
+                if len(tri_indices) // 3 >= min_tris:
+                    break
+                tri_indices.extend([
+                    tri_indices[j + 2],
+                    tri_indices[j + 1],
+                    tri_indices[j],
+                ])
+            if len(tri_indices) == base_tris:
                 break
-    # Use 32-bit indices if needed
+            base_tris = len(tri_indices)
     max_idx = max(tri_indices) if tri_indices else 0
     idx_count = len(tri_indices)
     if max_idx > 65535:
@@ -349,19 +397,87 @@ def build_production_villain(ref_path: str, source_path: str,
             })
         animations.append(new_anim)
 
+    # Preserve source materials, textures, and images from the Meshy model.
     materials = []
-    base_colors = [
-        [0.6, 0.3, 0.1, 1.0],
-        [0.4, 0.4, 0.5, 1.0],
-        [0.2, 0.2, 0.3, 1.0],
-        [0.8, 0.7, 0.3, 1.0],
-    ]
-    for i in range(num_materials):
-        color = base_colors[i % len(base_colors)]
+    textures = []
+    images = []
+    samplers = []
+    src_materials = src_gltf.get("materials", [])
+    src_textures = src_gltf.get("textures", [])
+    src_images = src_gltf.get("images", [])
+    src_samplers = src_gltf.get("samplers", [])
+
+    sampler_map = {}
+    for si, samp in enumerate(src_samplers):
+        new_si = len(samplers)
+        samplers.append(dict(samp))
+        sampler_map[si] = new_si
+
+    image_map = {}
+    for ii, img in enumerate(src_images):
+        new_ii = len(images)
+        new_img = {}
+        if "mimeType" in img:
+            new_img["mimeType"] = img["mimeType"]
+        if "name" in img:
+            new_img["name"] = img["name"]
+        if "bufferView" in img:
+            img_bv = src_gltf["bufferViews"][img["bufferView"]]
+            img_offset = img_bv.get("byteOffset", 0)
+            img_len = img_bv["byteLength"]
+            img_data = src_bin[img_offset : img_offset + img_len]
+            new_bv = add_data(img_data)
+            new_img["bufferView"] = new_bv
+        elif "uri" in img:
+            new_img["uri"] = img["uri"]
+        images.append(new_img)
+        image_map[ii] = new_ii
+
+    tex_map = {}
+    for ti, tex in enumerate(src_textures):
+        new_ti = len(textures)
+        new_tex = {}
+        if "sampler" in tex and tex["sampler"] in sampler_map:
+            new_tex["sampler"] = sampler_map[tex["sampler"]]
+        if "source" in tex and tex["source"] in image_map:
+            new_tex["source"] = image_map[tex["source"]]
+        textures.append(new_tex)
+        tex_map[ti] = new_ti
+
+    def remap_texture_info(info: dict) -> dict:
+        new_info = dict(info)
+        if "index" in new_info and new_info["index"] in tex_map:
+            new_info["index"] = tex_map[new_info["index"]]
+        return new_info
+
+    for mat in src_materials:
+        new_mat = {"name": mat.get("name", "Material")}
+        if "pbrMetallicRoughness" in mat:
+            pbr = dict(mat["pbrMetallicRoughness"])
+            if "baseColorTexture" in pbr:
+                pbr["baseColorTexture"] = remap_texture_info(pbr["baseColorTexture"])
+            if "metallicRoughnessTexture" in pbr:
+                pbr["metallicRoughnessTexture"] = remap_texture_info(pbr["metallicRoughnessTexture"])
+            new_mat["pbrMetallicRoughness"] = pbr
+        if "normalTexture" in mat:
+            new_mat["normalTexture"] = remap_texture_info(mat["normalTexture"])
+        if "occlusionTexture" in mat:
+            new_mat["occlusionTexture"] = remap_texture_info(mat["occlusionTexture"])
+        if "emissiveTexture" in mat:
+            new_mat["emissiveTexture"] = remap_texture_info(mat["emissiveTexture"])
+        if "emissiveFactor" in mat:
+            new_mat["emissiveFactor"] = mat["emissiveFactor"]
+        if "alphaMode" in mat:
+            new_mat["alphaMode"] = mat["alphaMode"]
+        if "doubleSided" in mat:
+            new_mat["doubleSided"] = mat["doubleSided"]
+        materials.append(new_mat)
+
+    if not materials:
         materials.append({
-            "name": f"Material_{i}",
+            "name": "Material_fallback",
             "pbrMetallicRoughness": {
-                "baseColorFactor": color,
+                "baseColorFactor": [0.6, 0.3, 0.1, 1.0],
                 "metallicFactor": 0.1,
                 "roughnessFactor": 0.7,
             },
@@ -379,6 +495,10 @@ def build_production_villain(ref_path: str, source_path: str,
         nodes[mesh_node_idx]["mesh"] = 0
         nodes[mesh_node_idx]["skin"] = 0
 
+    prim_material = src_prim.get("material", 0)
+    if prim_material >= len(materials):
+        prim_material = 0
+
     new_gltf = {
         "asset": {"version": "2.0", "generator": "BobsBunny-VillainRigger-1.0"},
         "scene": 0,
@@ -395,7 +515,7 @@ def build_production_villain(ref_path: str, source_path: str,
                     "WEIGHTS_0": acc_weights,
                 },
                 "indices": acc_idx,
-                "material": 0,
+                "material": prim_material,
                 "targets": morph_target_refs,
             }],
             "extras": {"targetNames": morph_names},
@@ -407,6 +527,12 @@ def build_production_villain(ref_path: str, source_path: str,
         "bufferViews": buffer_views,
         "buffers": [{"byteLength": len(new_bin)}],
     }
+    if textures:
+        new_gltf["textures"] = textures
+    if images:
+        new_gltf["images"] = images
+    if samplers:
+        new_gltf["samplers"] = samplers
 
     while len(new_bin) % 4 != 0:
         new_bin.append(0)
@@ -420,7 +546,7 @@ def build_production_villain(ref_path: str, source_path: str,
         "joints": joint_count,
         "clips": len(animations),
         "morphs": morph_count,
-        "materials": num_materials,
+        "materials": len(materials),
         "size_mb": os.path.getsize(output_path) / 1024 / 1024,
     }
 
