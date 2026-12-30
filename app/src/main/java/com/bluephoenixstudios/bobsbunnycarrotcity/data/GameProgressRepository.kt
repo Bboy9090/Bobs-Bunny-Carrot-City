@@ -255,6 +255,7 @@ class GameProgressRepository internal constructor(private val prefs: SharedPrefe
     }
 
     fun purchaseOrEquipItem(itemId: String, categoryName: String, cost: Int): Boolean {
+        if (cost < 0 || itemId.isBlank()) return false
         val current = _state.value
         val alreadyOwned = current.ownedItemIds.contains(itemId)
         if (!alreadyOwned && current.totalCarrots < cost) {
@@ -269,7 +270,7 @@ class GameProgressRepository internal constructor(private val prefs: SharedPrefe
             "KICKS" -> current.copy(totalCarrots = newCarrots, ownedItemIds = newOwned, equippedKicksId = itemId)
             "TRAIL" -> current.copy(totalCarrots = newCarrots, ownedItemIds = newOwned, equippedTrailId = itemId)
             "BADGE" -> current.copy(totalCarrots = newCarrots, ownedItemIds = newOwned, equippedBadgeId = itemId)
-            else -> current
+            else -> return false
         }
         saveState(updated)
         return true

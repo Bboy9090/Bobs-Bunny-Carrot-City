@@ -2,8 +2,8 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `7e663b6` (verified 2026-12-27 after squash-merging `#44`; unique enemy models PR pending)
-- **Open Feature/Fix PRs:** `1` (unique enemy models)
+- **Blessed `main` SHA** `7013c9a` after Roxy Sparks rigging (#45) and five enemy models (#46).
+- **Open feature PR** #47 covers joystick controls. These controls remain outside this main snapshot.
 - **SERAPH-ZERO Status:** ALL 11 WAVES COMPLETE (PRs #30–#41 merged)
 - **Playable Build Status:**
   - `main` includes `#44` (`feat/title-screen-game-flow`): Traditional game flow — TitleScreen ("TAP TO START"), MainMenuScreen (Story Mode / Free Play / Multiplayer / Settings), app launches at title screen, Story Mode routes to 3D Carrot City, Free Play routes to stage roster Hub. Scrollable menu for short landscape screens. 417 Kotlin tests passing.
@@ -63,4 +63,4 @@
 2. ~~Runtime smoke test~~ — PASSED on SM-T227U (all 5 checkpoints green).
 3. ~~Title screen & game flow~~ — COMPLETE (PR #44 merged). App now launches: Title → MainMenu → Story Mode (3D City) / Free Play (Hub).
 4. Enrich Story Mode: add narrative intro, mission discovery system, and NPC quest flow in the 3D Carrot City open world.
-5. Generate unique Meshy models for enemies currently sharing assets (MECHA_FOX, GLADIATOR_FOX, ILLUSION_PHANTOM, GOLDEN_GUARDIAN_BOSS, OMEGA_ANIMATOR_BOSS) and apply qualified pipeline to remaining characters (Roxy Sparks and roster).
+5. #45 and #46 merged. Roxy Sparks has the updated rig. Five enemy variants gained separate models. STREET_SWEEPER still shares SLY_SCOUT’s model.
