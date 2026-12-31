@@ -177,6 +177,7 @@ private class NextGenFilamentHost(
     private val impactBursts=mutableListOf<LoadedActor>()
     private val cameraLead=CinematicCombatState.CameraLead()
     private var lastCityRenderSeconds:Float?=null
+    private var cityFrameCount = 0
 
     // Cosmic Court assets
     private var courtArena: LoadedActor? = null
@@ -525,6 +526,7 @@ private class NextGenFilamentHost(
     }
 
     private fun updateCityScene(elapsedSec: Float) {
+        cityFrameCount++
         val camYaw = Math.toRadians(cityEngine.cameraYawDeg.toDouble()).toFloat()
         val camPitch = Math.toRadians(cityEngine.cameraPitchDeg.toDouble()).toFloat()
         val dist = 8.8f
@@ -568,12 +570,15 @@ private class NextGenFilamentHost(
                 cityEngine.partnerMoving -> CityCharacterClip("run", loop = true)
                 else -> CityCharacterClip("idle", loop = true)
             }
+            val inAction = cityEngine.duoAnimationTimer > 0f || cityEngine.partnerAttackTimer > 0f
             val phase = when {
                 cityEngine.duoAnimationTimer > 0f -> actionPhase(cityEngine.duoAnimationTimer, .8f)
                 cityEngine.partnerAttackTimer > 0f -> actionPhase(cityEngine.partnerAttackTimer, .45f)
                 else -> null
             }
-            animateCityCharacter(actor, followerClip, cityAnimationSeconds, phase = phase)
+            if (inAction || cityFrameCount % 2 == 0) {
+                animateCityCharacter(actor, followerClip, cityAnimationSeconds, phase = phase)
+            }
         }
 
         cityEngine.enemies.forEachIndexed { idx, enemy ->
@@ -591,12 +596,13 @@ private class NextGenFilamentHost(
                 val dx = cityEngine.playerX - enemy.x
                 val dz = cityEngine.playerZ - enemy.z
                 val distSq = dx * dx + dz * dz
-                if (distSq > 25f * 25f) {
+                if (distSq > 20f * 20f) {
                     setVisible(actor, false)
                 } else {
                     setVisible(actor,true)
                     val yaw = travelYaw(enemy.actualVx,0f, dx, dz)
                     placeActor(actor, enemy.x, enemy.y, enemy.z, yaw, scaleY = if (enemy.flattenedTimer > 0f) 0.38f else 1f)
+                    val inCombat = enemy.attackWindup > 0f || enemy.attackFollowThrough > 0f || enemy.hitStunTimer > 0f
                     val clip=enemyCityClip(enemy,cityEngine.isDefeated)
                     val phase=when {
                         enemy.attackWindup>0f -> actionPhase(enemy.attackWindup+.25f,.65f)
@@ -604,7 +610,9 @@ private class NextGenFilamentHost(
                         enemy.hitStunTimer>0f -> actionPhase(enemy.hitStunTimer,.75f)
                         else -> null
                     }
-                    animateCityCharacter(actor,clip,cityAnimationSeconds,phase=phase)
+                    if (inCombat || cityFrameCount % 2 == 0) {
+                        animateCityCharacter(actor,clip,cityAnimationSeconds,phase=phase)
+                    }
                 }
             }
         }
@@ -616,7 +624,7 @@ private class NextGenFilamentHost(
             } else {
                 val dx = cityEngine.playerX - col.x
                 val dz = cityEngine.playerZ - col.z
-                if (dx * dx + dz * dz > 18f * 18f) {
+                if (dx * dx + dz * dz > 14f * 14f) {
                     setVisible(actor, false)
                 } else {
                     setVisible(actor,true)
@@ -634,12 +642,12 @@ private class NextGenFilamentHost(
                 val dx = cityEngine.playerX - npc.x
                 val dz = cityEngine.playerZ - npc.z
                 val distSq = dx * dx + dz * dz
-                if (distSq > 20f * 20f) {
+                if (distSq > 15f * 15f) {
                     setVisible(actor, false)
                 } else {
                     val facePlayer = travelYaw(0f, 0f, dx, dz)
                     placeActor(actor, npc.x, 0f, npc.z, facePlayer)
-                    if (distSq < 12f * 12f) {
+                    if (distSq < 8f * 8f && cityFrameCount % 3 == 0) {
                         animateCityCharacter(actor, CityCharacterClip("idle", true), cityAnimationSeconds)
                     }
                 }
