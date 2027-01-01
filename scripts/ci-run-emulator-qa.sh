@@ -5,7 +5,6 @@ set -euo pipefail
 # across multiple launches caused Quickstep/Launcher ANR dialogs at 960x540.
 # Keep test evidence for both viewport sizes independent and do not dismiss
 # system overlays or change the strict scene-color assertions.
-set +e
 output_dir="reports/android-emulator"
 mkdir -p "$output_dir"
 size="${BOBS_BUNNY_QA_VIEWPORT:-1280x720}"
@@ -14,9 +13,21 @@ case "$size" in
   *) echo "Unsupported QA viewport: $size"; exit 2 ;;
 esac
 label="$size"
-adb shell wm size "$size" || true
-adb shell wm density 240 || true
-adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png || true
+# Restore the incoming emulator display configuration even on test failure.
+# A QA run must not leave a shared local AVD at a test-specific resolution.
+original_size="$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p')"
+original_density="$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')"
+restore_emulator_display() {
+  local status=$?
+  adb shell wm size "${original_size:-reset}" >/dev/null || status=1
+  adb shell wm density "${original_density:-reset}" >/dev/null || status=1
+  exit "$status"
+}
+trap restore_emulator_display EXIT
+adb shell wm size "$size"
+adb shell wm density 240
+adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png
+set +e
 adb shell wm size > "$output_dir/display-size-$label.txt" || true
 adb shell wm density > "$output_dir/display-density-$label.txt" || true
 
@@ -34,6 +45,14 @@ fi
 
 test_status=$visual_status
 if [ "$visual_status" -eq 0 ]; then
+  # Verify the actual decoded screenshot, dimensions and pixel diversity before
+  # running the rest of the suite. Missing, corrupt and blank captures must fail.
+  if ! python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"; then
+    echo "First-frame screenshot failed independent pixel verification" >&2
+    test_status=1
+  fi
+fi
+if [ "$test_status" -eq 0 ]; then
   # Run the complete suite on this viewport; the 1280x720 job is the primary
   # compatibility run and the 960x540 job also checks compact-header geometry.
   adb shell rm -f /sdcard/Download/bobs_w1_1_visual_qa.png || true
@@ -69,4 +88,10 @@ fi
 
 test -s "$output_dir/w1-1-$label.png"
 test -s "$output_dir/w1-1-device-capture.png"
-echo "Verified W1-1 first-frame screenshot on API 35 emulator at $size."
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-$label.png" --viewport "$size"
+python3 scripts/verify_android_qa_png.py "$output_dir/w1-1-device-capture.png" --viewport "$size"
+observed_sdk="$(cat "$output_dir/android-api-level.txt" | tr -d '\r\n')"
+case "$observed_sdk" in
+  ''|*[!0-9]*) echo "Invalid or missing emulator API level: $observed_sdk" >&2; exit 1 ;;
+esac
+echo "Verified W1-1 first-frame screenshot on API $observed_sdk emulator at $size."
