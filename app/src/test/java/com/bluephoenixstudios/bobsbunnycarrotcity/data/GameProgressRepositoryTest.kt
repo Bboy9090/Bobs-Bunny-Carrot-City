@@ -162,6 +162,21 @@ class GameProgressRepositoryTest {
     }
 
     @Test
+    fun invalidPurchasesNeverWriteOrChangePersistedBalances() {
+        val prefs = InMemorySharedPreferences()
+        val repo = GameProgressRepository(prefs)
+        assertTrue(repo.purchaseOrEquipItem("kicks_gold_boots", "KICKS", 100))
+        val before = repo.state.value
+        val writes = prefs.applyCount + prefs.commitCount
+        assertFalse(repo.purchaseOrEquipItem("hat", "HEADGEAR", -20))
+        assertFalse(repo.purchaseOrEquipItem("  ", "TRAIL", 5))
+        assertFalse(repo.purchaseOrEquipItem("unknown", "OTHER", 5))
+        assertEquals(writes, prefs.applyCount + prefs.commitCount)
+        assertEquals(before, repo.state.value)
+        assertEquals(before, GameProgressRepository(prefs).state.value)
+    }
+
+    @Test
     fun purchaseOrEquipItemChecksAffordabilityAndEquipsOwnedForFree() {
         val prefs = InMemorySharedPreferences()
         val repo = GameProgressRepository(prefs)
